@@ -1,0 +1,16 @@
+# Du lieu tho va trung gian (bat buoc loai tru de kho < 50 MB)
+data/
+ket_qua/
+
+# Moi truong ao & cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Tep he thong macOS / IDE
+.DS_Store
+.vscode/
+.idea/
