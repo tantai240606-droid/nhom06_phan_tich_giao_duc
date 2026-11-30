@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pandas as pd
 
+from .cau_hinh import CauHinh
 from .lop_co_so import NguonDuLieu
 
 # --- VUNG NGUON DIEM THI CSV (TAI) ---
@@ -119,3 +122,169 @@ class NguonExcelNienGiam(NguonDuLieu):
             ThieuCotError: tieu de khong du so tang khai bao trong cau hinh.
         """
         raise NotImplementedError("Cai dat o Dot 2")
+
+
+class NguonExcelSpid(NguonDuLieu):
+    """Doc sheet so lieu cua SPID hoac MPM va giu cac chi so can dung."""
+
+    def __init__(self, duong_dan: str | Path, sheet: str, cot_chi_so: Sequence[str]) -> None:
+        """Khoi tao nguon World Bank kem ten sheet va cot chi so can lay.
+
+        Tham so:
+            duong_dan: duong dan toi tep Excel goc.
+            sheet: ten sheet chua so lieu, lay tu cau_hinh.yaml.
+            cot_chi_so: ten cac cot chi so can giu lai.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            Khong phat sinh ngoai le khi khoi tao.
+        """
+        super().__init__(duong_dan)
+        self._sheet = sheet
+        self._cot_chi_so = list(cot_chi_so)
+
+    def _doc_tho(self) -> pd.DataFrame:
+        """Doc sheet so lieu voi dtype object, giu nguyen gia tri goc.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Bang tho cua moi quoc gia, nam va phan to.
+
+        Ngoai le:
+            LoiDuLieuError: khong doc duoc tep hoac khong co sheet.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+    def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Loc Viet Nam, phan to chung, ky moi nhat va gan ma vung.
+
+        Tham so:
+            df: bang tho vua doc tu _doc_tho().
+
+        Tra ve:
+            Bang gom ma_vung_6 va cac chi so, moi vung mot dong.
+
+        Ngoai le:
+            ThieuCotError: thieu cot dinh danh hoac cot chi so.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+
+class NguonVanBanHanhChinh(NguonDuLieu):
+    """Trich bang quy chieu 63 tinh cu, 34 tinh moi va 6 vung bang Regex."""
+
+    KHUON_DONG = re.compile(
+        r"^(?P<ma_thi_63>\d{2}) \| (?P<ten_tinh_nso>[^|]+) \| (?P<ma_tinh_34>\d{2})"
+        r" \| (?P<ten_tinh_34>[^|]+) \| (?P<ma_vung_6>[A-Z_]+)$"
+    )
+
+    def _doc_tho(self) -> pd.DataFrame:
+        """Doc tep van ban UTF-8 thanh bang moi dong mot chuoi.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Bang mot cot noi_dung.
+
+        Ngoai le:
+            LoiDuLieuError: tep khong phai UTF-8.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+    def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tach tung dong theo KHUON_DONG va kiem tra tinh duy nhat cua khoa.
+
+        Tham so:
+            df: bang vua doc tu _doc_tho().
+
+        Tra ve:
+            Bang quy chieu, moi tinh cu mot dong.
+
+        Ngoai le:
+            LoiDuLieuError: khong dong nao khop khuon.
+            LoiHopNhatKhoaError: ma_thi_63 hoac ten_tinh_nso bi lap.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+
+class BoHopNhat:
+    """Quy diem thi va chi tieu tinh ve 34 tinh roi ghep cac nguon thanh mot bang."""
+
+    def __init__(self, cau_hinh: CauHinh, cac_nguon: Mapping[str, NguonDuLieu]) -> None:
+        """Khoi tao bo hop nhat tu cau hinh va cac nguon da tao.
+
+        Tham so:
+            cau_hinh: doi tuong cau hinh cua du an.
+            cac_nguon: tu dien ten nguon va doi tuong nguon tuong ung.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            Khong phat sinh ngoai le khi khoi tao.
+        """
+        self._cau_hinh = cau_hinh
+        self._cac_nguon = dict(cac_nguon)
+
+    def hop_nhat(self) -> pd.DataFrame:
+        """Doc moi nguon, quy ve 34 tinh va ghep theo khoa co nam.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Bang hop nhat, so dong bang so dong diem thi.
+
+        Ngoai le:
+            LoiHopNhatKhoaError: khoa bang phai bi lap hoac so dong thay doi.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+    def gan_tinh_vung(self, df: pd.DataFrame, quy_chieu: pd.DataFrame) -> pd.DataFrame:
+        """Them ma_tinh_34, ten_tinh_34, ma_vung_6 va giu nguyen ma tinh goc.
+
+        Tham so:
+            df: bang diem thi co he_ma_tinh va ma_tinh.
+            quy_chieu: bang quy chieu 63 tinh cu, 34 tinh moi va 6 vung.
+
+        Tra ve:
+            Bang moi co cung so dong voi df.
+
+        Ngoai le:
+            ThieuCotError: thieu cot he_ma_tinh hoac ma_tinh.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+    def gop_tinh_theo_trong_so(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Gop chi so tinh cu thanh tinh moi theo cot trong so trong cau hinh.
+
+        Tham so:
+            df: bang chi so cap tinh cu, co ma_tinh_34, nam va cot trong so.
+
+        Tra ve:
+            Bang chi so cap tinh moi, moi tinh moi nam mot dong.
+
+        Ngoai le:
+            ThieuCotError: thieu cot khoa hoac cot trong so.
+        """
+        raise NotImplementedError("Cai dat o Dot 2")
+
+
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
+    """Nap va hop nhat cac nguon, hoac doc mot tep bang le cung luoc do.
+
+    Tham so:
+        duong_dan: tep cau hinh YAML, thu muc du an hoac tep bang le.
+
+    Tra ve:
+        Bang du lieu theo hop dong luoc do chung.
+
+    Ngoai le:
+        LoiDuLieuError: duong dan khong ton tai hoac khong duoc ho tro.
+    """
+    raise NotImplementedError("Cai dat o Dot 2")
