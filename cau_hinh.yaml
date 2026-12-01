@@ -13,5 +13,18 @@ seed: 20262
 # --- VUNG NGUON NSO & WB (VU) ---
 
 # --- VUNG LAM SACH (VY) ---
-
+du_lieu_mau:
+  diem_thi: tests/du_lieu_mau/diem_thi_mau.csv
+  nso_thu_nhap: tests/du_lieu_mau/nso_thu_nhap_mau.json
+  dap_an_diem_thi:
+    so_dong_truoc: 11
+    so_dong_sau: 8
+    thieu_gia_tri: 1          # theo dong: khoang trang o Toan/NguVan coi la trong
+    ban_ghi_trung: 2          # theo dong
+    sai_kieu: 2               # theo o: khoang trang o Toan/NguVan khong tinh
+    danh_muc_chua_chuan: 1    # theo dong
+  dap_an_nso:
+    so_tinh: 4
+    so_o_sau_loc: 8
+    so_o_khuyet: 1
 # --- VUNG PHAN TICH & BIEU DO (NGHI) ---
