@@ -1,0 +1,17 @@
+# --- VUNG CAU HINH CHUNG & DIEM THI (TAI) ---
+thong_tin_nhom:
+  ma_lop: "24KDL"
+  so_nhom: "06"
+  thanh_vien_mssv:
+    - {ho_ten: "Huynh Tan Tai", mssv: "24280103"}
+    - {ho_ten: "Le Phuoc Vu", mssv: "24280115"}
+    - {ho_ten: "Vu Thi Thuy Vy", mssv: "24280116"}
+    - {ho_ten: "Tran Quach Dong Nghi", mssv: "24280086"}
+
+seed: 20262
+
+# --- VUNG NGUON NSO & WB (VU) ---
+
+# --- VUNG LAM SACH (VY) ---
+
+# --- VUNG PHAN TICH & BIEU DO (NGHI) ---
