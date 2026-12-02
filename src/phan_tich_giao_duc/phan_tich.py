@@ -1,4 +1,5 @@
 """Mo-dun tinh 4 nhom chi so thong ke mo ta ve bat binh dang ket qua thi THPT 2023-2026.
+
 Hop dong luoc do df dau vao:
     tong_hop, tra_loi_cau_hoi chi tinh tu cac cot co san trong df, khong mo tep nao
     trong data/. Danh sach cot bat buoc khai bao o khoa luoc_do_df cua cau_hinh.yaml;
@@ -49,7 +50,8 @@ Bang dau ra (duong dan o dau_ra.bang_csv):
         ty_le_hs_gv_thpt, z_thu_nhap, z_hs_gv, sei (<NA> ky 2023).
 
 Khoa "ket_qua" trong tom_tat.json (thu tu o phan_tich.khoa_ket_qua_tom_tat):
-    Nhom 1 - gap_diem_chung_q4_q1_truoc_2018, gap_diem_chung_q4_q1_sau_2018,
+    Nhom 1 - gap_diem_chung_q4_q1_truoc_2018, gap_diem_chung_q4_q1_sau_2018
+        (Gap giai doan = trung binh Gap_t cac nam, moi nam trong so bang nhau),
         delta_gap_diem_chung (sau - truoc), toc_do_thay_doi_gap_diem_moi_nam
         (delta / (khoang cach ngay_thi trung binh hai giai doan / 365.25)).
     Nhom 2 - khoang_p90_p10_diem_chung_sau_2018, iqr_diem_ngoai_ngu_tu_chon_sau_2018.
@@ -69,13 +71,27 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import DuLieuRongError, LoiCauHinhError, ThieuCotError
+from .lop_co_so import DuLieuRongError, LoiCauHinhError, LoiDuLieuError, ThieuCotError
 
 SO_NGAY_MOT_NAM = 365.25
 
 
 class BoChiSoBatBinhDang:
-    """Cung cap cac cong thuc vector hoa NumPy cho 4 nhom chi so thong ke mo ta."""
+    """Cung cap cac cong thuc vector hoa NumPy cho 4 nhom chi so thong ke mo ta.
+
+    Lop chi gom @staticmethod, khong luu trang thai; BoPhanTich chua mot the hien.
+
+    Tham so:
+        Khong co (khoi tao khong doi so).
+
+    Tra ve:
+        Doi tuong BoChiSoBatBinhDang; moi phuong thuc tra float, dict[str, float]
+        hoac np.ndarray.
+
+    Ngoai le:
+        Cac phuong thuc phat DuLieuRongError khi mang rong, LoiDuLieuError khi dau vao
+        sai mien gia tri hoac lech do dai.
+    """
 
     # ----- Nhom chi so 1: khoang cach diem hai mon chung (Toan, Ngu van) -----
 
@@ -110,17 +126,20 @@ class BoChiSoBatBinhDang:
         toc_do_moi_nam = delta_gap / (so_ngay_chenh / SO_NGAY_MOT_NAM).
 
         Tham so:
-            gap_truoc: cac gia tri Gap_t cua giai doan truoc CT GDPT 2018 (2023, 2024).
-            gap_sau: cac gia tri Gap_t cua giai doan sau CT GDPT 2018 (2025, 2026).
+            gap_truoc: cac Gap_t (ket qua khoang_cach_q4_q1) tung nam giai doan truoc (2023, 2024).
+            gap_sau: cac Gap_t tung nam giai doan sau (2025, 2026), chi thi sinh CT2018.
             so_ngay_chenh: so ngay giua tam hai giai doan, tinh tu cot ngay_thi.
 
         Tra ve:
-            Tu dien gom gap_truoc, gap_sau, delta_gap va toc_do_moi_nam.
+            Tu dien gom gap_truoc, gap_sau (trung binh Gap_t cua giai doan), delta_gap
+            va toc_do_moi_nam.
 
         Ngoai le:
             DuLieuRongError: khi gap_truoc hoac gap_sau rong.
-            ValueError: khi so_ngay_chenh khong duong.
+            LoiDuLieuError: khi so_ngay_chenh khong duong.
         """
+        if so_ngay_chenh <= 0:
+            raise LoiDuLieuError(f"so_ngay_chenh phai duong, nhan {so_ngay_chenh}.")
         raise NotImplementedError("Cai dat Nhom chi so 1 o Dot 2")
 
     # ----- Nhom chi so 2: do phan tan va phan cuc diem so -----
@@ -152,7 +171,7 @@ class BoChiSoBatBinhDang:
 
         Ngoai le:
             DuLieuRongError: khi mang diem rong.
-            ValueError: khi mang co gia tri am.
+            LoiDuLieuError: khi mang co gia tri am.
         """
         raise NotImplementedError("Cai dat Nhom chi so 2 o Dot 2")
 
@@ -213,7 +232,7 @@ class BoChiSoBatBinhDang:
             Tu dien gom r_w va beta_1.
 
         Ngoai le:
-            ValueError: khi ba mang khong cung do dai.
+            LoiDuLieuError: khi ba mang khong cung do dai.
             DuLieuRongError: khi co it hon 2 tinh hoac tong trong so bang 0.
         """
         raise NotImplementedError("Cai dat Nhom chi so 4 o Dot 3")
@@ -234,13 +253,27 @@ class BoChiSoBatBinhDang:
 
         Ngoai le:
             DuLieuRongError: khi mang dau vao rong.
-            ValueError: khi hai mang khong cung do dai.
+            LoiDuLieuError: khi hai mang khong cung do dai.
         """
         raise NotImplementedError("Cai dat Nhom chi so 4 o Dot 3")
 
 
 class BoPhanTich:
-    """Dieu phoi kiem tra df, gom nhom va goi BoChiSoBatBinhDang theo tham so cau hinh."""
+    """Dieu phoi kiem tra df, gom nhom va goi BoChiSoBatBinhDang theo tham so cau hinh.
+
+    Quan he chua: mot CauHinh (doc qua property cau_hinh) va mot BoChiSoBatBinhDang.
+
+    Tham so:
+        cau_hinh: CauHinh dung chung voi BoVeBieuDo (mac dinh doc cau_hinh.yaml).
+        bo_chi_so: BoChiSoBatBinhDang (mac dinh tao moi).
+
+    Tra ve:
+        Doi tuong BoPhanTich; ket qua chinh lay qua tong_hop va tra_loi_cau_hoi.
+
+    Ngoai le:
+        LoiCauHinhError: khi cau hinh chua nap hoac sai kieu.
+        DuLieuRongError, ThieuCotError: khi df vi pham hop dong luoc do.
+    """
 
     def __init__(
         self,
@@ -270,11 +303,13 @@ class BoPhanTich:
             Khong co.
 
         Tra ve:
-            Doi tuong CauHinh.
+            Doi tuong CauHinh da nap.
 
         Ngoai le:
-            Khong phat sinh ngoai le.
+            LoiCauHinhError: khi BoPhanTich chua nap duoc CauHinh hop le.
         """
+        if not isinstance(self._cau_hinh, CauHinh):
+            raise LoiCauHinhError("BoPhanTich chua nap cau hinh tu cau_hinh.yaml.")
         return self._cau_hinh
 
     @property
@@ -288,9 +323,9 @@ class BoPhanTich:
             Tu dien tham so phan tich (rong neu cau hinh chua khai bao khoi nay).
 
         Ngoai le:
-            LoiCauHinhError: khi khoi `phan_tich` khong phai tu dien.
+            LoiCauHinhError: khi chua nap cau hinh hoac khoi `phan_tich` khong phai tu dien.
         """
-        khoi = self._cau_hinh.lay("phan_tich") or {}
+        khoi = self.cau_hinh.lay("phan_tich") or {}
         if not isinstance(khoi, dict):
             raise LoiCauHinhError("Khoi 'phan_tich' trong cau_hinh.yaml phai la tu dien.")
         return dict(khoi)
@@ -370,8 +405,63 @@ class BoPhanTich:
         self.kiem_tra_df(df, [])
         raise NotImplementedError("Cai dat tra_loi_cau_hoi o Dot 4")
 
+    def _tinh_nhom_chi_so_1(self, df: pd.DataFrame) -> dict[str, float]:
+        """Goi khoang_cach_q4_q1 cho tung nam roi truyen hai mang Gap_t vao hieu_so_khoang_cach.
+
+        Giai doan sau chi giu he_chuong_trinh == phan_tich.he_chuong_trinh_giai_doan_sau
+        (bo tep 2025-ct2006). Moi giai doan cho mot mang Gap_t, moi phan tu la mot nam.
+
+        Tham so:
+            df: bang du lieu da co cot nam_thi, he_chuong_trinh, ngay_thi, nhom_thu_nhap
+                (Q1..Q4) va diem_mon_chung.
+
+        Tra ve:
+            Tu dien gom gap_truoc, gap_sau, delta_gap va toc_do_moi_nam.
+
+        Ngoai le:
+            LoiCauHinhError: khi cau hinh thieu khoa giai doan.
+            DuLieuRongError: khi mot giai doan khong co thi sinh Q1 hoac Q4.
+            LoiDuLieuError: khi tam ngay_thi giai doan sau khong lon hon giai doan truoc.
+        """
+        tham_so = self.tham_so
+        gap: dict[str, np.ndarray] = {}
+        tam_ngay: dict[str, pd.Timestamp] = {}
+        for ten in ("giai_doan_truoc", "giai_doan_sau"):
+            if ten not in tham_so:
+                raise LoiCauHinhError(f"Thieu khoa 'phan_tich.{ten}' trong cau_hinh.yaml.")
+            mau = df[df["nam_thi"].isin(tham_so[ten])]
+            if ten == "giai_doan_sau":
+                he_sau = tham_so.get("he_chuong_trinh_giai_doan_sau")
+                mau = mau[mau["he_chuong_trinh"] == he_sau]
+            gap_nam: list[float] = []
+            for _, mau_nam in mau.groupby("nam_thi", sort=True):
+                diem = mau_nam.groupby("nhom_thu_nhap", observed=True)["diem_mon_chung"]
+                if not {"Q1", "Q4"} <= set(diem.groups):
+                    raise DuLieuRongError(f"Mot nam cua {ten} khong co thi sinh Q1 hoac Q4.")
+                gap_nam.append(
+                    self._bo_chi_so.khoang_cach_q4_q1(
+                        diem.get_group("Q4").to_numpy(), diem.get_group("Q1").to_numpy()
+                    )
+                )
+            gap[ten] = np.array(gap_nam, dtype=float)
+            tam_ngay[ten] = mau["ngay_thi"].mean()
+        so_ngay = (tam_ngay["giai_doan_sau"] - tam_ngay["giai_doan_truoc"]) / pd.Timedelta(days=1)
+        return self._bo_chi_so.hieu_so_khoang_cach(
+            gap["giai_doan_truoc"], gap["giai_doan_sau"], float(so_ngay)
+        )
+
     def __repr__(self) -> str:
-        """Tra ve chuoi bieu dien doi tuong BoPhanTich."""
+        """Tra ve chuoi bieu dien doi tuong BoPhanTich.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi dang BoPhanTich(cau_hinh=...).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return f"BoPhanTich(cau_hinh={self._cau_hinh!r})"
 
 

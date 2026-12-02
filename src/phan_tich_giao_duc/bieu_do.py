@@ -5,17 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import matplotlib
+import numpy as np
 import pandas as pd
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from .cau_hinh import CauHinh
-from .lop_co_so import LoiCauHinhError
+from .lop_co_so import LoiCauHinhError, LoiDuLieuError
 from .phan_tich import BoPhanTich
 
 CAC_BIEU_DO: tuple[str, ...] = ("h1", "h2", "h3", "h4")
@@ -23,7 +19,28 @@ DPI_TOI_THIEU = 150
 
 
 class BoVeBieuDo:
-    """Ve va luu 4 bieu do PNG, lay so lieu da tinh tu doi tuong BoPhanTich duoc chua ben trong."""
+    """Ve va luu 4 bieu do PNG, lay so lieu da tinh tu doi tuong BoPhanTich duoc chua ben trong.
+
+    Hinh tao bang matplotlib.figure.Figure truc tiep (OO API), khong qua pyplot va khong
+    doi backend toan cuc khi import.
+
+    Quy uoc thiet ke (Muc 6.2):
+        - h2, h4 moi hinh tach 2 subplot rieng (_tao_hinh(so_cot=2)), khong dung twinx.
+        - Khong ve bieu do tron cho co cau 9 mon tu chon; dung cot chong 100%.
+        - Truc y mac dinh bat dau tu 0; neu truc y khong bat dau tu 0 (vi du cat truc
+          diem chung) thi phai ghi chu ro tren hinh, o nhan truc hoac chu thich.
+
+    Tham so:
+        cau_hinh: CauHinh dung chung voi bo_phan_tich (mac dinh lay tu bo_phan_tich).
+        bo_phan_tich: BoPhanTich cung cap so lieu (mac dinh tao moi).
+
+    Tra ve:
+        Doi tuong BoVeBieuDo; ve_tat_ca tra danh sach 4 duong dan PNG.
+
+    Ngoai le:
+        LoiCauHinhError: khi cau hinh khong dung chung hoac khoi dau_ra sai kieu.
+        DuLieuRongError, ThieuCotError: khi df vi pham hop dong luoc do.
+    """
 
     def __init__(
         self,
@@ -52,7 +69,17 @@ class BoVeBieuDo:
         self._cau_hinh = bo_phan_tich.cau_hinh
 
     def _khoi_dau_ra(self) -> dict[str, Any]:
-        """Tra ve ban sao khoi `dau_ra` trong cau_hinh.yaml (rong neu chua khai bao)."""
+        """Tra ve ban sao khoi `dau_ra` trong cau_hinh.yaml.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Tu dien khoi dau_ra (rong neu chua khai bao).
+
+        Ngoai le:
+            LoiCauHinhError: khi khoi `dau_ra` khong phai tu dien.
+        """
         khoi = self._cau_hinh.lay("dau_ra") or {}
         if not isinstance(khoi, dict):
             raise LoiCauHinhError("Khoi 'dau_ra' trong cau_hinh.yaml phai la tu dien.")
@@ -77,6 +104,46 @@ class BoVeBieuDo:
         if gia_tri < DPI_TOI_THIEU:
             raise LoiCauHinhError(f"Tham so 'dau_ra.dpi' phai tu {DPI_TOI_THIEU} tro len.")
         return gia_tri
+
+    @property
+    def co_mau_ve_phan_phoi(self) -> int:
+        """Tra ve so thi sinh toi da lay mau de ve phan phoi (dau_ra.co_mau_ve_phan_phoi).
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen duong.
+
+        Ngoai le:
+            LoiCauHinhError: khi khoa thieu, khong phai so nguyen hoac khong duong.
+        """
+        gia_tri = self._khoi_dau_ra().get("co_mau_ve_phan_phoi")
+        if not isinstance(gia_tri, int) or isinstance(gia_tri, bool) or gia_tri <= 0:
+            raise LoiCauHinhError("Tham so 'dau_ra.co_mau_ve_phan_phoi' phai la so nguyen duong.")
+        return gia_tri
+
+    def _lay_mau_ve(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lay mau ngau nhien tai lap duoc (seed trong cau hinh) chi de ve phan phoi.
+
+        Moi con so trong tom_tat.json va bang b1-b4 van tinh tren toan bo df.
+
+        Tham so:
+            df: bang du lieu da lam sach, tu chua.
+
+        Tra ve:
+            df nguyen ven neu so dong <= co_mau_ve_phan_phoi, nguoc lai la mau con
+            giu thu tu dong goc.
+
+        Ngoai le:
+            LoiCauHinhError: khi seed hoac co_mau_ve_phan_phoi sai kieu.
+        """
+        co_mau = self.co_mau_ve_phan_phoi
+        if len(df) <= co_mau:
+            return df
+        rng = np.random.default_rng(self._cau_hinh.seed)
+        chi_so = np.sort(rng.choice(len(df), size=co_mau, replace=False))
+        return df.iloc[chi_so]
 
     def duong_dan_hinh(self, thu_muc_ra: str | Path) -> dict[str, Path]:
         """Ghep ten tep PNG khai bao o dau_ra.bieu_do_png vao thu_muc_ra.
@@ -127,6 +194,8 @@ class BoVeBieuDo:
     def _ve_h1_diem_chung_theo_nhom_thu_nhap(self, df: pd.DataFrame, duong_dan: Path) -> Path:
         """Ve diem chung trung binh Toan - Ngu van theo nhom thu nhap Q1..Q4 qua 2023-2026.
 
+        Phan phoi diem ve tren mau _lay_mau_ve(df); diem trung binh tinh tren toan bo df.
+
         Tham so:
             df: bang du lieu da lam sach, tu chua.
             duong_dan: duong dan tep PNG h1 trong thu_muc_ra.
@@ -141,6 +210,11 @@ class BoVeBieuDo:
 
     def _ve_h2_dich_chuyen_chon_mon_va_hhi(self, df: pd.DataFrame, duong_dan: Path) -> Path:
         """Ve ty le du thi 4 nhom linh vuc truoc/sau CT GDPT 2018 (Q4 so voi Q1) va HHI.
+
+        Bo cuc: 2 subplot rieng tao bang _tao_hinh(so_cot=2), khong dung twinx.
+        Subplot trai: ty le du thi 4 nhom linh vuc, cot nhom Q1 va Q4, thang [0, 1].
+        Subplot phai: HHI / D_p cua 9 mon tu chon CT 2018 theo Q1..Q4. Co cau 9 mon (neu
+        can) ve cot chong 100%, khong ve bieu do tron.
 
         Tham so:
             df: bang du lieu da lam sach, tu chua.
@@ -172,6 +246,11 @@ class BoVeBieuDo:
     def _ve_h4_khoang_cach_tinh_va_vung(self, df: pd.DataFrame, duong_dan: Path) -> Path:
         """Ve Gap Q4 - Q1 cap tinh tung nam va doi chieu diem chung 6 vung ngheo World Bank.
 
+        Bo cuc: 2 subplot rieng tao bang _tao_hinh(so_cot=2), khong dung twinx.
+        Subplot trai: Gap Q4 - Q1 diem mon chung theo nam (don vi diem).
+        Subplot phai: diem chung trung binh 6 vung doi chieu ty le ngheo da chieu vung;
+        neu truc y diem khong bat dau tu 0 thi ghi chu tren hinh.
+
         Tham so:
             df: bang du lieu da lam sach, tu chua.
             duong_dan: duong dan tep PNG h4 trong thu_muc_ra.
@@ -185,23 +264,30 @@ class BoVeBieuDo:
         raise NotImplementedError("Cai dat h4 o Dot 5")
 
     @staticmethod
-    def _tao_hinh(kich_thuoc: tuple[float, float] = (10.0, 6.0)) -> tuple[Figure, Axes]:
-        """Tao mot hinh moi bang pyplot tren backend Agg (khong goi plt.show()).
+    def _tao_hinh(
+        kich_thuoc: tuple[float, float] = (10.0, 6.0),
+        so_cot: int = 1,
+    ) -> tuple[Figure, list[Axes]]:
+        """Tao mot hinh moi doc lap voi pyplot, gom 1 hang va so_cot truc rieng.
 
         Tham so:
             kich_thuoc: chieu rong va chieu cao hinh tinh bang inch.
+            so_cot: so subplot dat canh nhau (h2, h4 dung 2; khong dung twinx).
 
         Tra ve:
-            Cap (Figure, Axes) de ve.
+            Cap (Figure, danh sach Axes theo thu tu trai sang phai).
 
         Ngoai le:
-            Khong phat sinh ngoai le.
+            LoiDuLieuError: khi so_cot nho hon 1.
         """
-        hinh, truc = plt.subplots(figsize=kich_thuoc)
-        return hinh, truc
+        if so_cot < 1:
+            raise LoiDuLieuError(f"so_cot phai tu 1 tro len, nhan {so_cot}.")
+        hinh = Figure(figsize=kich_thuoc, layout="constrained")
+        truc = hinh.subplots(1, so_cot, squeeze=False)
+        return hinh, list(truc[0])
 
     def _luu_hinh(self, hinh: Figure, duong_dan: Path) -> Path:
-        """Luu hinh ra tep PNG voi dpi lay tu cau hinh roi dong hinh de giai phong bo nho.
+        """Luu hinh ra tep PNG voi dpi lay tu cau hinh.
 
         Tham so:
             hinh: doi tuong Figure da ve xong (du nhan truc, don vi, chu giai).
@@ -213,14 +299,21 @@ class BoVeBieuDo:
         Ngoai le:
             OSError: khi khong ghi duoc tep.
         """
-        try:
-            hinh.savefig(duong_dan, dpi=self.dpi, bbox_inches="tight")
-        finally:
-            plt.close(hinh)
+        hinh.savefig(duong_dan, dpi=self.dpi, bbox_inches="tight")
         return duong_dan
 
     def __repr__(self) -> str:
-        """Tra ve chuoi bieu dien doi tuong BoVeBieuDo."""
+        """Tra ve chuoi bieu dien doi tuong BoVeBieuDo.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi dang BoVeBieuDo(so_bieu_do=..., cau_hinh=...).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return f"BoVeBieuDo(so_bieu_do={len(CAC_BIEU_DO)}, cau_hinh={self._cau_hinh!r})"
 
 

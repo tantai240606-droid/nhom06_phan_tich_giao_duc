@@ -104,3 +104,4 @@ dau_ra:
     h3: "ket_qua/hinh/h3_tuong_quan_thu_nhap_hs_gv_va_diem_34tinh.png"
     h4: "ket_qua/hinh/h4_khoang_cach_bat_binh_dang_tinh_va_6_vung_wb.png"
   dpi: 160
+  co_mau_ve_phan_phoi: 200000   # lay mau co dinh theo seed ve h1
