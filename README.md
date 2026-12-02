@@ -6,6 +6,7 @@
 - **Nguon:** `https://github.com/sdgedfegw/du-lieu-diem-thi` (tong hop diem goc Bo GD&DT cong bo)
 - **Commit hash nguon:** `17beb03253f865f0ac85f2d5db7debd98438ba6a` | **Giay phep:** MIT
 - **Pham vi & Quyen rieng tu:** Khong chua ho ten, CCCD, ngay sinh, dia chi; cot `sbd` chi dung khu trung noi bo, khong xuat ra `ket_qua/`.
+- **Cot `Tinh` trong tep diem thi:** Giai doan 2023-2025 la 63 ma so/cum thi `01..64` (khuyet `20`); nam 2026 la 34 ma tinh moi phan tan trong khoang `1..96`, bi mat so `0` dau, sau khi `zfill(2)` thi trung bo `ma_tinh_34`.
 
 | Tep du lieu | He CT | Kich thuoc (bytes) | SHA-256 |
 | --- | --- | --- | --- |

@@ -8,6 +8,8 @@ thong_tin_nhom:
     - {ho_ten: "Vu Thi Thuy Vy", mssv: "24280116"}
     - {ho_ten: "Tran Quach Dong Nghi", mssv: "24280086"}
 
+# Cac chi so chay tat dinh; seed duoc dung that de ghi vao tom_tat.json va khoi tao
+# np.random.default_rng(seed) khi BoVeBieuDo lay mau ve h1 (phan dung seed trong code do Nghi lo).
 seed: 20262
 
 du_lieu_diem_thi:
@@ -38,6 +40,7 @@ du_lieu_diem_thi:
   "2026":
     duong_dan: "data/raw/du_lieu_diem_thi_2026.csv"
     he_chuong_trinh: "CT2018"
+    # Cot Tinh 2026 gom 34 ma tinh moi phan tan trong khoang 1..96, mat so 0 dau; zfill(2) trung ma_tinh_34
     he_ma_tinh: "34_tinh"
     kich_thuoc_byte: 78964743
     sha256: "654c771261ff93b35785ab3aa3cbecf2fce38ec29c8c2a4a2e34e683187da523"

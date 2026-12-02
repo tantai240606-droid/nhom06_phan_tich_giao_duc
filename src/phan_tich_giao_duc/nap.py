@@ -122,6 +122,9 @@ class NguonDiemThiCt2018(NguonDiemThiCsv):
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Anh xa luoc do 12 cot mon moi, gan pd.NA cho diem_gdcd va tach he ma tinh.
 
+        Luu y cot Tinh nam 2026 gom 34 ma tinh moi phan tan trong khoang 1..96,
+        bi mat so 0 dau, sau khi zfill(2) thi trung bo ma_tinh_34.
+
         Tham so:
             df: bang DataFrame tho cua ky thi he CT2018.
 
