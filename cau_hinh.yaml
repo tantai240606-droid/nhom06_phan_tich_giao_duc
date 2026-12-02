@@ -8,7 +8,47 @@ thong_tin_nhom:
     - {ho_ten: "Vu Thi Thuy Vy", mssv: "24280116"}
     - {ho_ten: "Tran Quach Dong Nghi", mssv: "24280086"}
 
+# Cac chi so chay tat dinh; seed duoc dung that de ghi vao tom_tat.json va khoi tao
+# np.random.default_rng(seed) khi BoVeBieuDo lay mau ve h1 (phan dung seed trong code do Nghi lo).
 seed: 20262
+
+du_lieu_diem_thi:
+  "2023":
+    duong_dan: "data/raw/du_lieu_diem_thi_2023.csv"
+    he_chuong_trinh: "CT2006"
+    he_ma_tinh: "63_tinh"
+    kich_thuoc_byte: 93106279
+    sha256: "aa72f644cc9853124905852d5037df2f278677b423d6f7e98abcd449f532ca34"
+  "2024":
+    duong_dan: "data/raw/du_lieu_diem_thi_2024.csv"
+    he_chuong_trinh: "CT2006"
+    he_ma_tinh: "63_tinh"
+    kich_thuoc_byte: 96795073
+    sha256: "8bd378131f5cb12ac4cd327fd5c0a128a577c5436b92c8fcdc2cb84ec3f3c6bb"
+  "2025_ct2006":
+    duong_dan: "data/raw/du-lieu-diem-thi-2025-ct2006.csv"
+    he_chuong_trinh: "CT2006"
+    he_ma_tinh: "63_tinh"
+    kich_thuoc_byte: 1476040
+    sha256: "fec1a930a064774e558f51327fa8647cf0a857f781fac41b8105b458960493fb"
+  "2025_ct2018":
+    duong_dan: "data/raw/du-lieu-diem-thi-2025-ct2018.csv"
+    he_chuong_trinh: "CT2018"
+    he_ma_tinh: "63_tinh"
+    kich_thuoc_byte: 76591198
+    sha256: "f40b57e69de5b68951719f2f01281047c716d8c5d2e9963eb909e5335b6010b3"
+  "2026":
+    duong_dan: "data/raw/du_lieu_diem_thi_2026.csv"
+    he_chuong_trinh: "CT2018"
+    # Cot Tinh 2026 gom 34 ma tinh moi phan tan trong khoang 1..96, mat so 0 dau; zfill(2) trung ma_tinh_34
+    he_ma_tinh: "34_tinh"
+    kich_thuoc_byte: 78964743
+    sha256: "654c771261ff93b35785ab3aa3cbecf2fce38ec29c8c2a4a2e34e683187da523"
+
+lich_ky_thi:
+  duong_dan: "data/external/lich_ky_thi.csv"
+  kich_thuoc_byte: 529
+  sha256: "42e51ca904b2f08ac4c50834f1c1004eb9d4ede4e3d02799b1b55e39a0af231a"
 
 # --- VUNG NGUON NSO & WB (VU) ---
 
