@@ -178,4 +178,95 @@ du_lieu_mau:
     so_tinh: 4
     so_o_sau_loc: 8
     so_o_khuyet: 1
+
 # --- VUNG PHAN TICH & BIEU DO (NGHI) ---
+luoc_do_df:
+  cot_dinh_danh:
+    - sbd                    # string, 8 ky tu, giu so 0 dau
+    - nam_thi                # Int16, 2023..2026
+    - ngay_thi               # datetime64[ns], ngay thi chinh thuc (tu lich_ky_thi.csv)
+    - so_ngay_tu_ky_goc      # Int32, so ngay tinh tu ky thi som nhat trong df
+    - he_chuong_trinh        # category: CT2006 | CT2018
+    - he_ma_tinh             # category: 63_tinh | 34_tinh
+    - ma_tinh                # string, ma so/cum thi goc trong tep diem thi
+    - ma_tinh_34             # string, ma 34 tinh moi (quy chieu ca ky 2023-2025)
+    - ten_tinh_34            # string, ten tinh moi (UTF-8)
+    - ma_vung_6              # category: DBSH | TDMNPB | BTB_DHMT | TAY_NGUYEN | DNB | DBSCL
+    - ma_mon_ngoai_ngu       # category: N1..N7, <NA> neu khong du thi Ngoai ngu
+  cot_diem:                  # float32 tren doan [0, 10], <NA> neu khong du thi mon do
+    - diem_toan
+    - diem_ngu_van
+    - diem_vat_ly
+    - diem_hoa_hoc
+    - diem_sinh_hoc
+    - diem_lich_su
+    - diem_dia_ly
+    - diem_gdcd                    # chi CT2006
+    - diem_gdkt_pl                 # chi CT2018
+    - diem_ngoai_ngu
+    - diem_tin_hoc                 # chi CT2018
+    - diem_cong_nghe_cong_nghiep   # chi CT2018
+    - diem_cong_nghe_nong_nghiep   # chi CT2018
+  cot_chi_tieu_tinh_vung:
+    - thu_nhap_bq_thang          # float64, nghin dong/nguoi/thang (NSO V14.28, "Tong so")
+    - dan_so_nghin_nguoi         # float64, nghin nguoi (NSO V02.03-07)
+    - ty_le_hs_gv_thpt           # float64, hoc sinh / giao vien THPT; <NA> ky 2023
+    - ty_le_ngheo_da_chieu_vung  # float64, mdpoor_i1 (World Bank MPM), cap 6 vung
+    - thieu_hut_nhap_hoc_vung    # float64, dep_educ_enr (World Bank MPM), cap 6 vung
+
+phan_tich:
+  so_nhom_phan_vi_thu_nhap: 4
+  don_vi_quy_doi_thu_nhap: 1000.0         # nghin dong -> trieu dong/thang
+  giai_doan_truoc: [2023, 2024]
+  giai_doan_sau: [2025, 2026]
+  nam_co_so_chia_nhom: [2023, 2024]       # pd.qcut 1 lan tren 34 tinh, giu nguyen 4 nam
+  he_chuong_trinh_giai_doan_sau: "CT2018" # Loai tep 2025-ct2006 khoi giai doan sau
+  cot_mon_chung: ["diem_toan", "diem_ngu_van"]
+  mon_tu_chon_ct2018:                     # 9 mon; Cong nghe gop luot cua 2 cot
+    vat_ly: ["diem_vat_ly"]
+    hoa_hoc: ["diem_hoa_hoc"]
+    sinh_hoc: ["diem_sinh_hoc"]
+    lich_su: ["diem_lich_su"]
+    dia_ly: ["diem_dia_ly"]
+    gdkt_pl: ["diem_gdkt_pl"]
+    ngoai_ngu: ["diem_ngoai_ngu"]
+    tin_hoc: ["diem_tin_hoc"]
+    cong_nghe: ["diem_cong_nghe_cong_nghiep", "diem_cong_nghe_nong_nghiep"]
+  nhom_linh_vuc:                          # Ty le thi sinh co diem >= 1 mon trong nhom
+    ngoai_ngu: ["diem_ngoai_ngu"]
+    khtn: ["diem_vat_ly", "diem_hoa_hoc", "diem_sinh_hoc"]
+    khxh: ["diem_lich_su", "diem_dia_ly", "diem_gdcd", "diem_gdkt_pl"]
+    tin_hoc_cong_nghe:
+      - "diem_tin_hoc"
+      - "diem_cong_nghe_cong_nghiep"
+      - "diem_cong_nghe_nong_nghiep"
+  khoa_ket_qua_tom_tat:
+    - gap_diem_chung_q4_q1_truoc_2018       # Nhom 1: Q4 - Q1 Toan-Van 2023-2024
+    - gap_diem_chung_q4_q1_sau_2018         # Nhom 1: Q4 - Q1 Toan-Van 2025-2026
+    - delta_gap_diem_chung                  # Nhom 1: sau - truoc
+    - toc_do_thay_doi_gap_diem_moi_nam      # Nhom 1: delta / (delta ngay_thi / 365.25)
+    - khoang_p90_p10_diem_chung_sau_2018    # Nhom 2: P90 - P10 diem mon chung
+    - iqr_diem_ngoai_ngu_tu_chon_sau_2018   # Nhom 2: IQR Ngoai ngu (mau tu chon)
+    - chenh_lech_ty_le_chon_ngoai_ngu_q4_q1 # Nhom 3: ty le du thi NN, Q4 - Q1
+    - chenh_lech_ty_le_chon_tin_cn_q4_q1    # Nhom 3: ty le du thi Tin-CN, Q4 - Q1
+    - chi_so_da_dang_chon_mon_q4            # Nhom 3: D_p = 1 - HHI (9 mon), Q4
+    - chi_so_da_dang_chon_mon_q1            # Nhom 3: D_p = 1 - HHI (9 mon), Q1
+    - chenh_lech_diem_vung_ngheo_thap_cao   # Nhom 4: vung ngheo thap - vung ngheo cao
+    - tuong_quan_thu_nhap_diem_truoc_2018   # Nhom 4: r_w thu nhap ~ diem, 2023-2024
+    - tuong_quan_thu_nhap_diem_sau_2018     # Nhom 4: r_w thu nhap ~ diem, 2025-2026
+    - tuong_quan_hs_gv_diem_truoc_2018      # Nhom 4: r_w HS/GV ~ diem, ky 2024
+    - tuong_quan_hs_gv_diem_sau_2018        # Nhom 4: r_w HS/GV ~ diem, 2025-2026
+
+dau_ra:
+  bang_csv:
+    b1_khoang_cach_tu_phan_vi: "ket_qua/bang/b1_khoang_cach_diem_theo_nhom_thu_nhap.csv"
+    b2_phan_cuc_noi_vung: "ket_qua/bang/b2_do_phan_tan_iqr_p90_p10_va_ngheo_vung.csv"
+    b3_co_cau_chon_mon: "ket_qua/bang/b3_dich_chuyen_4_nhom_va_hhi_9_mon_ct2018.csv"
+    b4_chi_tieu_tinh_va_tuong_quan: "ket_qua/bang/b4_chi_tieu_kinh_te_giao_duc_va_diem_34tinh.csv"
+  bieu_do_png:
+    h1: "ket_qua/hinh/h1_diem_chung_toan_van_theo_nhom_thu_nhap_2023_2026.png"
+    h2: "ket_qua/hinh/h2_dich_chuyen_chon_mon_va_hhi_gdpt2018.png"
+    h3: "ket_qua/hinh/h3_tuong_quan_thu_nhap_hs_gv_va_diem_34tinh.png"
+    h4: "ket_qua/hinh/h4_khoang_cach_bat_binh_dang_tinh_va_6_vung_wb.png"
+  dpi: 160
+  co_mau_ve_phan_phoi: 200000   # lay mau co dinh theo seed ve h1
