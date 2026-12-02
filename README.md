@@ -16,6 +16,17 @@
 | `data/raw/du-lieu-diem-thi-2025-ct2018.csv` | CT2018 | 76591198 | `f40b57e69de5b68951719f2f01281047c716d8c5d2e9963eb909e5335b6010b3` |
 | `data/raw/du_lieu_diem_thi_2026.csv` | CT2018 | 78964743 | `654c771261ff93b35785ab3aa3cbecf2fce38ec29c8c2a4a2e34e683187da523` |
 | `data/external/lich_ky_thi.csv` | EXT | 529 | `42e51ca904b2f08ac4c50834f1c1004eb9d4ede4e3d02799b1b55e39a0af231a` |
+
+### S2, S3, S4 & EXT: Du lieu kinh te - xa hoi, giao duc va hanh chinh
+
+Duong dan, kich thuoc byte va SHA-256 cua tung tep nam trong `cau_hinh.yaml`.
+
+| Ma | Nguon | Tep | Noi dung | Giay phep |
+| --- | --- | --- | --- | --- |
+| S2 | Cuc Thong ke, PX-Web V14.28 va V02.03-07 (https://pxweb.nso.gov.vn) | `nso_thu_nhap_tinh.json`, `nso_dan_so_tinh.json` | Thu nhap binh quan thang (nghin dong) va dan so trung binh (nghin nguoi), 63 tinh, 2018-2025 | Trich dan nguon |
+| S3 | Cuc Thong ke, PX-Web V13.08, V13.09, V13.11, V13.14 (63 tinh) va PL.V13.01-04 (34 tinh, 2025) | 8 tep `nso_giao_duc_thpt_*.xlsx` | Truong, lop, giao vien, hoc sinh THPT tai thoi diem 30/9 | Trich dan nguon |
+| S4 | World Bank, bo du lieu 0064796 (https://datacatalog.worldbank.org/search/dataset/0064796) | `AM26_-_SPID_data.xlsx`, `Subnational_MPM.xlsx` | Muc song va ngheo da chieu theo 6 vung, ky moi nhat 2022 | CC BY 4.0 |
+| EXT | Nghi quyet 202/2025/QH15 va Nghi quyet 60-NQ/TW | `nghi_quyet_sap_nhap_tinh.txt` | Quy chieu 63 tinh cu sang 34 tinh moi; 6 vung theo World Bank (dia gioi truoc sap nhap), gan theo trung tam hanh chinh tinh moi (63 dong) | Van ban cong khai |
 ## Cach chay
 ## Cau truc thu muc
 ## Danh sach lop

@@ -51,6 +51,117 @@ lich_ky_thi:
   sha256: "42e51ca904b2f08ac4c50834f1c1004eb9d4ede4e3d02799b1b55e39a0af231a"
 
 # --- VUNG NGUON NSO & WB (VU) ---
+nguon_nso:
+  json_stat:
+    thu_nhap:
+      duong_dan: data/raw/nso_thu_nhap_tinh.json
+      ma_bang: V14.28.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/Y%20t%E1%BA%BF%2C%20v%C4%83n%20h%C3%B3a%20v%C3%A0%20MSDC/Y%20t%E1%BA%BF%2C%20v%C4%83n%20h%C3%B3a%20v%C3%A0%20MSDC/V14.28.px/"
+      don_vi: nghin dong/nguoi/thang
+      so_byte: 6679
+      sha256: 1090b5de75b761f7432ffd996a3f49e0526b61bb8a74c29b2a584a33dc88953d
+    dan_so:
+      duong_dan: data/raw/nso_dan_so_tinh.json
+      ma_bang: V02.03-07.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/V02.03-07.px/"
+      don_vi: nghin nguoi
+      so_byte: 9157
+      sha256: 8128883c0f5e6f377e86cd3a60dc0689da9851656e64bdb07a488d8f03a45c78
+  excel_nien_giam:
+    truong:
+      duong_dan: data/raw/nso_giao_duc_thpt_truong_tinh.xlsx
+      ma_bang: V13.08.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.08.px/"
+      don_vi: truong
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 19670
+      sha256: f973fea3c22bbfd6cfcf710ca560cb6a8bcb7758592fbaa7ab7cf0457a1ba051
+    lop:
+      duong_dan: data/raw/nso_giao_duc_thpt_lop_tinh.xlsx
+      ma_bang: V13.09.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.09.px/"
+      don_vi: lop
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 11100
+      sha256: 28ff6189d7cf3014ed56f89d0daca73cfb37b1bb1c7d629320a48b8b2f37d707
+    giao_vien:
+      duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_tinh.xlsx
+      ma_bang: V13.11.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.11.px/"
+      don_vi: nguoi
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 11090
+      sha256: bdf9b4070b7267d681c6bc57938367cb806ce485fff1e5462303fc087407c219
+    hoc_sinh:
+      duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_tinh.xlsx
+      ma_bang: V13.14.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.14.px/"
+      don_vi: nguoi
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 11579
+      sha256: a6fb860e0c340e420aaf175800b572b2147db504988578abe174d22940115e78
+  excel_nien_giam_34tinh:
+    truong:
+      duong_dan: data/raw/nso_giao_duc_thpt_truong_34tinh.xlsx
+      ma_bang: PL.V13.01.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.01.px/"
+      don_vi: truong
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 9888
+      sha256: c871fc66939b01f7b6cf012815fc94f47ec9c90ef34b28b1a76931400fc0fa11
+    lop:
+      duong_dan: data/raw/nso_giao_duc_thpt_lop_34tinh.xlsx
+      ma_bang: PL.V13.02.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.02.px/"
+      don_vi: lop
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 8556
+      sha256: 1c4f62a750e938e873f84b00c855cf3e738ec6a94de095316422eb89e0f44e9a
+    giao_vien:
+      duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_34tinh.xlsx
+      ma_bang: PL.V13.03.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.03.px/"
+      don_vi: nguoi
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 8644
+      sha256: 964e68c9fd6e2e40ceba848c47bc22e35b328a9677c4a913bca4713b3d218377
+    hoc_sinh:
+      duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx
+      ma_bang: PL.V13.04.px
+      url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.04.px/"
+      don_vi: nguoi
+      dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      so_byte: 8603
+      sha256: 955509217c14852fa521e4dbf18ef15f503428298100728b94cc2af1a0eabdf1
+
+nguon_world_bank:
+  spid:
+    duong_dan: data/raw/AM26_-_SPID_data.xlsx
+    ma_bo_du_lieu: "0064796"
+    url: "https://datacatalogfiles.worldbank.org/ddh-published/0064796/DR0092191/AM26%20-%20SPID%20data.xlsx"
+    giay_phep: CC BY 4.0
+    sheet: Data
+    so_byte: 18419638
+    sha256: 4a63361863218b1a58be1b116ba0425c52e5fcd2d5acc4d524da57b38f206a51
+  mpm:
+    duong_dan: data/raw/Subnational_MPM.xlsx
+    ma_bo_du_lieu: "0064796"
+    url: "https://datacatalogfiles.worldbank.org/ddh-published/0064796/DR0092190/AM26%20-%20Subnational%20MPM.xlsx"
+    giay_phep: CC BY 4.0
+    sheet: Data
+    so_byte: 1224391
+    sha256: 422e8e0e3d9c8257da7a63c17ef1d31c751fd26845c15fe5db27d443d017e48a
+
+nguon_van_ban:
+  nghi_quyet:
+    duong_dan: data/external/nghi_quyet_sap_nhap_tinh.txt
+    can_cu: "Nghi quyet 202/2025/QH15 (ghep tinh); Nghi quyet 60-NQ/TW (trung tam hanh chinh)"
+    can_cu_vung: "6 vung World Bank 0064796, dia gioi truoc sap nhap"
+    so_byte: 2815
+    sha256: d85b4fb8aba41b2d8de3d0aed20e5d9d8e22dccbe0d5c0cde57f2d30acc349e7
+
+# Nam so lieu kinh te ghep cho moi nam thi (2026 chua co so lieu nen dung 2025)
+nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
 
 # --- VUNG LAM SACH (VY) ---
 du_lieu_mau:
