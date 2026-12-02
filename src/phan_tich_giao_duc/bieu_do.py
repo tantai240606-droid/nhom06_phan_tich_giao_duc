@@ -5,7 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import matplotlib
 import pandas as pd
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
@@ -181,7 +186,7 @@ class BoVeBieuDo:
 
     @staticmethod
     def _tao_hinh(kich_thuoc: tuple[float, float] = (10.0, 6.0)) -> tuple[Figure, Axes]:
-        """Tao mot hinh moi doc lap voi pyplot.
+        """Tao mot hinh moi bang pyplot tren backend Agg (khong goi plt.show()).
 
         Tham so:
             kich_thuoc: chieu rong va chieu cao hinh tinh bang inch.
@@ -192,11 +197,11 @@ class BoVeBieuDo:
         Ngoai le:
             Khong phat sinh ngoai le.
         """
-        hinh = Figure(figsize=kich_thuoc)
-        return hinh, hinh.subplots()
+        hinh, truc = plt.subplots(figsize=kich_thuoc)
+        return hinh, truc
 
     def _luu_hinh(self, hinh: Figure, duong_dan: Path) -> Path:
-        """Luu hinh ra tep PNG voi dpi lay tu cau hinh.
+        """Luu hinh ra tep PNG voi dpi lay tu cau hinh roi dong hinh de giai phong bo nho.
 
         Tham so:
             hinh: doi tuong Figure da ve xong (du nhan truc, don vi, chu giai).
@@ -208,7 +213,10 @@ class BoVeBieuDo:
         Ngoai le:
             OSError: khi khong ghi duoc tep.
         """
-        hinh.savefig(duong_dan, dpi=self.dpi, bbox_inches="tight")
+        try:
+            hinh.savefig(duong_dan, dpi=self.dpi, bbox_inches="tight")
+        finally:
+            plt.close(hinh)
         return duong_dan
 
     def __repr__(self) -> str:
