@@ -740,12 +740,25 @@ class NguonVanBanHanhChinh(NguonDuLieu):
             Khong nhan tham so ngoai self.
 
         Tra ve:
-            Bang mot cot noi_dung.
+            Bang hai cot so_dong (dem tu 1) va noi_dung; dong trang bi bo.
 
         Ngoai le:
             LoiDuLieuError: tep khong phai UTF-8.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        try:
+            van_ban = self.duong_dan.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError as loi:
+            raise LoiDuLieuError(f"Tep van ban khong phai UTF-8: {loi}",
+                                 ten_tep=self.duong_dan) from loi
+        cac_dong = van_ban.splitlines()
+        bang = pd.DataFrame({
+            "so_dong": range(1, len(cac_dong) + 1),
+            "noi_dung": pd.Series(cac_dong, dtype="string").str.strip(),
+        })
+        la_dong_trang = bang["noi_dung"] == ""
+        logger.info("%s: doc %d dong, bo %d dong trang", self.duong_dan.name, len(bang),
+                    int(la_dong_trang.sum()))
+        return bang[~la_dong_trang].reset_index(drop=True)
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tach tung dong theo KHUON_DONG va kiem tra tinh duy nhat cua khoa.
@@ -754,13 +767,54 @@ class NguonVanBanHanhChinh(NguonDuLieu):
             df: bang vua doc tu _doc_tho().
 
         Tra ve:
-            Bang quy chieu, moi tinh cu mot dong.
+            Bang quy chieu ma_thi_63, ten_tinh_nso, ma_tinh_34, ten_tinh_34, ma_vung_6,
+            moi tinh cu mot dong.
 
         Ngoai le:
+            ThieuCotError: thieu cot noi_dung.
             LoiDuLieuError: khong dong nao khop khuon.
-            LoiHopNhatKhoaError: ma_thi_63 hoac ten_tinh_nso bi lap.
+            LoiHopNhatKhoaError: ma_thi_63 hoac ten_tinh_nso bi lap, hoac mot tinh moi
+                co hai ten hay hai vung.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        ten_tep = self.duong_dan.name
+        for cot in ("so_dong", "noi_dung"):
+            if cot not in df.columns:
+                raise ThieuCotError("Bang van ban thieu cot can dung.",
+                                    ten_tep=self.duong_dan, ten_cot=cot)
+
+        # Buoc 1: tach 5 truong bang nhom co ten cua KHUON_DONG; dong sai khuon ra toan NaN.
+        cac_truong = df["noi_dung"].str.extract(self.KHUON_DONG)
+        la_sai_khuon = cac_truong.isna().all(axis=1)
+        so_dong_sai = df.loc[la_sai_khuon, "so_dong"].tolist()
+        if so_dong_sai:
+            logger.warning("%s: %d dong sai khuon, bo qua (dong so %s)", ten_tep,
+                           len(so_dong_sai), so_dong_sai)
+        quy_chieu = cac_truong[~la_sai_khuon].reset_index(drop=True)
+        if quy_chieu.empty:
+            raise LoiDuLieuError("Khong dong nao khop KHUON_DONG.", ten_tep=self.duong_dan)
+        for cot in quy_chieu.columns:
+            quy_chieu[cot] = quy_chieu[cot].astype("string").str.strip()
+
+        # Buoc 2: moi tinh cu chi xuat hien mot lan (khoa ghep ben phai phai duy nhat).
+        for cot_khoa in ("ma_thi_63", "ten_tinh_nso"):
+            gia_tri_lap = quy_chieu.loc[quy_chieu[cot_khoa].duplicated(), cot_khoa]
+            if not gia_tri_lap.empty:
+                raise LoiHopNhatKhoaError(f"Khoa bi lap: {sorted(gia_tri_lap.unique())}",
+                                          ten_tep=self.duong_dan, ten_cot=cot_khoa)
+
+        # Buoc 3: moi tinh moi chi co mot ten va mot vung.
+        so_gia_tri = quy_chieu.groupby("ma_tinh_34")[["ten_tinh_34", "ma_vung_6"]].nunique()
+        tinh_mau_thuan = so_gia_tri[(so_gia_tri > 1).any(axis=1)].index.tolist()
+        if tinh_mau_thuan:
+            raise LoiHopNhatKhoaError(
+                f"Tinh moi co nhieu ten hoac nhieu vung: {tinh_mau_thuan}",
+                ten_tep=self.duong_dan, ten_cot="ma_tinh_34",
+            )
+
+        logger.info("%s: xong, %d tinh cu -> %d tinh moi -> %d vung", ten_tep,
+                    len(quy_chieu), quy_chieu["ma_tinh_34"].nunique(),
+                    quy_chieu["ma_vung_6"].nunique())
+        return quy_chieu
 
 
 class BoHopNhat:
