@@ -60,6 +60,27 @@ duong_dan_pipeline:
 
 # --- VUNG NGUON NSO & WB (VU) ---
 nguon_nso:
+  # Quy tac chuan hoa ten tinh dung chung cho JSON-stat va Excel nien giam (NFC, gop khoang
+  # trang lam trong ma; phan duoi day la du lieu). Dich: khop cot ten_tinh_nso cua tep TXT.
+  chuan_hoa_ten_tinh:
+    thay_ky_tu:
+      "Ð": "Đ"           # D gach Iceland (U+00D0) -> D Viet (U+0110)
+    bi_danh:                       # ten NSO -> ten trong nghi_quyet_sap_nhap_tinh.txt
+      "Hoà Bình": "Hòa Bình"
+      "Thanh Hoá": "Thanh Hóa"
+      "Khánh Hoà": "Khánh Hòa"
+      "Huế": "Thừa Thiên-Huế"
+      "TP.Hồ Chí Minh": "TP. Hồ Chí Minh"
+    nhan_loai_bo:                  # dong tong ca nuoc, 6 vung va tinh cu Ha Tay (toan thieu)
+      - "TỔNG SỐ"
+      - "CẢ NƯỚC"
+      - "Đồng bằng sông Hồng"
+      - "Trung du và miền núi phía Bắc"
+      - "Bắc Trung Bộ và Duyên hải miền Trung"
+      - "Tây Nguyên"
+      - "Đông Nam Bộ"
+      - "Đồng bằng sông Cửu Long"
+      - "Hà Tây"
   json_stat:
     thu_nhap:
       duong_dan: data/raw/nso_thu_nhap_tinh.json
@@ -68,6 +89,10 @@ nguon_nso:
       don_vi: nghin dong/nguoi/thang
       so_byte: 6679
       sha256: 1090b5de75b761f7432ffd996a3f49e0526b61bb8a74c29b2a584a33dc88953d
+      chieu_dia_phuong: "Địa phương"     # ten chieu trong dimension.id cua tep
+      chieu_nam: "Năm"
+      loc_chieu: {"Nguồn thu": "Tổng số"}
+      ten_cot_gia_tri: thu_nhap_bq_thang
     dan_so:
       duong_dan: data/raw/nso_dan_so_tinh.json
       ma_bang: V02.03-07.px
@@ -75,6 +100,10 @@ nguon_nso:
       don_vi: nghin nguoi
       so_byte: 9157
       sha256: 8128883c0f5e6f377e86cd3a60dc0689da9851656e64bdb07a488d8f03a45c78
+      chieu_dia_phuong: "Tỉnh, thành phố"
+      chieu_nam: "Năm"                   # nhan "Sơ bộ 2025" tach lay nam 2025
+      loc_chieu: {"Dân số trung bình": "Tổng số"}
+      ten_cot_gia_tri: dan_so_nghin_nguoi
   excel_nien_giam:
     truong:
       duong_dan: data/raw/nso_giao_duc_thpt_truong_tinh.xlsx

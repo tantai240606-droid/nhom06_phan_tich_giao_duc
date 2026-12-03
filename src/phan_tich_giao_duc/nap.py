@@ -2,14 +2,26 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import math
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import NguonDuLieu
+from .lop_co_so import (
+    DuLieuRongError,
+    LoiDuLieuError,
+    LoiHopNhatKhoaError,
+    NguonDuLieu,
+    ThieuCotError,
+)
+
+logger = logging.getLogger(__name__)
 
 
 # --- VUNG NHANH CSV & KIEM TRA TOAN VEN (TAI) ---
@@ -150,8 +162,63 @@ class NguonDiemThiCt2018(NguonDiemThiCsv):
 
 
 # --- VUNG NGUON DA DINH DANG & HOP NHAT (VU) ---
+def chuan_hoa_ten_tinh(ten: pd.Series, quy_tac_ten: Mapping[str, Any]) -> pd.Series:
+    """Dua ten tinh NSO ve cung cach viet voi cot ten_tinh_nso cua tep TXT.
+
+    Thu tu: chuan Unicode NFC, thay ky tu sai (vd. U+00D0 -> U+0110), gop khoang
+    trang thua, roi doi ca ten theo bang bi danh. Cac quy tac lay tu cau_hinh.yaml.
+
+    Tham so:
+        ten: cot ten dia phuong goc.
+        quy_tac_ten: khoi chuan_hoa_ten_tinh gom thay_ky_tu va bi_danh.
+
+    Tra ve:
+        Cot ten da chuan hoa, cung chi so voi dau vao.
+
+    Ngoai le:
+        Khong phat sinh ngoai le.
+    """
+    ten_moi = ten.astype("string").str.normalize("NFC")
+    for ky_tu_sai, ky_tu_dung in quy_tac_ten.get("thay_ky_tu", {}).items():
+        ten_moi = ten_moi.str.replace(ky_tu_sai, ky_tu_dung, regex=False)
+    ten_moi = ten_moi.str.replace(r"\s+", " ", regex=True).str.strip()
+    return ten_moi.replace(dict(quy_tac_ten.get("bi_danh", {})))
+
+
 class NguonJsonStatNso(NguonDuLieu):
     """Doc tep JSON-stat 1.x cua NSO va bung cac chieu thanh bang dai."""
+
+    def __init__(
+        self,
+        duong_dan: str | Path,
+        chieu_dia_phuong: str,
+        chieu_nam: str,
+        ten_cot_gia_tri: str,
+        loc_chieu: Mapping[str, str] | None = None,
+        quy_tac_ten: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Khoi tao nguon JSON-stat kem ten cac chieu lay tu cau_hinh.yaml.
+
+        Tham so:
+            duong_dan: duong dan toi tep JSON-stat goc.
+            chieu_dia_phuong: ten chieu chua ten tinh trong dimension.id.
+            chieu_nam: ten chieu chua nhan nam.
+            ten_cot_gia_tri: ten cot so lieu dau ra (vd. thu_nhap_bq_thang).
+            loc_chieu: chieu phu va nhan can giu (vd. {"Nguon thu": "Tong so"}).
+            quy_tac_ten: khoi chuan_hoa_ten_tinh (thay_ky_tu, bi_danh, nhan_loai_bo).
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            Khong phat sinh ngoai le khi khoi tao.
+        """
+        super().__init__(duong_dan)
+        self._chieu_dia_phuong = chieu_dia_phuong
+        self._chieu_nam = chieu_nam
+        self._ten_cot_gia_tri = ten_cot_gia_tri
+        self._loc_chieu = dict(loc_chieu or {})
+        self._quy_tac_ten = dict(quy_tac_ten or {})
 
     def _doc_tho(self) -> pd.DataFrame:
         """Doc tep JSON-stat goc, bo byte NUL cuoi tep trong bo nho.
@@ -165,7 +232,20 @@ class NguonJsonStatNso(NguonDuLieu):
         Ngoai le:
             LoiDuLieuError: noi dung khong phai JSON-stat hop le.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        noi_dung_byte = self.duong_dan.read_bytes()
+        noi_dung_sach = noi_dung_byte.rstrip(b"\x00")
+        so_byte_nul = len(noi_dung_byte) - len(noi_dung_sach)
+        logger.info("%s: bo %d byte NUL cuoi tep (chi trong bo nho)", self.duong_dan.name,
+                    so_byte_nul)
+        try:
+            tai_lieu = json.loads(noi_dung_sach.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as loi:
+            raise LoiDuLieuError(f"Tep khong phai JSON UTF-8 hop le: {loi}",
+                                 ten_tep=self.duong_dan) from loi
+        if not isinstance(tai_lieu, dict) or not isinstance(tai_lieu.get("dataset"), dict):
+            raise LoiDuLieuError("Tep JSON-stat 1.x thieu khoi 'dataset'.",
+                                 ten_tep=self.duong_dan)
+        return self.bung_chieu_json(tai_lieu["dataset"])
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Chon muc Tong so, loai dong tong va chuan hoa ten tinh, nam, gia tri so.
@@ -178,11 +258,79 @@ class NguonJsonStatNso(NguonDuLieu):
 
         Ngoai le:
             ThieuCotError: thieu cot dia phuong, nam hoac gia tri.
+            DuLieuRongError: khong con dong nao sau khi loc.
+            LoiHopNhatKhoaError: mot tinh co hai dong cung nam sau chuan hoa ten.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        ten_tep = self.duong_dan.name
+        cot_can = [self._chieu_dia_phuong, self._chieu_nam, "gia_tri", *self._loc_chieu]
+        for cot in cot_can:
+            if cot not in df.columns:
+                raise ThieuCotError("Bang JSON-stat thieu cot can dung.",
+                                    ten_tep=self.duong_dan, ten_cot=cot)
+        logger.info("%s: bat dau chuan hoa %d dong", ten_tep, len(df))
+
+        # Buoc 1: giu dung nhan can dung o cac chieu phu (vd. Nguon thu = Tong so).
+        bang = df
+        for chieu, nhan_giu in self._loc_chieu.items():
+            so_dong_truoc = len(bang)
+            bang = bang[bang[chieu] == nhan_giu]
+            logger.info("%s: loc %s = %r, bo %d dong", ten_tep, chieu, nhan_giu,
+                        so_dong_truoc - len(bang))
+
+        # Buoc 2: chuan hoa ten tinh, dem so nhan bi sua.
+        ten_goc = bang[self._chieu_dia_phuong].astype("string")
+        ten_moi = chuan_hoa_ten_tinh(ten_goc, self._quy_tac_ten)
+        so_nhan_sua = ten_goc[ten_goc != ten_moi].nunique()
+        logger.info("%s: chuan hoa ten tinh, sua %d nhan", ten_tep, so_nhan_sua)
+
+        # Buoc 3: bo dong tong ca nuoc, vung va tinh cu khai bao trong cau hinh.
+        nhan_loai_bo = list(self._quy_tac_ten.get("nhan_loai_bo", []))
+        la_dong_loai = ten_moi.isin(nhan_loai_bo)
+        logger.info("%s: bo %d dong tong/vung/tinh cu (%d nhan)", ten_tep,
+                    int(la_dong_loai.sum()), ten_moi[la_dong_loai].nunique())
+
+        # Buoc 4: tach nam 4 chu so tu nhan nhu "So bo 2025".
+        nhan_nam = bang[self._chieu_nam].astype("string")
+        nam = pd.to_numeric(nhan_nam.str.extract(r"(\d{4})", expand=False),
+                            errors="coerce").astype("Int16")
+        la_nhan_thuan_so = nhan_nam.str.fullmatch(r"\d{4}").fillna(False).astype(bool)
+        so_nhan_nam_sua = nhan_nam[~la_nhan_thuan_so].nunique()
+        logger.info("%s: tach nam tu %d nhan khong thuan so", ten_tep, so_nhan_nam_sua)
+        if nam.isna().any():
+            raise LoiDuLieuError("Co nhan nam khong chua 4 chu so.",
+                                 ten_tep=self.duong_dan, ten_cot=self._chieu_nam)
+
+        # Buoc 5: ep so; o rong hoac ".." thanh NaN.
+        gia_tri_so = pd.to_numeric(bang["gia_tri"], errors="coerce")
+        so_o_khuyet_goc = int(bang["gia_tri"].isna().sum())
+        so_o_khong_ep_duoc = int((gia_tri_so.isna() & bang["gia_tri"].notna()).sum())
+        logger.info("%s: %d o khuyet goc, %d o khong ep duoc so (vd. '..') thanh NaN",
+                    ten_tep, so_o_khuyet_goc, so_o_khong_ep_duoc)
+
+        ket_qua = pd.DataFrame({
+            "ten_tinh_nso": ten_moi,
+            "nam": nam,
+            self._ten_cot_gia_tri: gia_tri_so.astype("float64"),
+        })[~la_dong_loai].reset_index(drop=True)
+
+        if ket_qua.empty:
+            raise DuLieuRongError("Khong con dong tinh nao sau khi loc.",
+                                  ten_tep=self.duong_dan)
+        la_trung = ket_qua.duplicated(["ten_tinh_nso", "nam"], keep=False)
+        if la_trung.any():
+            ten_trung = sorted(ket_qua.loc[la_trung, "ten_tinh_nso"].unique())
+            raise LoiHopNhatKhoaError(f"Trung (ten_tinh_nso, nam) sau chuan hoa: {ten_trung}",
+                                      ten_tep=self.duong_dan, ten_cot="ten_tinh_nso")
+        logger.info("%s: xong, %d dong (%d tinh x %d nam), %d o NaN", ten_tep, len(ket_qua),
+                    ket_qua["ten_tinh_nso"].nunique(), ket_qua["nam"].nunique(),
+                    int(ket_qua[self._ten_cot_gia_tri].isna().sum()))
+        return ket_qua
 
     def bung_chieu_json(self, khoi: dict[str, object]) -> pd.DataFrame:
         """Bung khoi JSON-stat theo thu tu hang thanh bang dai.
+
+        Mang value xep theo thu tu hang (chieu cuoi doi nhanh nhat), nen tich
+        Descartes cac nhan theo dung thu tu dimension.id khop tung phan tu value.
 
         Tham so:
             khoi: tu dien chua dimension, value va status cua JSON-stat.
@@ -192,8 +340,69 @@ class NguonJsonStatNso(NguonDuLieu):
 
         Ngoai le:
             ThieuCotError: khoi thieu chieu hoac mang gia tri.
+            LoiDuLieuError: so phan tu value khong bang tich kich thuoc cac chieu.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        chieu = khoi.get("dimension")
+        if not isinstance(chieu, dict) or "id" not in chieu or "size" not in chieu:
+            raise ThieuCotError("Khoi JSON-stat thieu dimension.id/size.",
+                                ten_tep=self.duong_dan, ten_cot="dimension")
+        if "value" not in khoi:
+            raise ThieuCotError("Khoi JSON-stat thieu mang value.",
+                                ten_tep=self.duong_dan, ten_cot="value")
+        ten_cac_chieu: list[str] = list(chieu["id"])
+        so_o = math.prod(chieu["size"])
+
+        # Nhan moi chieu xep theo vi tri trong category.index.
+        nhan_theo_chieu: list[list[str]] = []
+        for ten_chieu in ten_cac_chieu:
+            danh_muc = chieu[ten_chieu]["category"]
+            nhan = danh_muc.get("label", {})
+            chi_muc = danh_muc.get("index", list(nhan))
+            if isinstance(chi_muc, dict):
+                ma_theo_thu_tu = sorted(chi_muc, key=chi_muc.__getitem__)
+            else:
+                ma_theo_thu_tu = list(chi_muc)
+            nhan_theo_chieu.append([nhan.get(ma, ma) for ma in ma_theo_thu_tu])
+
+        gia_tri = self._mo_rong_mang(khoi["value"], so_o, "value")
+        trang_thai = self._mo_rong_mang(khoi.get("status"), so_o, "status")
+
+        luoi = pd.MultiIndex.from_product(nhan_theo_chieu, names=ten_cac_chieu)
+        bang = luoi.to_frame(index=False)
+        bang["gia_tri"] = pd.Series(gia_tri, dtype="object")
+        bang["trang_thai"] = pd.Series(trang_thai, dtype="object")
+        logger.info("%s: bung %d chieu %s thanh %d dong", self.duong_dan.name,
+                    len(ten_cac_chieu), list(chieu["size"]), len(bang))
+        return bang
+
+    def _mo_rong_mang(self, mang: object, so_o: int, ten_khoa: str) -> list[object]:
+        """Dua value/status (mang, tu dien thua hoac mot gia tri) ve danh sach du so_o phan tu.
+
+        Tham so:
+            mang: gia tri cua khoa value hoac status trong JSON-stat.
+            so_o: tich kich thuoc cac chieu.
+            ten_khoa: ten khoa, dung trong thong bao loi.
+
+        Tra ve:
+            Danh sach so_o phan tu, vi tri thieu la None.
+
+        Ngoai le:
+            LoiDuLieuError: mang co do dai khac so_o.
+        """
+        if mang is None or isinstance(mang, str):
+            return [mang] * so_o
+        if isinstance(mang, dict):
+            day_du: list[object] = [None] * so_o
+            for vi_tri, phan_tu in mang.items():
+                day_du[int(vi_tri)] = phan_tu
+            return day_du
+        danh_sach = list(mang)  # type: ignore[call-overload]
+        if len(danh_sach) != so_o:
+            raise LoiDuLieuError(
+                f"Khoa {ten_khoa} co {len(danh_sach)} phan tu, can {so_o}.",
+                ten_tep=self.duong_dan, ten_cot=ten_khoa,
+            )
+        return danh_sach
 
 
 class NguonExcelNienGiam(NguonDuLieu):
