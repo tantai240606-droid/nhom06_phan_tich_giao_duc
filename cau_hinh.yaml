@@ -65,13 +65,16 @@ nguon_nso:
   chuan_hoa_ten_tinh:
     thay_ky_tu:
       "Ð": "Đ"           # D gach Iceland (U+00D0) -> D Viet (U+0110)
-    bi_danh:                       # ten NSO -> ten trong nghi_quyet_sap_nhap_tinh.txt
-      "Hoà Bình": "Hòa Bình"
-      "Thanh Hoá": "Thanh Hóa"
-      "Khánh Hoà": "Khánh Hòa"
-      "Huế": "Thừa Thiên-Huế"
-      "TP.Hồ Chí Minh": "TP. Hồ Chí Minh"
-    nhan_loai_bo:                  # dong tong ca nuoc, 6 vung va tinh cu Ha Tay (toan thieu)
+    bi_danh:                       # ten NSO -> ten trong nghi_quyet_sap_nhap_tinh.txt, theo cot dich
+      ten_tinh_nso:                # bang 63 tinh (cot 2 cua tep TXT)
+        "Hoà Bình": "Hòa Bình"
+        "Thanh Hoá": "Thanh Hóa"
+        "Khánh Hoà": "Khánh Hòa"
+        "Huế": "Thừa Thiên-Huế"
+        "Thừa Thiên Huế": "Thừa Thiên-Huế"
+        "TP.Hồ Chí Minh": "TP. Hồ Chí Minh"
+      ten_tinh_34: {}              # bang 34 tinh (cot 4 cua tep TXT): ten NSO da khop
+    nhan_loai_bo:                  # dong tong ca nuoc, cac vung va tinh cu Ha Tay (toan thieu)
       - "TỔNG SỐ"
       - "CẢ NƯỚC"
       - "Đồng bằng sông Hồng"
@@ -80,7 +83,12 @@ nguon_nso:
       - "Tây Nguyên"
       - "Đông Nam Bộ"
       - "Đồng bằng sông Cửu Long"
+      - "Bắc Trung Bộ"                          # 2 ten vung moi o bang 34 tinh
+      - "Duyên hải Nam Trung Bộ và Tây Nguyên"
       - "Hà Tây"
+      - "Học sinh phổ thông trong các trường đại học"   # dong cuoi bang HS, toan ".."
+      - "Lớp học phổ thông trong các trường đại học"    # dong cuoi bang Lop
+  cap_hoc_giu: "Trung học phổ thông"   # tang tieu de duoi can giu trong 8 bang Excel
   json_stat:
     thu_nhap:
       duong_dan: data/raw/nso_thu_nhap_tinh.json
@@ -113,6 +121,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 19670
       sha256: f973fea3c22bbfd6cfcf710ca560cb6a8bcb7758592fbaa7ab7cf0457a1ba051
+      ten_cot_gia_tri: so_truong_thpt
     lop:
       duong_dan: data/raw/nso_giao_duc_thpt_lop_tinh.xlsx
       ma_bang: V13.09.px
@@ -121,6 +130,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 11100
       sha256: 28ff6189d7cf3014ed56f89d0daca73cfb37b1bb1c7d629320a48b8b2f37d707
+      ten_cot_gia_tri: so_lop_thpt
     giao_vien:
       duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_tinh.xlsx
       ma_bang: V13.11.px
@@ -129,6 +139,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 11090
       sha256: bdf9b4070b7267d681c6bc57938367cb806ce485fff1e5462303fc087407c219
+      ten_cot_gia_tri: so_giao_vien_thpt
     hoc_sinh:
       duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_tinh.xlsx
       ma_bang: V13.14.px
@@ -137,6 +148,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 11579
       sha256: a6fb860e0c340e420aaf175800b572b2147db504988578abe174d22940115e78
+      ten_cot_gia_tri: so_hoc_sinh_thpt
   excel_nien_giam_34tinh:
     truong:
       duong_dan: data/raw/nso_giao_duc_thpt_truong_34tinh.xlsx
@@ -146,6 +158,8 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 9888
       sha256: c871fc66939b01f7b6cf012815fc94f47ec9c90ef34b28b1a76931400fc0fa11
+      ten_cot_gia_tri: so_truong_thpt
+      ten_cot_dia_phuong: ten_tinh_34   # bang 34 tinh dung ten tinh moi
     lop:
       duong_dan: data/raw/nso_giao_duc_thpt_lop_34tinh.xlsx
       ma_bang: PL.V13.02.px
@@ -154,6 +168,8 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 8556
       sha256: 1c4f62a750e938e873f84b00c855cf3e738ec6a94de095316422eb89e0f44e9a
+      ten_cot_gia_tri: so_lop_thpt
+      ten_cot_dia_phuong: ten_tinh_34
     giao_vien:
       duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_34tinh.xlsx
       ma_bang: PL.V13.03.px
@@ -162,6 +178,16 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 8644
       sha256: 964e68c9fd6e2e40ceba848c47bc22e35b328a9677c4a913bca4713b3d218377
+      ten_cot_gia_tri: so_giao_vien_thpt
+      ten_cot_dia_phuong: ten_tinh_34
+      # Loi nguon PL.V13.03 (ke hoach muc 1.4): dong vung DBSCL ghi "..", so lieu 3 tinh
+      # lech len mot dong, dong Vinh Long chua tong vung, mat so Can Tho. Chi sua trong bo nho.
+      sua_loi_nguon:
+        dong_vung: "Đồng bằng sông Cửu Long"
+        dong_chua_tong_vung: "Vĩnh Long"
+        tinh_nhan_so_dong_duoi: ["Vĩnh Long", "Đồng Tháp", "An Giang"]
+        tinh_suy_theo_phan_du: "Cần Thơ"
+        tinh_trong_vung: ["Vĩnh Long", "Đồng Tháp", "An Giang", "Cần Thơ", "Cà Mau"]
     hoc_sinh:
       duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx
       ma_bang: PL.V13.04.px
@@ -170,6 +196,8 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 8603
       sha256: 955509217c14852fa521e4dbf18ef15f503428298100728b94cc2af1a0eabdf1
+      ten_cot_gia_tri: so_hoc_sinh_thpt
+      ten_cot_dia_phuong: ten_tinh_34
 
 nguon_world_bank:
   spid:

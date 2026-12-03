@@ -6,6 +6,8 @@ import json
 import logging
 import math
 import re
+import unicodedata
+import zipfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -162,15 +164,18 @@ class NguonDiemThiCt2018(NguonDiemThiCsv):
 
 
 # --- VUNG NGUON DA DINH DANG & HOP NHAT (VU) ---
-def chuan_hoa_ten_tinh(ten: pd.Series, quy_tac_ten: Mapping[str, Any]) -> pd.Series:
-    """Dua ten tinh NSO ve cung cach viet voi cot ten_tinh_nso cua tep TXT.
+def chuan_hoa_ten_tinh(
+    ten: pd.Series, quy_tac_ten: Mapping[str, Any], cot_dich: str = "ten_tinh_nso"
+) -> pd.Series:
+    """Dua ten tinh NSO ve cung cach viet voi cot cot_dich cua tep TXT.
 
     Thu tu: chuan Unicode NFC, thay ky tu sai (vd. U+00D0 -> U+0110), gop khoang
-    trang thua, roi doi ca ten theo bang bi danh. Cac quy tac lay tu cau_hinh.yaml.
+    trang thua, roi doi ca ten theo bang bi danh cua cot dich. Quy tac lay tu cau_hinh.yaml.
 
     Tham so:
         ten: cot ten dia phuong goc.
         quy_tac_ten: khoi chuan_hoa_ten_tinh gom thay_ky_tu va bi_danh.
+        cot_dich: cot ten trong tep TXT can khop (ten_tinh_nso hoac ten_tinh_34).
 
     Tra ve:
         Cot ten da chuan hoa, cung chi so voi dau vao.
@@ -182,7 +187,8 @@ def chuan_hoa_ten_tinh(ten: pd.Series, quy_tac_ten: Mapping[str, Any]) -> pd.Ser
     for ky_tu_sai, ky_tu_dung in quy_tac_ten.get("thay_ky_tu", {}).items():
         ten_moi = ten_moi.str.replace(ky_tu_sai, ky_tu_dung, regex=False)
     ten_moi = ten_moi.str.replace(r"\s+", " ", regex=True).str.strip()
-    return ten_moi.replace(dict(quy_tac_ten.get("bi_danh", {})))
+    bi_danh = quy_tac_ten.get("bi_danh", {}).get(cot_dich, {})
+    return ten_moi.replace(dict(bi_danh))
 
 
 class NguonJsonStatNso(NguonDuLieu):
@@ -405,15 +411,53 @@ class NguonJsonStatNso(NguonDuLieu):
         return danh_sach
 
 
+def bo_dau_ten_cot(nhan: object) -> str:
+    """Doi mot nhan tieu de thanh chuoi khong dau, chu thuong, noi bang dau gach duoi.
+
+    Vi du: "Trung hoc pho thong" co dau -> "trung_hoc_pho_thong"; 2019 -> "2019".
+
+    Tham so:
+        nhan: nhan o tieu de (chuoi, so hoac NaN).
+
+    Tra ve:
+        Chuoi da bo dau; chuoi rong neu nhan trong.
+
+    Ngoai le:
+        Khong phat sinh ngoai le.
+    """
+    if pd.isna(nhan):
+        return ""
+    chuoi = unicodedata.normalize("NFD", str(nhan).replace("đ", "d").replace("Đ", "D"))
+    chuoi = "".join(ky_tu for ky_tu in chuoi if unicodedata.category(ky_tu) != "Mn")
+    return re.sub(r"[^0-9a-z]+", "_", chuoi.lower()).strip("_")
+
+
 class NguonExcelNienGiam(NguonDuLieu):
     """Doc tep Excel nien giam tieu de 2 tang thanh bang phang."""
 
-    def __init__(self, duong_dan: str | Path, dong_tieu_de: list[int]) -> None:
-        """Khoi tao nguon Excel kem vi tri cac dong tieu de.
+    COT_DIA_PHUONG = "dia_phuong"
+    KHUON_COT_NAM = re.compile(r"^(?P<nam>\d{4})_(?P<cap_hoc>.+)$")
+
+    def __init__(
+        self,
+        duong_dan: str | Path,
+        dong_tieu_de: list[int],
+        ten_cot_gia_tri: str,
+        cap_hoc_giu: str,
+        ten_cot_dia_phuong: str = "ten_tinh_nso",
+        quy_tac_ten: Mapping[str, Any] | None = None,
+        sua_loi_nguon: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Khoi tao nguon Excel kem vi tri cac dong tieu de va tham so tu cau_hinh.yaml.
 
         Tham so:
             duong_dan: duong dan toi tep Excel goc.
-            dong_tieu_de: chi so dong tieu de tinh tu 0, lay tu cau_hinh.yaml.
+            dong_tieu_de: chi so dong tieu de tinh tu 0 (tang tren truoc, tang duoi sau).
+            ten_cot_gia_tri: ten cot so lieu dau ra (vd. so_giao_vien_thpt).
+            cap_hoc_giu: nhan tang tieu de duoi can giu (vd. "Trung hoc pho thong").
+            ten_cot_dia_phuong: ten cot dia phuong dau ra (ten_tinh_nso hoac ten_tinh_34).
+            quy_tac_ten: khoi chuan_hoa_ten_tinh (thay_ky_tu, bi_danh, nhan_loai_bo).
+            sua_loi_nguon: quy tac sua loi lech dong cua nguon (neu bang co loi).
 
         Tra ve:
             Khong tra ve gia tri.
@@ -423,6 +467,11 @@ class NguonExcelNienGiam(NguonDuLieu):
         """
         super().__init__(duong_dan)
         self._dong_tieu_de = list(dong_tieu_de)
+        self._ten_cot_gia_tri = ten_cot_gia_tri
+        self._cap_hoc_giu = bo_dau_ten_cot(cap_hoc_giu)
+        self._ten_cot_dia_phuong = ten_cot_dia_phuong
+        self._quy_tac_ten = dict(quy_tac_ten or {})
+        self._sua_loi_nguon = dict(sua_loi_nguon or {})
 
     def _doc_tho(self) -> pd.DataFrame:
         """Doc tep Excel voi dtype object, giu nguyen gia tri goc.
@@ -436,7 +485,13 @@ class NguonExcelNienGiam(NguonDuLieu):
         Ngoai le:
             LoiDuLieuError: khong doc duoc tep Excel.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        try:
+            bang = pd.read_excel(self.duong_dan, header=None, dtype=object)
+        except (ValueError, OSError, zipfile.BadZipFile) as loi:
+            raise LoiDuLieuError(f"Khong doc duoc tep Excel: {loi}",
+                                 ten_tep=self.duong_dan) from loi
+        logger.info("%s: doc %d dong x %d cot", self.duong_dan.name, *bang.shape)
+        return bang
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam phang tieu de, loai dong tong va chuan hoa ten tinh, gia tri so.
@@ -445,26 +500,179 @@ class NguonExcelNienGiam(NguonDuLieu):
             df: bang tho vua doc tu _doc_tho().
 
         Tra ve:
-            Bang gom ten_tinh_nso, nam va gia tri so, moi tinh moi nam mot dong.
+            Bang gom cot dia phuong, nam va gia tri so, moi tinh moi nam mot dong.
 
         Ngoai le:
-            ThieuCotError: thieu cot dia phuong hoac cot nam.
+            ThieuCotError: thieu cot dia phuong hoac cot nam cua cap hoc can giu.
+            DuLieuRongError: khong con dong tinh nao sau khi loc.
+            LoiHopNhatKhoaError: mot tinh co hai dong cung nam sau chuan hoa ten.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        ten_tep = self.duong_dan.name
+        bang = self.lam_phang_tieu_de(df)
+        if self.COT_DIA_PHUONG not in bang.columns:
+            raise ThieuCotError("Bang Excel thieu cot dia phuong.",
+                                ten_tep=self.duong_dan, ten_cot=self.COT_DIA_PHUONG)
+
+        # Buoc 1: bo dong trong o cot dia phuong (dong chu thich, dong trang).
+        la_dong_trong = bang[self.COT_DIA_PHUONG].isna()
+        bang = bang[~la_dong_trong].reset_index(drop=True)
+        logger.info("%s: bo %d dong khong co ten dia phuong", ten_tep, int(la_dong_trong.sum()))
+
+        # Buoc 2: giu cac cot "<nam>_<cap hoc>" dung cap hoc khai bao; nho nam cua moi cot.
+        nam_theo_cot: dict[str, int] = {}
+        for ten_cot in bang.columns:
+            khop = self.KHUON_COT_NAM.match(ten_cot)
+            if khop and khop.group("cap_hoc") == self._cap_hoc_giu:
+                nam_theo_cot[ten_cot] = int(khop.group("nam"))
+        if not nam_theo_cot:
+            raise ThieuCotError("Khong co cot nam nao cua cap hoc can giu.",
+                                ten_tep=self.duong_dan, ten_cot=self._cap_hoc_giu)
+        logger.info("%s: giu %d cot nam %s", ten_tep, len(nam_theo_cot),
+                    sorted(nam_theo_cot.values()))
+
+        # Buoc 3: chuan hoa ten tinh.
+        ten_goc = bang[self.COT_DIA_PHUONG].astype("string")
+        ten_moi = chuan_hoa_ten_tinh(ten_goc, self._quy_tac_ten, self._ten_cot_dia_phuong)
+        logger.info("%s: chuan hoa ten tinh, sua %d nhan", ten_tep,
+                    ten_goc[ten_goc != ten_moi].nunique())
+
+        # Buoc 4: ep so; o ".." thanh NaN.
+        gia_tri_goc = bang[list(nam_theo_cot)]
+        gia_tri_so = gia_tri_goc.apply(pd.to_numeric, errors="coerce").astype("float64")
+        la_khong_ep_duoc = gia_tri_so.isna() & gia_tri_goc.notna()
+
+        # Buoc 5: sua loi lech dong cua nguon (chi voi bang co khai bao) tren dong theo thu tu tep.
+        if self._sua_loi_nguon:
+            gia_tri_so = self._sua_loi_lech_dong(ten_moi, gia_tri_so)
+
+        # Buoc 6: bo dong tong ca nuoc, vung va tinh cu.
+        la_dong_loai = ten_moi.isin(list(self._quy_tac_ten.get("nhan_loai_bo", [])))
+        logger.info("%s: bo %d dong tong/vung/tinh cu", ten_tep, int(la_dong_loai.sum()))
+        logger.info("%s: %d o '..' thanh NaN o cac dong tinh", ten_tep,
+                    int(la_khong_ep_duoc[~la_dong_loai].sum().sum()))
+
+        # Buoc 7: chuyen bang rong (moi nam mot cot) thanh bang dai (moi tinh-nam mot dong).
+        bang_rong = gia_tri_so[~la_dong_loai].rename(columns=nam_theo_cot)
+        bang_rong.insert(0, self._ten_cot_dia_phuong, ten_moi[~la_dong_loai])
+        ket_qua = bang_rong.melt(id_vars=self._ten_cot_dia_phuong, var_name="nam",
+                                 value_name=self._ten_cot_gia_tri)
+        ket_qua["nam"] = ket_qua["nam"].astype("Int16")
+
+        if ket_qua.empty:
+            raise DuLieuRongError("Khong con dong tinh nao sau khi loc.",
+                                  ten_tep=self.duong_dan)
+        la_trung = ket_qua.duplicated([self._ten_cot_dia_phuong, "nam"], keep=False)
+        if la_trung.any():
+            ten_trung = sorted(ket_qua.loc[la_trung, self._ten_cot_dia_phuong].unique())
+            raise LoiHopNhatKhoaError(f"Trung (dia phuong, nam) sau chuan hoa: {ten_trung}",
+                                      ten_tep=self.duong_dan,
+                                      ten_cot=self._ten_cot_dia_phuong)
+        logger.info("%s: xong, %d dong (%d tinh x %d nam), %d o NaN", ten_tep, len(ket_qua),
+                    ket_qua[self._ten_cot_dia_phuong].nunique(), ket_qua["nam"].nunique(),
+                    int(ket_qua[self._ten_cot_gia_tri].isna().sum()))
+        return ket_qua
 
     def lam_phang_tieu_de(self, df: pd.DataFrame) -> pd.DataFrame:
         """Dien nhan tang tren va noi cac tang tieu de thanh ten cot phang.
+
+        Tang tren (nam) chi ghi o cot dau cua nhom nen duoc dien tiep sang phai (ffill).
+        Moi cot ten la "<nam>_<cap_hoc>" khong dau; cot khong co nhan la cot dia phuong.
 
         Tham so:
             df: bang tho con chua cac dong tieu de.
 
         Tra ve:
-            Bang moi co mot tang tieu de khong dau.
+            Bang moi co mot tang tieu de khong dau, chi gom cac dong so lieu.
 
         Ngoai le:
             ThieuCotError: tieu de khong du so tang khai bao trong cau hinh.
+            LoiDuLieuError: hai cot trung ten sau khi lam phang.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        if not self._dong_tieu_de or max(self._dong_tieu_de) >= len(df):
+            raise ThieuCotError("Bang khong du dong tieu de khai bao trong cau hinh.",
+                                ten_tep=self.duong_dan, ten_cot="dong_tieu_de")
+        tang_tren = df.iloc[self._dong_tieu_de[:-1]].ffill(axis=1)
+        tang_duoi = df.iloc[[self._dong_tieu_de[-1]]]
+        cac_tang = pd.concat([tang_tren, tang_duoi])
+
+        ten_cot_phang: list[str] = []
+        for vi_tri_cot in range(df.shape[1]):
+            cac_phan = [bo_dau_ten_cot(nhan) for nhan in cac_tang.iloc[:, vi_tri_cot]]
+            ten = "_".join(phan for phan in cac_phan if phan)
+            ten_cot_phang.append(ten or self.COT_DIA_PHUONG)
+        if len(set(ten_cot_phang)) != len(ten_cot_phang):
+            raise LoiDuLieuError("Hai cot trung ten sau khi lam phang tieu de.",
+                                 ten_tep=self.duong_dan)
+
+        than_bang = df.iloc[max(self._dong_tieu_de) + 1:].reset_index(drop=True)
+        than_bang.columns = ten_cot_phang
+        logger.info("%s: lam phang %d tang tieu de thanh %d cot", self.duong_dan.name,
+                    len(self._dong_tieu_de), len(ten_cot_phang))
+        return than_bang
+
+    def _sua_loi_lech_dong(self, ten: pd.Series, gia_tri: pd.DataFrame) -> pd.DataFrame:
+        """Sua loi nguon so lieu lech len mot dong theo khoi sua_loi_nguon (ke hoach muc 1.4).
+
+        Voi moi cot nam: neu dong vung da co so (NSO da sua bang) thi chi kiem tong 5 tinh;
+        neu dong vung trong thi lay tong vung o dong_chua_tong_vung, doi so cac tinh len tu
+        dong lien duoi, suy tinh con lai bang phan du. Sai dieu kien thi de NaN va canh bao.
+
+        Tham so:
+            ten: ten dia phuong da chuan hoa, theo dung thu tu dong trong tep.
+            gia_tri: bang so cung chi so voi ten, moi cot mot nam.
+
+        Tra ve:
+            Bang so da sua (ban sao, khong doi dau vao).
+
+        Ngoai le:
+            Khong phat sinh ngoai le; truong hop khong sua duoc chi ghi canh bao.
+        """
+        quy_tac = self._sua_loi_nguon
+        vi_tri = {str(nhan): so_thu_tu for so_thu_tu, nhan in enumerate(ten)}
+        dong_vung = quy_tac["dong_vung"]
+        tinh_trong_vung = list(quy_tac["tinh_trong_vung"])
+        tinh_suy = quy_tac["tinh_suy_theo_phan_du"]
+        can_co = [dong_vung, quy_tac["dong_chua_tong_vung"], *tinh_trong_vung]
+        thieu = [nhan for nhan in can_co if nhan not in vi_tri]
+        if thieu:
+            logger.warning("%s: khong ap dung sua_loi_nguon, thieu dong %s",
+                           self.duong_dan.name, thieu)
+            return gia_tri
+
+        da_sua = gia_tri.copy()
+        dong_can_dat_nan = [vi_tri[nhan] for nhan in [dong_vung, *tinh_trong_vung]]
+        for so_cot, ten_cot in enumerate(gia_tri.columns):
+            cot_goc = gia_tri[ten_cot].to_numpy()
+            so_vung = cot_goc[vi_tri[dong_vung]]
+            if not pd.isna(so_vung):
+                tong_5_tinh = sum(cot_goc[vi_tri[tinh]] for tinh in tinh_trong_vung)
+                if math.isclose(tong_5_tinh, so_vung):
+                    logger.info("%s, %s: dong vung da co so va khop tong, khong can sua",
+                                self.duong_dan.name, ten_cot)
+                else:
+                    da_sua.iloc[dong_can_dat_nan, so_cot] = float("nan")
+                    logger.warning("%s, %s: tong %d tinh lech dong vung, de NaN",
+                                   self.duong_dan.name, ten_cot, len(tinh_trong_vung))
+                continue
+
+            tong_vung = cot_goc[vi_tri[quy_tac["dong_chua_tong_vung"]]]
+            for tinh in quy_tac["tinh_nhan_so_dong_duoi"]:
+                da_sua.iat[vi_tri[tinh], so_cot] = cot_goc[vi_tri[tinh] + 1]
+            tong_tinh_da_biet = sum(da_sua.iat[vi_tri[tinh], so_cot]
+                                    for tinh in tinh_trong_vung if tinh != tinh_suy)
+            phan_du = tong_vung - tong_tinh_da_biet
+            if pd.isna(phan_du) or phan_du <= 0:
+                da_sua.iloc[dong_can_dat_nan, so_cot] = float("nan")
+                logger.warning("%s, %s: phan du %s khong hop le, de NaN cho vung %s",
+                               self.duong_dan.name, ten_cot, phan_du, dong_vung)
+                continue
+            da_sua.iat[vi_tri[tinh_suy], so_cot] = phan_du
+            da_sua.iat[vi_tri[dong_vung], so_cot] = tong_vung
+            so_o_thay = len(quy_tac["tinh_nhan_so_dong_duoi"]) + 1
+            logger.info("%s, %s: sua_loi_nguon thay %d o tinh (%s = %s suy theo phan du), "
+                        "dien tong vung %s = %s", self.duong_dan.name, ten_cot, so_o_thay,
+                        tinh_suy, phan_du, dong_vung, tong_vung)
+        return da_sua
 
 
 class NguonExcelSpid(NguonDuLieu):
