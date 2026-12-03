@@ -206,7 +206,7 @@ class BoVeBieuDo:
         Ngoai le:
             ThieuCotError: khi df thieu cot diem mon chung, nam_thi hoac thu nhap.
         """
-        raise NotImplementedError("Cai dat h1 o Dot 4")
+        raise NotImplementedError("Cai dat h1 o Dot 3")
 
     def _ve_h2_dich_chuyen_chon_mon_va_hhi(self, df: pd.DataFrame, duong_dan: Path) -> Path:
         """Ve ty le du thi 4 nhom linh vuc truoc/sau CT GDPT 2018 (Q4 so voi Q1) va HHI.
@@ -226,7 +226,7 @@ class BoVeBieuDo:
         Ngoai le:
             ThieuCotError: khi df thieu cot diem cac mon tu chon hoac he_chuong_trinh.
         """
-        raise NotImplementedError("Cai dat h2 o Dot 4")
+        raise NotImplementedError("Cai dat h2 o Dot 3")
 
     def _ve_h3_tuong_quan_thu_nhap_hs_gv(self, df: pd.DataFrame, duong_dan: Path) -> Path:
         """Ve phan tan 34 tinh: thu nhap, ty le HS/GV va diem chung, kem r_w truoc/sau.
@@ -241,7 +241,7 @@ class BoVeBieuDo:
         Ngoai le:
             ThieuCotError: khi df thieu cot thu nhap, ty le HS/GV hoac ma_tinh_34.
         """
-        raise NotImplementedError("Cai dat h3 o Dot 5")
+        raise NotImplementedError("Cai dat h3 o Dot 3")
 
     def _ve_h4_khoang_cach_tinh_va_vung(self, df: pd.DataFrame, duong_dan: Path) -> Path:
         """Ve Gap Q4 - Q1 cap tinh tung nam va doi chieu diem chung 6 vung ngheo World Bank.
@@ -261,7 +261,7 @@ class BoVeBieuDo:
         Ngoai le:
             ThieuCotError: khi df thieu cot ma_vung_6 hoac ty le ngheo da chieu vung.
         """
-        raise NotImplementedError("Cai dat h4 o Dot 5")
+        raise NotImplementedError("Cai dat h4 o Dot 3")
 
     @staticmethod
     def _tao_hinh(

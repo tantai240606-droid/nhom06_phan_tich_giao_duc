@@ -50,6 +50,14 @@ lich_ky_thi:
   kich_thuoc_byte: 529
   sha256: "42e51ca904b2f08ac4c50834f1c1004eb9d4ede4e3d02799b1b55e39a0af231a"
 
+che_do_kiem_tra_sha256: "canh_bao"  # "nghiem_ngat" | "canh_bao" | "bo_qua" (ho tro Kenh 2 NSO PX-Web)
+
+duong_dan_pipeline:
+  du_lieu_hop_nhat: "data/interim/du_lieu_hop_nhat.parquet"
+  du_lieu_sach: "data/processed/du_lieu_sach.parquet"
+  tom_tat_json: "ket_qua/tom_tat.json"
+  nhat_ky_log: "ket_qua/nhat_ky.log"
+
 # --- VUNG NGUON NSO & WB (VU) ---
 nguon_nso:
   json_stat:
@@ -172,7 +180,7 @@ du_lieu_mau:
     so_dong_sau: 8
     thieu_gia_tri: 1          # theo dong: khoang trang o Toan/NguVan coi la trong
     ban_ghi_trung: 2          # theo dong
-    sai_kieu: 2               # theo o: khoang trang o Toan/NguVan khong tinh
+    sai_kieu: 2               # theo o: chuoi rong/khoang trang coi la NA; 2 o sai la "7,5" va "11.5"
     danh_muc_chua_chuan: 1    # theo dong
   dap_an_nso:
     so_tinh: 4
@@ -248,6 +256,8 @@ phan_tich:
     - khoang_p90_p10_diem_chung_sau_2018    # Nhom 2: P90 - P10 diem mon chung
     - iqr_diem_ngoai_ngu_tu_chon_sau_2018   # Nhom 2: IQR Ngoai ngu (mau tu chon)
     - chenh_lech_ty_le_chon_ngoai_ngu_q4_q1 # Nhom 3: ty le du thi NN, Q4 - Q1
+    - chenh_lech_ty_le_chon_khtn_q4_q1      # Nhom 3: ty le du thi KHTN, Q4 - Q1
+    - chenh_lech_ty_le_chon_khxh_q4_q1      # Nhom 3: ty le du thi KHXH, Q4 - Q1
     - chenh_lech_ty_le_chon_tin_cn_q4_q1    # Nhom 3: ty le du thi Tin-CN, Q4 - Q1
     - chi_so_da_dang_chon_mon_q4            # Nhom 3: D_p = 1 - HHI (9 mon), Q4
     - chi_so_da_dang_chon_mon_q1            # Nhom 3: D_p = 1 - HHI (9 mon), Q1
@@ -256,6 +266,8 @@ phan_tich:
     - tuong_quan_thu_nhap_diem_sau_2018     # Nhom 4: r_w thu nhap ~ diem, 2025-2026
     - tuong_quan_hs_gv_diem_truoc_2018      # Nhom 4: r_w HS/GV ~ diem, ky 2024
     - tuong_quan_hs_gv_diem_sau_2018        # Nhom 4: r_w HS/GV ~ diem, 2025-2026
+    - do_doc_thu_nhap_diem_truoc_2018       # Nhom 4: beta_1 thu nhap (trieu d) ~ diem, 2023-2024
+    - do_doc_thu_nhap_diem_sau_2018         # Nhom 4: beta_1 thu nhap (trieu d) ~ diem, 2025-2026
 
 dau_ra:
   bang_csv:

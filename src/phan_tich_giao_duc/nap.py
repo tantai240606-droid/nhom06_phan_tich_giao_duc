@@ -36,19 +36,28 @@ class BoKiemTraToanVen:
         duong_dan: str | Path,
         sha256_ky_vong: str,
         kich_thuoc_ky_vong: int | None = None,
+        nghiem_ngat: bool = True,
     ) -> bool:
-        """Doi chieu kich thuoc byte va ma bam SHA-256 voi thong so khai bao.
+        """Doi chieu su ton tai, kich thuoc byte va ma bam SHA-256 voi thong so khai bao.
+
+        Khi nghiem_ngat=False (ho tro Kenh 2 tai lai tu NSO PX-Web co the lech
+        timestamp noi bo trong tep .xlsx), chi ghi logger.warning neu lech SHA-256
+        hoac kich thuoc, nhung van phat LoiDuLieuError khi thieu tep hoac tep con
+        tron Git LFS (< 1024 byte voi tep ky vong >= 1024 byte).
 
         Tham so:
             duong_dan: duong dan toi tep can kiem tra.
             sha256_ky_vong: ma bam SHA-256 mong doi trong cau_hinh.yaml.
             kich_thuoc_ky_vong: kich thuoc byte mong doi (neu co).
+            nghiem_ngat: True de phat LoiDuLieuError khi lech byte/SHA-256;
+                False de chi canh bao (tru loi thieu tep hoac con tro Git LFS).
 
         Tra ve:
-            True neu khop hoan toan thong so toan ven.
+            True neu tep hop le (hoac da ghi canh bao khi nghiem_ngat=False).
 
         Ngoai le:
-            LoiDuLieuError: khi tep thieu, sai kich thuoc hoac sai SHA-256.
+            LoiDuLieuError: khi tep thieu, la con tro Git LFS, hoac lech byte/SHA-256
+                trong che do nghiem_ngat=True.
         """
         raise NotImplementedError("Cai dat chi tiet kiem_tra_tep o Dot 2")
 

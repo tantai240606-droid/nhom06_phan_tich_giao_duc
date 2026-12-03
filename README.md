@@ -1,6 +1,9 @@
 # Phan tich bat binh dang ket qua thi va co cau chon mon THPT theo dia kinh te 2023-2026
 
 ## Cau hoi phan tich
+
+> Tren he quy chieu thong nhat 34 tinh/thanh truoc va sau Chuong trinh GDPT 2018 (giai doan 2023-2024 so voi 2025-2026), khoang cach diem trung binh hai mon chung bat buoc (Toan, Ngu van) va co cau chon cac nhom mon tu chon (Ngoai ngu, KHTN, KHXH, Tin hoc - Cong nghe) chenh lech bao nhieu giua nhom tinh co thu nhap cao nhat (Q4) voi thap nhat (Q1) cung nhu giua 6 vung ngheo da chieu, dong thoi muc tuong quan giua thu nhap binh quan, ty le hoc sinh/giao vien THPT voi ket qua thi thay doi ra sao?
+
 ## Nguon du lieu
 ### S1: Du lieu diem thi tot nghiep THPT (2023-2026)
 - **Nguon:** `https://github.com/sdgedfegw/du-lieu-diem-thi` (tong hop diem goc Bo GD&DT cong bo)
@@ -28,7 +31,79 @@ Duong dan, kich thuoc byte va SHA-256 cua tung tep nam trong `cau_hinh.yaml`.
 | S4 | World Bank, bo du lieu 0064796 (https://datacatalog.worldbank.org/search/dataset/0064796) | `AM26_-_SPID_data.xlsx`, `Subnational_MPM.xlsx` | Muc song va ngheo da chieu theo 6 vung, ky moi nhat 2022 | CC BY 4.0 |
 | EXT | Nghi quyet 202/2025/QH15 va Nghi quyet 60-NQ/TW | `nghi_quyet_sap_nhap_tinh.txt` | Quy chieu 63 tinh cu sang 34 tinh moi; 6 vung theo World Bank (dia gioi truoc sap nhap), gan theo trung tam hanh chinh tinh moi (63 dong) | Van ban cong khai |
 ## Cach chay
+
+1. **Tai kho ma nguon va tao moi truong ao:**
+
+```bash
+git clone https://github.com/tantai240606-droid/nhom06_phan_tich_giao_duc.git
+cd nhom06_phan_tich_giao_duc
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+2. **Chuan bi du lieu tho vao `data/raw/` va `data/external/`:**
+   - **Kenh 1 (khuyen nghi - ban sao luu tinh khop SHA-256):** Tai thu muc `data/` (`raw/` va `external/`) tu Google Drive cua Nhom 06 tai [link Google Drive du lieu & ket qua nop bai](https://drive.google.com/drive/folders/1f0RUdvf57Y9DAdbXhk-eDybUIZNWxeTL?usp=drive_link) dat vao `nhom06_phan_tich_giao_duc/data/`. Thu muc Drive nop bai chi giu lai dung 2 thu muc sach la `data/` (de chay lai ma nguon) va `ket_qua/` (de doi chieu); cac thu muc trao doi noi bo duoc xoa truoc khi nop.
+   - **Kenh 2 (tai lai tu cong goc):** Xem huong dan chi tiet tung tep (kem commit hash Git LFS va cac buoc tich chon tren NSO PX-Web) trong `data/raw/CACH_LAY_DU_LIEU.md` cua goi `.zip` nop bai.
+
+3. **Chay kiem thu offline (khong can `data/`, khong can mang):**
+
+```bash
+pytest -q
+```
+
+4. **Chay toan trinh offline hoac tung giai doan:**
+
+```bash
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+python chay.py --giai-doan nap
+python chay.py --giai-doan lam-sach
+python chay.py --giai-doan phan-tich
+python chay.py --giai-doan bieu-do
+```
+
 ## Cau truc thu muc
+
+```text
+nhom06_phan_tich_giao_duc/
+|-- README.md
+|-- PHAN_CONG.md
+|-- requirements.txt
+|-- cau_hinh.yaml
+|-- chay.py
+|-- .gitignore
+|-- data/
+|   |-- raw/                  # 17 tep du lieu goc (CHI DOC)
+|   |-- external/             # lich_ky_thi.csv, nghi_quyet_sap_nhap_tinh.txt
+|   |-- interim/              # du_lieu_hop_nhat.parquet (sinh tu ma)
+|   `-- processed/            # du_lieu_sach.parquet (sinh tu ma)
+|-- src/phan_tich_giao_duc/
+|   |-- __init__.py
+|   |-- cau_hinh.py
+|   |-- lop_co_so.py
+|   |-- nap.py
+|   |-- lam_sach.py
+|   |-- phan_tich.py
+|   `-- bieu_do.py
+|-- tests/
+|   |-- du_lieu_mau/          # tep mau < 100 KB cho pytest offline
+|   |-- test_nap.py
+|   |-- test_lam_sach.py
+|   |-- test_phan_tich.py
+|   `-- test_bieu_do.py
+|-- notebooks/
+|   `-- 1.0-khao-sat-ban-dau.ipynb
+|-- ket_qua/
+|   |-- hinh/                 # 4 bieu do PNG (>= 150 dpi)
+|   |-- bang/                 # 4 bang CSV tong hop (b1..b4)
+|   |-- tom_tat.json          # 13 khoa ngoai cung chuan Muc 5.4
+|   `-- nhat_ky.log           # nhat ky chay logging
+`-- tai_lieu/
+    |-- BAO_CAO.pdf
+    |-- SLIDE.pdf
+    `-- tu_dien_du_lieu.md
+```
+
 ## Danh sach lop
 ## Quyet dinh lam sach du lieu
 ## Ket qua chinh
