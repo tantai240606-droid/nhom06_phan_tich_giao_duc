@@ -200,6 +200,14 @@ nguon_nso:
       ten_cot_dia_phuong: ten_tinh_34
 
 nguon_world_bank:
+  # geo_code cua 6 vung Viet Nam -> ma_vung_6 (doi chieu cot sample: _1 co Ha Noi, _6 co Ca Mau)
+  ma_vung_theo_geo_code:
+    VNM_2015_GAULx_1: DBSH
+    VNM_2015_GAULx_2: TDMNPB
+    VNM_2015_GAULx_3: BTB_DHMT
+    VNM_2015_GAULx_4: TAY_NGUYEN
+    VNM_2015_GAULx_5: DNB
+    VNM_2015_GAULx_6: DBSCL
   spid:
     duong_dan: data/raw/AM26_-_SPID_data.xlsx
     ma_bo_du_lieu: "0064796"
@@ -208,6 +216,15 @@ nguon_world_bank:
     sheet: Data
     so_byte: 18419638
     sha256: 4a63361863218b1a58be1b116ba0425c52e5fcd2d5acc4d524da57b38f206a51
+    dung_trong_nap: false          # CHUA CHOT dung mean2021/gini; doc tep mat ~33 giay
+    tu_dien: {sheet: Dictionary, cot_ma: Indicator_code, cot_ten: Indicator_name}
+    loc_dong: {code: VNM, data: ALL, lvlvar: subnatid1}   # bo phan to gioi tinh/tuoi
+    cot_vung: geo_code
+    cot_nam: year
+    nam_chon: moi_nhat             # hoac mot nam cu the, vd. 2020
+    cot_chi_so:                    # ma chi so World Bank -> ten cot dau ra
+      mean2021: chi_tieu_bq_ngay_ppp2021_vung
+      gini: he_so_gini_vung
   mpm:
     duong_dan: data/raw/Subnational_MPM.xlsx
     ma_bo_du_lieu: "0064796"
@@ -216,6 +233,15 @@ nguon_world_bank:
     sheet: Data
     so_byte: 1224391
     sha256: 422e8e0e3d9c8257da7a63c17ef1d31c751fd26845c15fe5db27d443d017e48a
+    dung_trong_nap: true
+    tu_dien: {sheet: Dictionary, cot_ma: Indicator_code, cot_ten: Indicator_name}
+    loc_dong: {code: VNM}
+    cot_vung: geo_code
+    cot_nam: year
+    nam_chon: moi_nhat             # ky moi nhat hien co: 2022 (ghi vao Gioi han)
+    cot_chi_so:
+      mdpoor_i1: ty_le_ngheo_da_chieu_vung
+      dep_educ_enr: thieu_hut_nhap_hoc_vung
 
 nguon_van_ban:
   nghi_quyet:

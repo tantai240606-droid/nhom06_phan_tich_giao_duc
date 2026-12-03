@@ -8,7 +8,7 @@ import math
 import re
 import unicodedata
 import zipfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -678,13 +678,30 @@ class NguonExcelNienGiam(NguonDuLieu):
 class NguonExcelSpid(NguonDuLieu):
     """Doc sheet so lieu cua SPID hoac MPM va giu cac chi so can dung."""
 
-    def __init__(self, duong_dan: str | Path, sheet: str, cot_chi_so: Sequence[str]) -> None:
-        """Khoi tao nguon World Bank kem ten sheet va cot chi so can lay.
+    def __init__(
+        self,
+        duong_dan: str | Path,
+        sheet: str,
+        cot_chi_so: Mapping[str, str],
+        loc_dong: Mapping[str, Any],
+        ma_vung_theo_geo_code: Mapping[str, str],
+        cot_vung: str,
+        cot_nam: str,
+        nam_chon: int | str = "moi_nhat",
+        tu_dien: Mapping[str, str] | None = None,
+    ) -> None:
+        """Khoi tao nguon World Bank kem ten sheet, bo loc va cot chi so tu cau_hinh.yaml.
 
         Tham so:
             duong_dan: duong dan toi tep Excel goc.
-            sheet: ten sheet chua so lieu, lay tu cau_hinh.yaml.
-            cot_chi_so: ten cac cot chi so can giu lai.
+            sheet: ten sheet chua so lieu.
+            cot_chi_so: ma chi so World Bank -> ten cot dau ra (vd. mdpoor_i1 -> ...).
+            loc_dong: cot va gia tri can giu (vd. {"code": "VNM", "data": "ALL"}).
+            ma_vung_theo_geo_code: geo_code -> ma_vung_6.
+            cot_vung: ten cot chua geo_code.
+            cot_nam: ten cot nam khao sat.
+            nam_chon: "moi_nhat" hoac mot nam cu the.
+            tu_dien: {sheet, cot_ma, cot_ten} cua sheet Dictionary de doi chieu chi so.
 
         Tra ve:
             Khong tra ve gia tri.
@@ -694,10 +711,19 @@ class NguonExcelSpid(NguonDuLieu):
         """
         super().__init__(duong_dan)
         self._sheet = sheet
-        self._cot_chi_so = list(cot_chi_so)
+        self._cot_chi_so = dict(cot_chi_so)
+        self._loc_dong = dict(loc_dong)
+        self._ma_vung_theo_geo_code = dict(ma_vung_theo_geo_code)
+        self._cot_vung = cot_vung
+        self._cot_nam = cot_nam
+        self._nam_chon = nam_chon
+        self._tu_dien = dict(tu_dien or {})
 
     def _doc_tho(self) -> pd.DataFrame:
         """Doc sheet so lieu voi dtype object, giu nguyen gia tri goc.
+
+        Neu co khai bao tu_dien thi doi chieu ma chi so voi sheet Dictionary trong cung
+        lan mo tep.
 
         Tham so:
             Khong nhan tham so ngoai self.
@@ -707,8 +733,20 @@ class NguonExcelSpid(NguonDuLieu):
 
         Ngoai le:
             LoiDuLieuError: khong doc duoc tep hoac khong co sheet.
+            ThieuCotError: chi so khong co trong sheet Dictionary.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        try:
+            with pd.ExcelFile(self.duong_dan) as tep_excel:
+                bang = tep_excel.parse(self._sheet, dtype=object)
+                if self._tu_dien:
+                    tu_dien = tep_excel.parse(self._tu_dien["sheet"], dtype=object)
+                    self._doi_chieu_tu_dien(tu_dien)
+        except (ValueError, OSError, zipfile.BadZipFile) as loi:
+            raise LoiDuLieuError(f"Khong doc duoc tep/sheet Excel: {loi}",
+                                 ten_tep=self.duong_dan) from loi
+        logger.info("%s: doc sheet %s, %d dong x %d cot", self.duong_dan.name, self._sheet,
+                    *bang.shape)
+        return bang
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Loc Viet Nam, phan to chung, ky moi nhat va gan ma vung.
@@ -717,12 +755,90 @@ class NguonExcelSpid(NguonDuLieu):
             df: bang tho vua doc tu _doc_tho().
 
         Tra ve:
-            Bang gom ma_vung_6 va cac chi so, moi vung mot dong.
+            Bang gom ma_vung_6, nam_so_lieu va cac chi so, moi vung mot dong.
 
         Ngoai le:
             ThieuCotError: thieu cot dinh danh hoac cot chi so.
+            DuLieuRongError: khong con dong nao sau khi loc.
+            LoiHopNhatKhoaError: mot vung co nhieu dong trong ky da chon.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        ten_tep = self.duong_dan.name
+        cot_can = [*self._loc_dong, self._cot_vung, self._cot_nam, *self._cot_chi_so]
+        for cot in cot_can:
+            if cot not in df.columns:
+                raise ThieuCotError("Bang World Bank thieu cot can dung.",
+                                    ten_tep=self.duong_dan, ten_cot=cot)
+
+        # Buoc 1: giu quoc gia va phan to chung theo loc_dong.
+        bang = df
+        for cot, gia_tri_giu in self._loc_dong.items():
+            so_dong_truoc = len(bang)
+            bang = bang[bang[cot] == gia_tri_giu]
+            logger.info("%s: loc %s = %r, con %d/%d dong", ten_tep, cot, gia_tri_giu,
+                        len(bang), so_dong_truoc)
+        if bang.empty:
+            raise DuLieuRongError("Khong con dong nao sau khi loc.", ten_tep=self.duong_dan)
+
+        # Buoc 2: chon ky khao sat.
+        nam = pd.to_numeric(bang[self._cot_nam], errors="coerce")
+        cac_nam = sorted(nam.dropna().astype(int).unique().tolist())
+        nam_dung = max(cac_nam) if self._nam_chon == "moi_nhat" else int(self._nam_chon)
+        bang = bang[nam == nam_dung]
+        logger.info("%s: cac ky co %s, chon %d (%d dong)", ten_tep, cac_nam, nam_dung,
+                    len(bang))
+        if bang.empty:
+            raise DuLieuRongError(f"Khong co so lieu nam {nam_dung}.", ten_tep=self.duong_dan)
+
+        # Buoc 3: gan ma_vung_6 tu geo_code; geo_code la thi canh bao va bo.
+        ma_vung = bang[self._cot_vung].map(self._ma_vung_theo_geo_code)
+        geo_code_la = sorted(bang.loc[ma_vung.isna(), self._cot_vung].astype(str).unique())
+        if geo_code_la:
+            logger.warning("%s: %d geo_code khong co trong bang ma vung, bo qua: %s",
+                           ten_tep, len(geo_code_la), geo_code_la)
+
+        # Buoc 4: ep so cac chi so va doi ten theo cau hinh.
+        ket_qua = pd.DataFrame({"ma_vung_6": ma_vung.astype("string")})
+        ket_qua["nam_so_lieu"] = pd.Series(nam_dung, index=bang.index, dtype="Int16")
+        for ma_chi_so, ten_cot in self._cot_chi_so.items():
+            ket_qua[ten_cot] = pd.to_numeric(bang[ma_chi_so], errors="coerce").astype("float64")
+        ket_qua = ket_qua[ma_vung.notna()].reset_index(drop=True)
+
+        if ket_qua.empty:
+            raise DuLieuRongError("Khong vung nao khop bang ma vung.", ten_tep=self.duong_dan)
+        vung_lap = ket_qua.loc[ket_qua["ma_vung_6"].duplicated(), "ma_vung_6"]
+        if not vung_lap.empty:
+            raise LoiHopNhatKhoaError(f"Vung co nhieu dong trong ky {nam_dung}: "
+                                      f"{sorted(vung_lap.unique())}",
+                                      ten_tep=self.duong_dan, ten_cot="ma_vung_6")
+        so_o_nan = int(ket_qua[list(self._cot_chi_so.values())].isna().sum().sum())
+        logger.info("%s: xong, %d vung, %d chi so, %d o NaN", ten_tep, len(ket_qua),
+                    len(self._cot_chi_so), so_o_nan)
+        return ket_qua
+
+    def _doi_chieu_tu_dien(self, tu_dien: pd.DataFrame) -> None:
+        """Kiem tra moi ma chi so can dung co trong sheet Dictionary va ghi log ten day du.
+
+        Tham so:
+            tu_dien: bang sheet Dictionary cua tep World Bank.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            ThieuCotError: sheet Dictionary thieu cot ma/ten hoac thieu ma chi so.
+        """
+        cot_ma, cot_ten = self._tu_dien["cot_ma"], self._tu_dien["cot_ten"]
+        for cot in (cot_ma, cot_ten):
+            if cot not in tu_dien.columns:
+                raise ThieuCotError("Sheet tu dien thieu cot.", ten_tep=self.duong_dan,
+                                    ten_cot=cot)
+        ten_theo_ma = dict(zip(tu_dien[cot_ma], tu_dien[cot_ten]))
+        for ma_chi_so in self._cot_chi_so:
+            if ma_chi_so not in ten_theo_ma:
+                raise ThieuCotError("Chi so khong co trong sheet tu dien.",
+                                    ten_tep=self.duong_dan, ten_cot=ma_chi_so)
+            logger.info("%s: chi so %s = %s", self.duong_dan.name, ma_chi_so,
+                        ten_theo_ma[ma_chi_so])
 
 
 class NguonVanBanHanhChinh(NguonDuLieu):
