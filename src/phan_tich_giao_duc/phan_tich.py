@@ -122,8 +122,11 @@ class BoChiSoBatBinhDang:
         Ngoai le:
             DuLieuRongError: khi mot trong hai mang rong.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 1 o Dot 2")
-
+        s_q4 = pd.Series(diem_q4, dtype="float64").dropna()
+        s_q1 = pd.Series(diem_q1, dtype="float64").dropna()
+        if len(s_q4) == 0 or len(s_q1) == 0:
+            raise ValueError("Mang diem nhom Q4 hoac Q1 rong.")
+        return float(s_q4.mean() - s_q1.mean())
     @staticmethod
     def hieu_so_khoang_cach(
         gap_truoc: np.ndarray,
@@ -148,9 +151,23 @@ class BoChiSoBatBinhDang:
             DuLieuRongError: khi gap_truoc hoac gap_sau rong.
             LoiDuLieuError: khi so_ngay_chenh khong duong.
         """
+        s_truoc = pd.Series(gap_truoc, dtype="float64").dropna()
+        s_sau = pd.Series(gap_sau, dtype="float64").dropna()
+        if len(s_truoc) == 0 or len(s_sau) == 0:
+            raise ValueError("Du lieu gap_truoc hoac gap_sau rong.")
         if so_ngay_chenh <= 0:
-            raise LoiDuLieuError(f"so_ngay_chenh phai duong, nhan {so_ngay_chenh}.")
-        raise NotImplementedError("Cai dat Nhom chi so 1 o Dot 2")
+            raise ValueError("so_ngay_chenh phai lon hon 0.")
+
+        tb_truoc = float(s_truoc.mean())
+        tb_sau = float(s_sau.mean())
+        delta_gap = tb_sau - tb_truoc
+        toc_do_moi_nam = delta_gap / (so_ngay_chenh / SO_NGAY_MOT_NAM)
+        return {
+            "gap_truoc": tb_truoc,
+            "gap_sau": tb_sau,
+            "delta_gap": delta_gap,
+            "toc_do_moi_nam": toc_do_moi_nam,
+        }
 
     @staticmethod
     def so_ngay_giua_hai_giai_doan(
@@ -175,9 +192,51 @@ class BoChiSoBatBinhDang:
 
         Ngoai le:
             DuLieuRongError: khi ngay_thi hoac nam_thi rong.
-            LoiDuLieuError: khi thieu ngay thi cua mot nam hoac so ngay <= 0.
+            LoiDuLieuError: khi thieu ngay thi cua mot nam, nam_thi khong nguyen
+                hoac so ngay <= 0.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 1 o Dot 2")
+        if len(ngay_thi) == 0 or len(nam_thi) == 0:
+            raise DuLieuRongError("Chuoi ngay_thi hoac nam_thi rong.")
+        if len(ngay_thi) != len(nam_thi):
+            raise LoiDuLieuError(
+                f"ngay_thi ({len(ngay_thi)}) va nam_thi ({len(nam_thi)}) lech do dai."
+            )
+        nam_truoc = [int(nam) for nam in giai_doan_truoc]
+        nam_sau = [int(nam) for nam in giai_doan_sau]
+        if not nam_truoc or not nam_sau:
+            raise LoiDuLieuError("Danh sach nam cua mot giai doan dang rong.")
+
+        # Ep kieu giu nguyen kieu so goc cua nam_thi (khong bang tam, khong mang
+        # float64/object 4,44 trieu phan tu); gia tri hong -> NaT / <NA>.
+        ngay = pd.to_datetime(pd.Series(ngay_thi), errors="coerce")
+        nam = pd.to_numeric(pd.Series(nam_thi), errors="coerce")
+
+        khoa_nam = (
+            nam.array
+            if isinstance(nam.dtype, pd.api.extensions.ExtensionDtype)
+            else nam.to_numpy()
+        )
+        ngay_dai_dien = ngay.groupby(khoa_nam).min().dropna()
+        nam_nhom = np.asarray(ngay_dai_dien.index, dtype=np.float64)
+        if np.any(nam_nhom % 1 != 0):
+            raise LoiDuLieuError("Cot nam_thi co gia tri khong nguyen.", ten_cot="nam_thi")
+        ngay_dai_dien.index = nam_nhom.astype(np.int64)
+        thieu = [n for n in dict.fromkeys(nam_truoc + nam_sau) if n not in ngay_dai_dien.index]
+        if thieu:
+            raise LoiDuLieuError(
+                f"Thieu ngay_thi cua nam: {', '.join(map(str, thieu))}.",
+                ten_cot="ngay_thi",
+            )
+
+        diem_giua_truoc = ngay_dai_dien.loc[nam_truoc].mean()
+        diem_giua_sau = ngay_dai_dien.loc[nam_sau].mean()
+        so_ngay_chenh = float((diem_giua_sau - diem_giua_truoc) / pd.Timedelta(days=1))
+        if not so_ngay_chenh > 0:
+            raise LoiDuLieuError(
+                f"Diem giua ngay_thi hai giai doan khong tang (chenh {so_ngay_chenh} ngay).",
+                ten_cot="ngay_thi",
+            )
+        return so_ngay_chenh
 
     # ----- Nhom chi so 2: do phan tan va phan cuc diem so -----
 
