@@ -120,14 +120,34 @@ class BoKiemTraToanVen:
 
 
 class NguonDiemThiCsv(NguonDuLieu):
-    """Lop nap tep CSV diem thi THPT dang chuoi pyarrow, go BOM va gan lich thi."""
+    """Lop nap tep CSV diem thi THPT dang chuoi pyarrow, go BOM va gan lich thi.
 
-    def __init__(self, duong_dan: str | Path, ma_ky_thi: str) -> None:
-        """Khoi tao nguon diem thi CSV voi duong dan va ma ky thi.
+    Tham so:
+        duong_dan: duong dan toi tep CSV diem thi.
+        ma_ky_thi: ma tep ky thi ('2023', '2024', '2025_ct2006', '2025_ct2018', '2026').
+        duong_dan_lich_thi: duong dan tuy chon toi tep lich_ky_thi.csv.
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan DataFrame chuan hoa.
+
+    Ngoai le:
+        LoiDuLieuError: khi tep CSV hoac tep lich ky thi khong hop le.
+    """
+
+    _COT_CHUNG_BAT_BUOC = ("SBD", "Nam", "Tinh", "Toan", "NguVan")
+
+    def __init__(
+        self,
+        duong_dan: str | Path,
+        ma_ky_thi: str,
+        duong_dan_lich_thi: str | Path | None = None,
+    ) -> None:
+        """Khoi tao nguon diem thi CSV voi duong dan, ma ky thi va lich thi.
 
         Tham so:
             duong_dan: duong dan toi tep CSV diem thi.
             ma_ky_thi: ma ky thi ('2023', '2024', '2025_ct2006', '2025_ct2018', '2026').
+            duong_dan_lich_thi: duong dan toi lich_ky_thi.csv (mac dinh data/external).
 
         Tra ve:
             Khong tra ve gia tri.
@@ -137,6 +157,11 @@ class NguonDiemThiCsv(NguonDuLieu):
         """
         super().__init__(duong_dan)
         self.ma_ky_thi = ma_ky_thi
+        if duong_dan_lich_thi is not None:
+            self._duong_dan_lich_thi = Path(duong_dan_lich_thi)
+        else:
+            goc_du_an = Path(__file__).resolve().parents[2]
+            self._duong_dan_lich_thi = goc_du_an / "data" / "external" / "lich_ky_thi.csv"
 
     def _doc_tho(self) -> pd.DataFrame:
         """Doc tep CSV bang pyarrow o dang string[pyarrow] va go UTF-8 BOM.
@@ -150,21 +175,106 @@ class NguonDiemThiCsv(NguonDuLieu):
         Ngoai le:
             LoiDuLieuError: khi khong doc duoc tep CSV.
         """
-        raise NotImplementedError("Cai dat _doc_tho cho NguonDiemThiCsv o Dot 2")
+        try:
+            df = pd.read_csv(
+                self._duong_dan,
+                dtype="string[pyarrow]",
+                keep_default_na=False,
+                engine="pyarrow",
+            )
+        except Exception as loi:
+            raise LoiDuLieuError(
+                f"Khong the doc tep CSV diem thi: {loi}",
+                ten_tep=self._duong_dan,
+            ) from loi
+        df.columns = [str(c).lstrip("\ufeff").strip() for c in df.columns]
+        logging.getLogger(__name__).info(
+            "Da doc CSV %s: %d dong, %d cot",
+            self._duong_dan.name,
+            len(df),
+            len(df.columns),
+        )
+        return df
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Chuan hoa nam_thi 4 chu so va gan thong tin lich ky thi.
+        """Chuan hoa nam_thi 4 chu so, ma_tinh 2 chu so va gan thong tin lich ky thi.
 
         Tham so:
             df: bang DataFrame tho doc tu CSV.
 
         Tra ve:
-            Bang DataFrame da chuan hoa so bo cot dinh danh ky thi.
+            Bang DataFrame gom 7 cot dinh danh, thoi gian va dia ly da chuan hoa.
 
         Ngoai le:
-            ThieuCotError: khi thieu cot bat buoc cua CSV diem thi.
+            ThieuCotError: khi thieu cot bat buoc cua CSV diem thi hoac lich thi.
+            LoiDuLieuError: khi khong tim thay tep lich thi hoac ma_ky_thi khong khop.
         """
-        raise NotImplementedError("Cai dat chuan_hoa_so_bo cho NguonDiemThiCsv o Dot 2")
+        for cot in self._COT_CHUNG_BAT_BUOC:
+            if cot not in df.columns:
+                raise ThieuCotError(
+                    "Thieu cot bat buoc trong tep CSV diem thi.",
+                    ten_tep=self._duong_dan,
+                    ten_cot=cot,
+                )
+
+        if not self._duong_dan_lich_thi.is_file():
+            raise LoiDuLieuError(
+                "Khong tim thay tep lich ky thi.",
+                ten_tep=self._duong_dan_lich_thi,
+            )
+        try:
+            lich = pd.read_csv(self._duong_dan_lich_thi, dtype=str)
+        except Exception as loi:
+            raise LoiDuLieuError(
+                f"Khong the doc tep lich ky thi: {loi}",
+                ten_tep=self._duong_dan_lich_thi,
+            ) from loi
+
+        for cot_lich in (
+            "ma_tep_ky_thi",
+            "nam_thi",
+            "ngay_thi_chinh_thuc",
+            "he_chuong_trinh",
+            "he_ma_tinh_goc",
+        ):
+            if cot_lich not in lich.columns:
+                raise ThieuCotError(
+                    "Thieu cot bat buoc trong tep lich ky thi.",
+                    ten_tep=self._duong_dan_lich_thi,
+                    ten_cot=cot_lich,
+                )
+
+        lich_ngay = pd.to_datetime(lich["ngay_thi_chinh_thuc"], errors="raise")
+        ngay_goc = lich_ngay.min()
+        khop = lich[lich["ma_tep_ky_thi"].astype(str).str.strip() == str(self.ma_ky_thi).strip()]
+        if khop.empty:
+            raise LoiDuLieuError(
+                f"Khong tim thay ma ky thi '{self.ma_ky_thi}' trong lich ky thi.",
+                ten_tep=self._duong_dan_lich_thi,
+            )
+
+        dong = khop.iloc[0]
+        ngay_thi = pd.to_datetime(dong["ngay_thi_chinh_thuc"], errors="raise")
+        so_ngay = int((ngay_thi - ngay_goc).days)
+        nam_thi = int(str(dong["nam_thi"]).strip())
+        he_ct = str(dong["he_chuong_trinh"]).strip()
+        he_ma_tinh = str(dong["he_ma_tinh_goc"]).strip()
+
+        sbd = df["SBD"].astype("string[pyarrow]").str.strip()
+        ma_tinh = df["Tinh"].astype("string[pyarrow]").str.strip().str.zfill(2)
+
+        return pd.DataFrame(
+            {
+                "sbd": sbd,
+                "nam_thi": pd.Series(nam_thi, index=df.index, dtype="int16"),
+                "ngay_thi": pd.Series(ngay_thi, index=df.index, dtype="datetime64[ns]"),
+                "so_ngay_tu_ky_goc": pd.Series(so_ngay, index=df.index, dtype="int32"),
+                "he_chuong_trinh": pd.Series(he_ct, index=df.index, dtype="string[pyarrow]"),
+                "he_ma_tinh": pd.Series(he_ma_tinh, index=df.index, dtype="string[pyarrow]"),
+                "ma_tinh": ma_tinh,
+            },
+            index=df.index,
+        )
 
 
 class NguonDiemThiCt2006(NguonDiemThiCsv):
