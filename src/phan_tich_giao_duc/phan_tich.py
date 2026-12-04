@@ -253,7 +253,21 @@ class BoChiSoBatBinhDang:
         Ngoai le:
             DuLieuRongError: khi mang diem rong.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 2 o Dot 2")
+        mang = np.asarray(diem, dtype=np.float64)
+        mang = mang[~np.isnan(mang)]
+        if mang.size == 0:
+            raise DuLieuRongError("Mang diem rong, khong the tinh do phan tan.")
+        # Mot lan goi np.percentile cho ca 5 moc: NumPy chi phan hoach mang mot lan.
+        p10, p25, p50, p75, p90 = np.percentile(mang, [10.0, 25.0, 50.0, 75.0, 90.0])
+        return {
+            "p10": float(p10),
+            "p25": float(p25),
+            "p50": float(p50),
+            "p75": float(p75),
+            "p90": float(p90),
+            "iqr": float(p75 - p25),
+            "khoang_p90_p10": float(p90 - p10),
+        }
 
     @staticmethod
     def he_so_gini(diem: np.ndarray) -> float:
@@ -269,7 +283,21 @@ class BoChiSoBatBinhDang:
             DuLieuRongError: khi mang diem rong.
             LoiDuLieuError: khi mang co gia tri am.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 2 o Dot 2")
+        mang = np.asarray(diem, dtype=np.float64)
+        mang = mang[~np.isnan(mang)]
+        if mang.size == 0:
+            raise DuLieuRongError("Mang diem rong, khong the tinh he so Gini.")
+        if np.any(mang < 0):
+            raise LoiDuLieuError("Khong the tinh he so Gini khi mang co diem am.")
+        tong = float(np.sum(mang))
+        if tong == 0.0:
+            return float("nan")
+        n = mang.size
+        mang_sap = np.sort(mang)
+        chi_so = np.arange(1, n + 1, dtype=np.float64)
+        gini = (2.0 * float(np.sum(chi_so * mang_sap))) / (n * tong) - (n + 1.0) / n
+        # Chan sai so lam tron dau phay dong (vd -1e-16 khi moi diem bang nhau).
+        return float(np.clip(gini, 0.0, 1.0))
 
     # ----- Nhom chi so 3: co cau chon mon -----
 
