@@ -19,6 +19,8 @@ from phan_tich_giao_duc.nap import (
 )
 
 THU_MUC_MAU = Path(__file__).parent / "du_lieu_mau"
+# Khoi hop_nhat (trong so, cot gop) lay tu cau hinh that; chi doc YAML, khong doc data/.
+TEP_CAU_HINH_DU_AN = Path(__file__).parents[1] / "cau_hinh.yaml"
 
 # TP.HCM moi (79) gop 3 tinh cu; Ha Noi (01) giu nguyen.
 QUY_CHIEU_MAU = (
@@ -27,23 +29,15 @@ QUY_CHIEU_MAU = (
     "44 | Bình Dương | 79 | TP. Hồ Chí Minh | DNB\n"
     "52 | Bà Rịa - Vũng Tàu | 79 | TP. Hồ Chí Minh | DNB\n"
 )
-CAU_HINH_HOP_NHAT_MAU = (
-    "hop_nhat:\n"
-    "  trong_so: dan_so_nghin_nguoi\n"
-    "  cot_trung_binh_trong_so: [thu_nhap_bq_thang]\n"
-    "  cot_cong_don: [dan_so_nghin_nguoi]\n"
-)
 
 
 @pytest.fixture
 def bo_hop_nhat_mau(tmp_path: Path) -> tuple[BoHopNhat, pd.DataFrame]:
-    """Tao BoHopNhat voi cau hinh rut gon va bang quy chieu 4 tinh cu."""
-    tep_cau_hinh = tmp_path / "cau_hinh.yaml"
-    tep_cau_hinh.write_text(CAU_HINH_HOP_NHAT_MAU, encoding="utf-8")
+    """Tao BoHopNhat tu cau_hinh.yaml cua du an va bang quy chieu 4 tinh cu."""
     tep_quy_chieu = tmp_path / "quy_chieu.txt"
     tep_quy_chieu.write_text(QUY_CHIEU_MAU, encoding="utf-8")
     quy_chieu = NguonVanBanHanhChinh(tep_quy_chieu).doc()
-    return BoHopNhat(CauHinh.tu_yaml(tep_cau_hinh), cac_nguon={}), quy_chieu
+    return BoHopNhat(CauHinh.tu_yaml(TEP_CAU_HINH_DU_AN), cac_nguon={}), quy_chieu
 
 
 # --- TEST NGUON DA DINH DANG (VU) ---
