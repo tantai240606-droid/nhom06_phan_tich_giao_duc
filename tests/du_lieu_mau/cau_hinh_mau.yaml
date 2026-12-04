@@ -1,0 +1,62 @@
+# Cấu hình mẫu cho kiểm thử offline: nap_du_lieu("tests/du_lieu_mau")
+# Cùng tên khoá với cau_hinh.yaml, đường dẫn tính từ thư mục chứa tệp này 
+thong_tin_nhom:
+  ma_lop: "24KDL"
+  so_nhom: "06"
+seed: 20262
+
+du_lieu_diem_thi:
+  "2025_ct2018":
+    duong_dan: "diem_thi_mau.csv"
+    he_chuong_trinh: "CT2018"
+    he_ma_tinh: "63_tinh"
+
+lich_ky_thi:
+  duong_dan: "lich_ky_thi_mau.csv"
+
+nguon_nso:
+  json_stat:
+    thu_nhap: {duong_dan: "nso_thu_nhap_mau.json"}
+    dan_so: {duong_dan: "nso_dan_so_mau.json"}
+  excel_nien_giam:
+    giao_vien: {duong_dan: "nso_giao_vien_mau.xlsx", dong_tieu_de: [2, 3]}
+    hoc_sinh: {duong_dan: "nso_hoc_sinh_mau.xlsx", dong_tieu_de: [2, 3]}
+
+nguon_world_bank:
+  mpm: {duong_dan: "world_bank_mau.xlsx", sheet: "Data"}
+
+nguon_van_ban:
+  nghi_quyet: {duong_dan: "nghi_quyet_mau.txt"}
+
+nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
+
+luoc_do_df:
+  cot_dinh_danh: [sbd, 
+                  nam_thi, 
+                  ngay_thi, 
+                  so_ngay_tu_ky_goc, 
+                  he_chuong_trinh, 
+                  he_ma_tinh,
+                  ma_tinh, 
+                  ma_tinh_34, 
+                  ten_tinh_34, 
+                  ma_vung_6, 
+                  ma_mon_ngoai_ngu]
+  cot_diem: [diem_toan, 
+            diem_ngu_van, 
+            diem_vat_ly, 
+            diem_hoa_hoc, 
+            diem_sinh_hoc,
+            diem_lich_su, 
+            diem_dia_ly, 
+            diem_gdcd, 
+            diem_gdkt_pl, 
+            diem_ngoai_ngu,
+            diem_tin_hoc, 
+            diem_cong_nghe_cong_nghiep, 
+            diem_cong_nghe_nong_nghiep]
+  cot_chi_tieu_tinh_vung: [thu_nhap_bq_thang, 
+                          dan_so_nghin_nguoi, 
+                          ty_le_hs_gv_thpt,
+                          ty_le_ngheo_da_chieu_vung, 
+                          thieu_hut_nhap_hoc_vung]

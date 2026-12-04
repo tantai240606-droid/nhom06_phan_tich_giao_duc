@@ -1,0 +1,7 @@
+# Mau kiem thu: 5 tinh cu -> 4 tinh moi; 02 + 44 gop thanh 79 (TP. Ho Chi Minh)
+
+01 | Hà Nội | 01 | Hà Nội | DBSH
+02 | TP. Hồ Chí Minh | 79 | TP. Hồ Chí Minh | DNB
+14 | Sơn La | 14 | Sơn La | TDMNPB
+44 | Bình Dương | 79 | TP. Hồ Chí Minh | DNB
+62 | Điện Biên | 11 | Điện Biên | TDMNPB

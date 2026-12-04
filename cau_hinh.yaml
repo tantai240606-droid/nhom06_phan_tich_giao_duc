@@ -182,10 +182,26 @@ du_lieu_mau:
     ban_ghi_trung: 2          # theo dong
     sai_kieu: 2               # theo o: chuoi rong/khoang trang coi la NA; 2 o sai la "7,5" va "11.5"
     danh_muc_chua_chuan: 1    # theo dong
+  # Dot 2: them "Bình  Dương" (2 dau cach, giong tep NSO that) de co cap tinh sap nhap
+  # TP. Ho Chi Minh (02) + Binh Duong -> TP. Ho Chi Minh moi (79), test gop gia quyen.
   dap_an_nso:
-    so_tinh: 4
-    so_o_sau_loc: 8
-    so_o_khuyet: 1
+    so_tinh: 5                # Ha Noi, TP.HCM, Dien Bien, Son La, Binh Duong (Dot 1: 4)
+    so_o_sau_loc: 10          # 5 tinh x 2 nam (2024, So bo 2025), bo dong CA NUOC (Dot 1: 8)
+    so_o_khuyet: 1            # o ".." cua Dien Bien nam So bo 2025 (khong doi)
+  # Dot 2: df_hop_nhat_mau.csv = 11 dong cua diem_thi_mau.csv (dang 29 cot) + 7 dong 2025 sach
+  dap_an_hop_nhat:
+    so_dong_truoc: 18
+    so_dong_sau: 15           # bo 1 dong thieu + 2 dong trung
+    thieu_gia_tri: 1          # 62000003: Toan " " va NguVan rong
+    ban_ghi_trung: 2          # 2 cap rieng: 01000001 x2, 02000001 x2 -> bo 2 ban sau
+    sai_kieu: 3               # theo o: "7,5", "11.5" va SBD "1000303" thieu so 0 dau
+    danh_muc_chua_chuan: 1    # ma_mon_ngoai_ngu "n1 "
+  # Dot 2: df_sach_mau.csv cho test tong_hop (TV4); TB mon chung chi tinh dong du Toan + Van
+  dap_an_sach:
+    so_dong: 20               # 5 dong moi nam 2023..2026
+    tb_mon_chung_theo_nam: {2023: 6.75, 2024: 6.84375, 2025: 6.725, 2026: 6.925}
+    thieu_1_mon_theo_nam: {2023: 0, 2024: 1, 2025: 0, 2026: 0}  # 01000202 thieu Van
+    nhom_thu_nhap: {Q1: "11", Q2: "14", Q3: "01", Q4: "79"}     # qcut 2023-2024, ma_tinh_34
 
 # --- VUNG PHAN TICH & BIEU DO (NGHI) ---
 luoc_do_df:
