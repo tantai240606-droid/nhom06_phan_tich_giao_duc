@@ -13,7 +13,19 @@ GOC_DU_AN = Path(__file__).resolve().parents[2]
 
 
 class CauHinh:
-    """Quan ly tham so cau hinh, thong tin nhom va giai duong dan tuong doi."""
+    """Quan ly tham so cau hinh, thong tin nhom va giai duong dan tuong doi.
+
+    Tham so:
+        duong_dan: duong dan toi tep YAML (mac dinh doc cau_hinh.yaml tai goc du an).
+        _du_lieu: tu dien cau hinh noi bo dung boi phuong thuc tu_yaml().
+        _goc_du_an: thu muc goc du an dung de giai duong dan tuong doi.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiCauHinhError: khi tep cau hinh khong ton tai hoac sai dinh dang.
+    """
 
     def __init__(
         self,
@@ -93,21 +105,122 @@ class CauHinh:
         tep = Path(duong_dan) if duong_dan is not None else GOC_DU_AN / "cau_hinh.yaml"
         goc = tep.resolve().parent if duong_dan is not None else GOC_DU_AN
         du_lieu = cls._doc_yaml(tep)
-        return cls(duong_dan=tep, _du_lieu=du_lieu, _goc_du_an=goc)
+        cau_hinh = cls(duong_dan=tep, _du_lieu=du_lieu, _goc_du_an=goc)
+        cau_hinh.kiem_tra_hop_le()
+        return cau_hinh
+
+    def kiem_tra_hop_le(self) -> None:
+        """Kiem tra mien gia tri, khoa bat buoc va tinh tuong doi cua duong dan.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Khong tra ve gia tri neu cau hinh hop le.
+
+        Ngoai le:
+            LoiCauHinhError: khi seed am, thieu nhom khoa bat buoc hoac duong dan
+                khai bao la tuyet doi.
+        """
+        if self.seed < 0:
+            raise LoiCauHinhError(
+                "Tham so 'seed' khong duoc am.",
+                ten_tep=self._duong_dan_tep,
+            )
+        _ = self.thong_tin_nhom
+
+        diem_thi = self._du_lieu.get("du_lieu_diem_thi")
+        if not isinstance(diem_thi, dict) or not diem_thi:
+            raise LoiCauHinhError(
+                "Thieu hoac rong khoi 'du_lieu_diem_thi' trong cau_hinh.yaml.",
+                ten_tep=self._duong_dan_tep,
+            )
+        for ma_ky, muc in diem_thi.items():
+            if not isinstance(muc, dict):
+                raise LoiCauHinhError(
+                    f"Muc diem thi '{ma_ky}' phai la mot tu dien.",
+                    ten_tep=self._duong_dan_tep,
+                )
+            duong_dan = muc.get("duong_dan")
+            if not isinstance(duong_dan, str) or not duong_dan.strip():
+                raise LoiCauHinhError(
+                    f"Thieu 'duong_dan' hop le cho ky thi '{ma_ky}'.",
+                    ten_tep=self._duong_dan_tep,
+                )
+            self.giai_duong_dan(duong_dan)
+
+        lich_thi = self._du_lieu.get("lich_ky_thi")
+        if not isinstance(lich_thi, dict):
+            raise LoiCauHinhError(
+                "Thieu khoi 'lich_ky_thi' trong cau_hinh.yaml.",
+                ten_tep=self._duong_dan_tep,
+            )
+        duong_dan_lich = lich_thi.get("duong_dan")
+        if not isinstance(duong_dan_lich, str) or not duong_dan_lich.strip():
+            raise LoiCauHinhError(
+                "Thieu 'duong_dan' hop le trong 'lich_ky_thi'.",
+                ten_tep=self._duong_dan_tep,
+            )
+        self.giai_duong_dan(duong_dan_lich)
+
+        pipeline = self._du_lieu.get("duong_dan_pipeline")
+        if pipeline is not None:
+            if not isinstance(pipeline, dict):
+                raise LoiCauHinhError(
+                    "Khoi 'duong_dan_pipeline' phai la mot tu dien.",
+                    ten_tep=self._duong_dan_tep,
+                )
+            for ten_khoa, gia_tri in pipeline.items():
+                if not isinstance(gia_tri, str) or not gia_tri.strip():
+                    raise LoiCauHinhError(
+                        f"Duong dan '{ten_khoa}' trong duong_dan_pipeline khong hop le.",
+                        ten_tep=self._duong_dan_tep,
+                    )
+                self.giai_duong_dan(gia_tri)
 
     @property
     def goc_du_an(self) -> Path:
-        """Tra ve thu muc goc cua du an."""
+        """Tra ve thu muc goc cua du an.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Doi tuong Path tro toi thu muc goc du an.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return self._goc_du_an
 
     @property
     def du_lieu(self) -> dict[str, Any]:
-        """Tra ve ban sao tu dien cau hinh goc."""
+        """Tra ve ban sao tu dien cau hinh goc.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Ban sao tu dien cau hinh YAML da doc.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return dict(self._du_lieu)
 
     @property
     def seed(self) -> int:
-        """Tra ve gia tri seed tai lap duoc khai bao trong cau_hinh.yaml."""
+        """Tra ve gia tri seed tai lap duoc khai bao trong cau_hinh.yaml.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            So nguyen seed tai lap duoc cau hinh.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu hoac sai kieu tham so 'seed'.
+        """
         gia_tri = self._du_lieu.get("seed")
         if not isinstance(gia_tri, int) or isinstance(gia_tri, bool):
             raise LoiCauHinhError(
@@ -118,7 +231,17 @@ class CauHinh:
 
     @property
     def thong_tin_nhom(self) -> dict[str, Any]:
-        """Tra ve thong tin lop, so nhom va danh sach MSSV thanh vien."""
+        """Tra ve thong tin lop, so nhom va danh sach MSSV thanh vien.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Ban sao tu dien thong tin nhom thuc hien do an.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu khoi 'thong_tin_nhom' hoac thieu khoa bat buoc.
+        """
         nhom = self._du_lieu.get("thong_tin_nhom")
         if not isinstance(nhom, dict):
             raise LoiCauHinhError(

@@ -9,7 +9,19 @@ import pandas as pd
 
 
 class LoiDuLieuError(Exception):
-    """Ngoai le goc cho cac loi lien quan den du lieu va cau hinh."""
+    """Ngoai le goc cho cac loi lien quan den du lieu va cau hinh.
+
+    Tham so:
+        thong_bao: mo ta chi tiet nguyen nhan loi.
+        ten_tep: duong dan hoac ten tep lien quan (neu co).
+        ten_cot: ten cot du lieu lien quan (neu co).
+
+    Tra ve:
+        Khong tra ve gia tri (khoi tao doi tuong ngoai le).
+
+    Ngoai le:
+        Khong phat sinh ngoai le phu.
+    """
 
     def __init__(
         self,
@@ -46,27 +58,97 @@ class LoiDuLieuError(Exception):
 
 
 class LoiCauHinhError(LoiDuLieuError):
-    """Ngoai le khi tep cau_hinh.yaml thieu, sai cu phap hoac thieu khoa."""
+    """Ngoai le khi tep cau_hinh.yaml thieu, sai cu phap hoac thieu khoa.
+
+    Tham so:
+        thong_bao: mo ta chi tiet loi cau hinh.
+        ten_tep: duong dan tep YAML lien quan (neu co).
+        ten_cot: ten khoa hoac cot lien quan (neu co).
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        Khong phat sinh ngoai le phu.
+    """
 
 
 class DuLieuRongError(LoiDuLieuError):
-    """Ngoai le khi bang du lieu dau vao rong hoac khong con dong hop le."""
+    """Ngoai le khi bang du lieu dau vao rong hoac khong con dong hop le.
+
+    Tham so:
+        thong_bao: mo ta chi tiet tinh trang du lieu rong.
+        ten_tep: duong dan tep du lieu lien quan (neu co).
+        ten_cot: ten cot lien quan (neu co).
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        Khong phat sinh ngoai le phu.
+    """
 
 
 class ThieuCotError(LoiDuLieuError):
-    """Ngoai le khi thieu cot bat buoc theo hop dong luoc do."""
+    """Ngoai le khi thieu cot bat buoc theo hop dong luoc do.
+
+    Tham so:
+        thong_bao: mo ta chi tiet cot bi thieu.
+        ten_tep: duong dan tep du lieu lien quan (neu co).
+        ten_cot: ten cot bat buoc bi thieu.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        Khong phat sinh ngoai le phu.
+    """
 
 
 class CotToanThieuError(LoiDuLieuError):
-    """Ngoai le khi mot cot bat buoc chi chua toan gia tri thieu."""
+    """Ngoai le khi mot cot bat buoc chi chua toan gia tri thieu.
+
+    Tham so:
+        thong_bao: mo ta chi tiet cot toan gia tri thieu.
+        ten_tep: duong dan tep du lieu lien quan (neu co).
+        ten_cot: ten cot chi chua gia tri thieu.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        Khong phat sinh ngoai le phu.
+    """
 
 
 class LoiHopNhatKhoaError(LoiDuLieuError):
-    """Ngoai le khi khoa ghep giua cac nguon bi trung lap hoac khong khop."""
+    """Ngoai le khi khoa ghep giua cac nguon bi trung lap hoac khong khop.
+
+    Tham so:
+        thong_bao: mo ta chi tiet loi khoa hop nhat.
+        ten_tep: duong dan tep du lieu lien quan (neu co).
+        ten_cot: ten cot khoa lien quan (neu co).
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        Khong phat sinh ngoai le phu.
+    """
 
 
 class NguonDuLieu(ABC):
-    """Lop truu tuong goc cho moi nguon du lieu dau vao theo mau Template Method."""
+    """Lop truu tuong goc cho moi nguon du lieu dau vao theo mau Template Method.
+
+    Tham so:
+        duong_dan: duong dan toi tep du lieu goc cua nguon.
+
+    Tra ve:
+        Khong tra ve gia tri (lop truu tuong, khong khoi tao truc tiep).
+
+    Ngoai le:
+        Khong phat sinh ngoai le o muc dinh nghia lop.
+    """
 
     def __init__(self, duong_dan: str | Path) -> None:
         """Khoi tao nguon du lieu voi duong dan tep.
@@ -84,7 +166,17 @@ class NguonDuLieu(ABC):
 
     @property
     def duong_dan(self) -> Path:
-        """Tra ve doi tuong Path tro toi tep du lieu cua nguon."""
+        """Tra ve doi tuong Path tro toi tep du lieu cua nguon.
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Doi tuong Path tro toi tep du lieu vat ly cua nguon.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return self._duong_dan
 
     def doc(self) -> pd.DataFrame:
@@ -154,12 +246,32 @@ class NguonDuLieu(ABC):
 
 
 class QuyTacLamSach(ABC):
-    """Lop truu tuong cho tung chien luoc lam sach du lieu trong pipeline."""
+    """Lop truu tuong cho tung chien luoc lam sach du lieu trong pipeline.
+
+    Tham so:
+        Khong nhan tham so khoi tao bat buoc o lop co so.
+
+    Tra ve:
+        Khong tra ve gia tri (lop truu tuong, khong khoi tao truc tiep).
+
+    Ngoai le:
+        Khong phat sinh ngoai le o muc dinh nghia lop.
+    """
 
     @property
     @abstractmethod
     def loai_khuyet_tat(self) -> str:
-        """Ten nhom khuyet tat ma quy tac nay xu ly (khop thong_ke_lam_sach)."""
+        """Ten nhom khuyet tat ma quy tac nay xu ly (khop thong_ke_lam_sach).
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Chuoi ten nhom khuyet tat de ghi nhan vao thong ke lam sach.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
 
     @abstractmethod
     def ap_dung(self, df: pd.DataFrame) -> tuple[pd.DataFrame, int]:

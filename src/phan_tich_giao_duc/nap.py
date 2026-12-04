@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -9,12 +11,22 @@ from pathlib import Path
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import NguonDuLieu
+from .lop_co_so import LoiDuLieuError, NguonDuLieu, ThieuCotError
 
 
 # --- VUNG NHANH CSV & KIEM TRA TOAN VEN (TAI) ---
 class BoKiemTraToanVen:
-    """Kiem tra su ton tai, kich thuoc byte va ma bam SHA-256 o che do chi doc."""
+    """Kiem tra su ton tai, kich thuoc byte va ma bam SHA-256 o che do chi doc.
+
+    Tham so:
+        Khong khoi tao truc tiep; goi qua cac phuong thuc tinh (@staticmethod).
+
+    Tra ve:
+        Lop tien ich, khong tao the hien nghiep vu.
+
+    Ngoai le:
+        Khong phat sinh ngoai le o muc dinh nghia lop.
+    """
 
     @staticmethod
     def tinh_sha256(duong_dan: str | Path) -> str:
@@ -29,7 +41,23 @@ class BoKiemTraToanVen:
         Ngoai le:
             LoiDuLieuError: khi tep khong ton tai hoac khong doc duoc.
         """
-        raise NotImplementedError("Cai dat chi tiet BoKiemTraToanVen o Dot 2")
+        tep = Path(duong_dan)
+        if not tep.is_file():
+            raise LoiDuLieuError(
+                "Khong tim thay tep de kiem tra SHA-256.",
+                ten_tep=tep,
+            )
+        bo_bam = hashlib.sha256()
+        try:
+            with tep.open("rb") as luong:
+                for khoi in iter(lambda: luong.read(1024 * 1024), b""):
+                    bo_bam.update(khoi)
+        except OSError as loi:
+            raise LoiDuLieuError(
+                f"Khong the doc tep nhi phan: {loi}",
+                ten_tep=tep,
+            ) from loi
+        return bo_bam.hexdigest()
 
     @staticmethod
     def kiem_tra_tep(
@@ -59,7 +87,36 @@ class BoKiemTraToanVen:
             LoiDuLieuError: khi tep thieu, la con tro Git LFS, hoac lech byte/SHA-256
                 trong che do nghiem_ngat=True.
         """
-        raise NotImplementedError("Cai dat chi tiet kiem_tra_tep o Dot 2")
+        tep = Path(duong_dan)
+        if not tep.is_file():
+            raise LoiDuLieuError("Thieu tep du lieu goc bat buoc.", ten_tep=tep)
+        kich_thuoc_thuc = tep.stat().st_size
+        if kich_thuoc_ky_vong is not None and kich_thuoc_ky_vong >= 1024:
+            if kich_thuoc_thuc < 1024:
+                raise LoiDuLieuError(
+                    "Tep co dau hieu thieu Git LFS (< 1024 byte).",
+                    ten_tep=tep,
+                )
+        if kich_thuoc_ky_vong is not None and kich_thuoc_thuc != kich_thuoc_ky_vong:
+            thong_bao = (
+                f"Sai kich thuoc byte (thuc te={kich_thuoc_thuc}, "
+                f"ky vong={kich_thuoc_ky_vong})."
+            )
+            if nghiem_ngat:
+                raise LoiDuLieuError(thong_bao, ten_tep=tep)
+            logging.getLogger(__name__).warning("%s | tep=%s", thong_bao, tep)
+        sha256_thuc = BoKiemTraToanVen.tinh_sha256(tep)
+        if sha256_thuc.lower() != sha256_ky_vong.strip().lower():
+            if nghiem_ngat:
+                raise LoiDuLieuError(
+                    "Ma bam SHA-256 khong khop voi ban khai bao.",
+                    ten_tep=tep,
+                )
+            logging.getLogger(__name__).warning(
+                "Lech SHA-256 (cho phep o che do canh_bao Kenh 2) | tep=%s",
+                tep,
+            )
+        return True
 
 
 class NguonDiemThiCsv(NguonDuLieu):
