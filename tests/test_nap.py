@@ -9,14 +9,41 @@ import pandas as pd
 import pytest
 from openpyxl import Workbook
 
+from phan_tich_giao_duc.cau_hinh import CauHinh
 from phan_tich_giao_duc.lop_co_so import DuLieuRongError, ThieuCotError
 from phan_tich_giao_duc.nap import (
+    BoHopNhat,
     NguonExcelNienGiam,
     NguonJsonStatNso,
     NguonVanBanHanhChinh,
 )
 
 THU_MUC_MAU = Path(__file__).parent / "du_lieu_mau"
+
+# TP.HCM moi (79) gop 3 tinh cu; Ha Noi (01) giu nguyen.
+QUY_CHIEU_MAU = (
+    "01 | Hà Nội | 01 | Hà Nội | DBSH\n"
+    "02 | TP. Hồ Chí Minh | 79 | TP. Hồ Chí Minh | DNB\n"
+    "44 | Bình Dương | 79 | TP. Hồ Chí Minh | DNB\n"
+    "52 | Bà Rịa - Vũng Tàu | 79 | TP. Hồ Chí Minh | DNB\n"
+)
+CAU_HINH_HOP_NHAT_MAU = (
+    "hop_nhat:\n"
+    "  trong_so: dan_so_nghin_nguoi\n"
+    "  cot_trung_binh_trong_so: [thu_nhap_bq_thang]\n"
+    "  cot_cong_don: [dan_so_nghin_nguoi]\n"
+)
+
+
+@pytest.fixture
+def bo_hop_nhat_mau(tmp_path: Path) -> tuple[BoHopNhat, pd.DataFrame]:
+    """Tao BoHopNhat voi cau hinh rut gon va bang quy chieu 4 tinh cu."""
+    tep_cau_hinh = tmp_path / "cau_hinh.yaml"
+    tep_cau_hinh.write_text(CAU_HINH_HOP_NHAT_MAU, encoding="utf-8")
+    tep_quy_chieu = tmp_path / "quy_chieu.txt"
+    tep_quy_chieu.write_text(QUY_CHIEU_MAU, encoding="utf-8")
+    quy_chieu = NguonVanBanHanhChinh(tep_quy_chieu).doc()
+    return BoHopNhat(CauHinh.tu_yaml(tep_cau_hinh), cac_nguon={}), quy_chieu
 
 
 # --- TEST NGUON DA DINH DANG (VU) ---
@@ -101,3 +128,46 @@ def test_nap_du_lieu_thieu_cot_khoa() -> None:
 
     with pytest.raises(ThieuCotError):
         nguon.doc()
+
+
+def test_nap_du_lieu_gop_gia_quyen_tinh_tay(
+    bo_hop_nhat_mau: tuple[BoHopNhat, pd.DataFrame],
+) -> None:
+    """Thu nhap tinh moi la trung binh co trong so dan so cua cac tinh cu."""
+    bo_hop_nhat, quy_chieu = bo_hop_nhat_mau
+    chi_so = pd.DataFrame({
+        "ten_tinh_nso": ["Hà Nội", "TP. Hồ Chí Minh", "Bình Dương", "Bà Rịa - Vũng Tàu"],
+        "nam": [2025, 2025, 2025, 2025],
+        "dan_so_nghin_nguoi": [8000.0, 10000.0, 3000.0, 2000.0],
+        "thu_nhap_bq_thang": [7600.0, 8700.0, 7200.0, 6000.0],
+    })
+
+    ket_qua = bo_hop_nhat.gop_tinh_theo_trong_so(chi_so, quy_chieu).set_index("ma_tinh_34")
+
+    # Tinh tay TP.HCM moi: (10000*8700 + 3000*7200 + 2000*6000) / (10000+3000+2000)
+    #   = (87 000 000 + 21 600 000 + 12 000 000) / 15 000 = 8040
+    # (trung binh cong khong trong so la 7300 -> test bat duoc neu ma tinh sai).
+    assert ket_qua.loc["79", "thu_nhap_bq_thang"] == pytest.approx(8040.0)
+    assert ket_qua.loc["79", "dan_so_nghin_nguoi"] == pytest.approx(15000.0)
+    # Ha Noi khong gop voi tinh nao -> giu nguyen 7600.
+    assert ket_qua.loc["01", "thu_nhap_bq_thang"] == pytest.approx(7600.0)
+
+
+def test_nap_du_lieu_gop_thieu_tinh_cu_ra_nan(
+    bo_hop_nhat_mau: tuple[BoHopNhat, pd.DataFrame],
+) -> None:
+    """Tinh moi thieu mot tinh cu thanh phan thi ra NaN, khong lay trung binh phan con lai."""
+    bo_hop_nhat, quy_chieu = bo_hop_nhat_mau
+    # Khong co dong Ba Ria - Vung Tau.
+    chi_so = pd.DataFrame({
+        "ten_tinh_nso": ["Hà Nội", "TP. Hồ Chí Minh", "Bình Dương"],
+        "nam": [2025, 2025, 2025],
+        "dan_so_nghin_nguoi": [8000.0, 10000.0, 3000.0],
+        "thu_nhap_bq_thang": [7600.0, 8700.0, 7200.0],
+    })
+
+    ket_qua = bo_hop_nhat.gop_tinh_theo_trong_so(chi_so, quy_chieu).set_index("ma_tinh_34")
+
+    # TP.HCM moi thieu 1/3 tinh cu -> NaN; Ha Noi du thanh phan -> 7600.
+    assert pd.isna(ket_qua.loc["79", "thu_nhap_bq_thang"])
+    assert ket_qua.loc["01", "thu_nhap_bq_thang"] == pytest.approx(7600.0)

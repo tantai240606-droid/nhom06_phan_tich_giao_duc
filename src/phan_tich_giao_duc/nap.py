@@ -17,6 +17,7 @@ import pandas as pd
 from .cau_hinh import CauHinh
 from .lop_co_so import (
     DuLieuRongError,
+    LoiCauHinhError,
     LoiDuLieuError,
     LoiHopNhatKhoaError,
     NguonDuLieu,
@@ -974,26 +975,144 @@ class BoHopNhat:
             quy_chieu: bang quy chieu 63 tinh cu, 34 tinh moi va 6 vung.
 
         Tra ve:
-            Bang moi co cung so dong voi df.
+            Bang moi co cung so dong voi df; dong khong tim thay tinh giu NaN.
 
         Ngoai le:
             ThieuCotError: thieu cot he_ma_tinh hoac ma_tinh.
+            LoiCauHinhError: thieu khoa hop_nhat.cot_ma_theo_he trong cau hinh.
+            LoiHopNhatKhoaError: bang tra cuu bi lap khoa hoac so dong thay doi.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        for cot in ("he_ma_tinh", "ma_tinh"):
+            if cot not in df.columns:
+                raise ThieuCotError("Bang diem thi thieu cot ma tinh.", ten_cot=cot)
+        cot_ma_theo_he = self._lay_cau_hinh_hop_nhat("cot_ma_theo_he")
 
-    def gop_tinh_theo_trong_so(self, df: pd.DataFrame) -> pd.DataFrame:
+        # Buoc 1: bang tra cuu (he ma, ma tinh) -> tinh moi, vung cho tung he ma trong YAML.
+        cac_bang_tra_cuu = []
+        for he_ma, cot_ma in cot_ma_theo_he.items():
+            bang = pd.DataFrame({
+                "_he_ma_khoa": he_ma,
+                "_ma_tinh_khoa": quy_chieu[cot_ma],
+                "ma_tinh_34": quy_chieu["ma_tinh_34"],
+                "ten_tinh_34": quy_chieu["ten_tinh_34"],
+                "ma_vung_6": quy_chieu["ma_vung_6"],
+            }).drop_duplicates()             # he 34 tinh: 63 dong cu gon thanh 34 dong
+            cac_bang_tra_cuu.append(bang)
+        tra_cuu = pd.concat(cac_bang_tra_cuu, ignore_index=True).astype("string")
+
+        # Buoc 2: khoa tam them so 0 dau (diem thi ghi "1", TXT ghi "01"); ma goc khong doi.
+        do_dai_ma = int(tra_cuu["_ma_tinh_khoa"].str.len().max())
+        bang_trai = df.assign(
+            _he_ma_khoa=df["he_ma_tinh"].astype("string"),
+            _ma_tinh_khoa=df["ma_tinh"].astype("string").str.strip().str.zfill(do_dai_ma),
+        )
+        ket_qua = self._ghep_trai(bang_trai, tra_cuu, ["_he_ma_khoa", "_ma_tinh_khoa"],
+                                  ten_bang="quy_chieu_tinh")
+
+        # Buoc 3: dem va log khoa mo coi, giu dong voi NaN thay vi bo im lang.
+        la_mo_coi = ket_qua["ma_tinh_34"].isna()
+        if la_mo_coi.any():
+            khoa_mo_coi = (ket_qua.loc[la_mo_coi, ["_he_ma_khoa", "_ma_tinh_khoa"]]
+                           .drop_duplicates().astype(str).agg("/".join, axis=1).tolist())
+            logger.warning("gan_tinh_vung: %d dong khong tim thay tinh, ma: %s",
+                           int(la_mo_coi.sum()), sorted(khoa_mo_coi))
+        logger.info("gan_tinh_vung: %d dong, %d dong da gan tinh moi", len(ket_qua),
+                    int((~la_mo_coi).sum()))
+        return ket_qua.drop(columns=["_he_ma_khoa", "_ma_tinh_khoa"])
+
+    def gop_tinh_theo_trong_so(self, df: pd.DataFrame, quy_chieu: pd.DataFrame) -> pd.DataFrame:
         """Gop chi so tinh cu thanh tinh moi theo cot trong so trong cau hinh.
 
+        Cot trong hop_nhat.cot_trung_binh_trong_so lay trung binh co trong so
+        sum(P*Y)/sum(P); cot trong hop_nhat.cot_cong_don lay tong. Neu mot tinh cu cua
+        nhom bi thieu hoac NaN thi gia tri tinh moi la NaN va ghi canh bao.
+
         Tham so:
-            df: bang chi so cap tinh cu, co ma_tinh_34, nam va cot trong so.
+            df: bang chi so cap tinh cu, co ten_tinh_nso, nam, cac cot chi so va cot trong so.
+            quy_chieu: bang quy chieu tu NguonVanBanHanhChinh (ten_tinh_nso -> ma_tinh_34).
 
         Tra ve:
-            Bang chi so cap tinh moi, moi tinh moi nam mot dong.
+            Bang chi so cap tinh moi: ma_tinh_34, nam va cac cot da gop, moi tinh moi nam
+            mot dong.
 
         Ngoai le:
-            ThieuCotError: thieu cot khoa hoac cot trong so.
+            ThieuCotError: thieu cot khoa, cot trong so hoac khong co cot nao de gop.
+            LoiCauHinhError: thieu khoa trong khoi hop_nhat cua cau hinh.
+            LoiHopNhatKhoaError: mot tinh cu co hai dong trong cung mot nam.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        trong_so = self._lay_cau_hinh_hop_nhat("trong_so")
+        cot_trung_binh = [cot for cot in self._lay_cau_hinh_hop_nhat("cot_trung_binh_trong_so")
+                          if cot in df.columns]
+        cot_cong_don = [cot for cot in self._lay_cau_hinh_hop_nhat("cot_cong_don")
+                        if cot in df.columns]
+        if not cot_trung_binh and not cot_cong_don:
+            raise ThieuCotError("Bang chi so khong co cot nao can gop theo cau hinh.")
+        cot_khoa_can = ["ten_tinh_nso", "nam"] + ([trong_so] if cot_trung_binh else [])
+        for cot in cot_khoa_can:
+            if cot not in df.columns:
+                raise ThieuCotError("Bang chi so thieu cot can de gop tinh.", ten_cot=cot)
+
+        # Buoc 1: luoi du 63 tinh cu x cac nam co so lieu, de tinh cu vang mat hien ra NaN.
+        ten_mo_coi = sorted(set(df["ten_tinh_nso"]) - set(quy_chieu["ten_tinh_nso"]))
+        if ten_mo_coi:
+            logger.warning("gop_tinh: %d ten tinh khong co trong quy chieu, bo qua: %s",
+                           len(ten_mo_coi), ten_mo_coi)
+        cac_nam = pd.DataFrame({"nam": df["nam"].dropna().drop_duplicates()})
+        luoi = quy_chieu[["ten_tinh_nso", "ma_tinh_34"]].merge(cac_nam, how="cross")
+        cot_so_lieu = list(dict.fromkeys(cot_khoa_can + cot_trung_binh + cot_cong_don))
+        bang = self._ghep_trai(luoi, df[cot_so_lieu], ["ten_tinh_nso", "nam"],
+                               ten_bang="chi_so_tinh_cu")
+
+        # Buoc 2: tu so P*Y cho cot trung binh; NaN neu P hoac Y thieu.
+        cot_can_tong = list(cot_cong_don)
+        for cot in cot_trung_binh:
+            bang[f"_tich_{cot}"] = bang[trong_so] * bang[cot]
+            cot_can_tong.append(f"_tich_{cot}")
+        if cot_trung_binh and trong_so not in cot_can_tong:
+            cot_can_tong.append(trong_so)
+
+        # Buoc 3: cong theo tinh moi va nam (vector hoa), dong thoi danh dau nhom co o thieu.
+        khoa_nhom = [bang["ma_tinh_34"], bang["nam"]]
+        tong = bang[cot_can_tong].groupby(khoa_nhom).sum()
+        co_thieu = bang[cot_can_tong].isna().groupby(khoa_nhom).any()
+
+        # Buoc 4: tinh ket qua, nhom co thanh phan thieu thanh NaN va ghi canh bao.
+        ket_qua = pd.DataFrame(index=tong.index)
+        for cot in cot_cong_don:
+            ket_qua[cot] = tong[cot].mask(co_thieu[cot])
+        for cot in cot_trung_binh:
+            ket_qua[cot] = (tong[f"_tich_{cot}"] / tong[trong_so]).mask(co_thieu[f"_tich_{cot}"])
+        for cot in cot_cong_don + cot_trung_binh:
+            cot_danh_dau = cot if cot in cot_cong_don else f"_tich_{cot}"
+            nhom_thieu = co_thieu.index[co_thieu[cot_danh_dau]].tolist()
+            if nhom_thieu:
+                logger.warning("gop_tinh: cot %s NaN o %d (tinh moi, nam) vi thieu tinh cu: %s",
+                               cot, len(nhom_thieu), nhom_thieu)
+        logger.info("gop_tinh: %d dong tinh cu -> %d dong tinh moi, trong so %s", len(bang),
+                    len(ket_qua), trong_so)
+        return ket_qua.reset_index()
+
+    def _lay_cau_hinh_hop_nhat(self, khoa: str) -> Any:
+        """Lay mot khoa trong khoi hop_nhat cua cau hinh, bao loi neu thieu."""
+        khoi = self._cau_hinh.lay("hop_nhat") or {}
+        if khoa not in khoi:
+            raise LoiCauHinhError(f"Cau hinh thieu khoa hop_nhat.{khoa}")
+        return khoi[khoa]
+
+    def _ghep_trai(self, trai: pd.DataFrame, phai: pd.DataFrame, khoa: list[str],
+                   ten_bang: str) -> pd.DataFrame:
+        """Ghep trai m:1 va kiem so dong khong doi; khoa lap ben phai bao LoiHopNhatKhoaError."""
+        try:
+            ket_qua = trai.merge(phai, on=khoa, how="left", validate="m:1")
+        except pd.errors.MergeError as loi:
+            raise LoiHopNhatKhoaError(f"Bang {ten_bang} bi lap khoa {khoa}: {loi}",
+                                      ten_cot=",".join(khoa)) from loi
+        if len(ket_qua) != len(trai):
+            raise LoiHopNhatKhoaError(
+                f"Ghep bang {ten_bang} doi so dong {len(trai)} -> {len(ket_qua)}",
+                ten_cot=",".join(khoa),
+            )
+        return ket_qua
 
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:

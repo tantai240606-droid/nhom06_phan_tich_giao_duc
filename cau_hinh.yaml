@@ -251,6 +251,14 @@ nguon_van_ban:
     so_byte: 2815
     sha256: d85b4fb8aba41b2d8de3d0aed20e5d9d8e22dccbe0d5c0cde57f2d30acc349e7
 
+# Quy tac BoHopNhat quy chi tieu 63 tinh cu ve 34 tinh moi
+hop_nhat:
+  # he_ma_tinh cua diem thi -> cot ma tuong ung trong tep nghi_quyet_sap_nhap_tinh.txt
+  cot_ma_theo_he: {"63_tinh": ma_thi_63, "34_tinh": ma_tinh_34}
+  trong_so: dan_so_nghin_nguoi           # doi sang so thi sinh: chi sua dong nay
+  cot_trung_binh_trong_so: [thu_nhap_bq_thang]   # Y_moi = sum(P*Y) / sum(P)
+  cot_cong_don: [dan_so_nghin_nguoi, so_hoc_sinh_thpt, so_giao_vien_thpt]  # cong tong
+
 # Nam so lieu kinh te ghep cho moi nam thi (2026 chua co so lieu nen dung 2025)
 nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
 
