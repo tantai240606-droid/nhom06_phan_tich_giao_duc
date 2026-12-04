@@ -15,6 +15,73 @@ from .lop_co_so import LoiDuLieuError, NguonDuLieu, ThieuCotError
 
 
 # --- VUNG NHANH CSV & KIEM TRA TOAN VEN (TAI) ---
+COT_CHUAN_DIEM_THI: tuple[str, ...] = (
+    "sbd",
+    "nam_thi",
+    "ngay_thi",
+    "so_ngay_tu_ky_goc",
+    "he_chuong_trinh",
+    "he_ma_tinh",
+    "ma_tinh",
+    "ma_mon_ngoai_ngu",
+    "diem_toan",
+    "diem_ngu_van",
+    "diem_vat_ly",
+    "diem_hoa_hoc",
+    "diem_sinh_hoc",
+    "diem_lich_su",
+    "diem_dia_ly",
+    "diem_gdcd",
+    "diem_gdkt_pl",
+    "diem_ngoai_ngu",
+    "diem_tin_hoc",
+    "diem_cong_nghe_cong_nghiep",
+    "diem_cong_nghe_nong_nghiep",
+)
+
+ANH_XA_CT2006: dict[str, str] = {
+    "MaMonNgoaiNgu": "ma_mon_ngoai_ngu",
+    "Toan": "diem_toan",
+    "NguVan": "diem_ngu_van",
+    "VatLy": "diem_vat_ly",
+    "HoaHoc": "diem_hoa_hoc",
+    "SinhHoc": "diem_sinh_hoc",
+    "LichSu": "diem_lich_su",
+    "DiaLy": "diem_dia_ly",
+    "GDCD": "diem_gdcd",
+    "NgoaiNgu": "diem_ngoai_ngu",
+}
+
+ANH_XA_CT2018: dict[str, str] = {
+    "MaMonNgoaiNgu": "ma_mon_ngoai_ngu",
+    "Toan": "diem_toan",
+    "NguVan": "diem_ngu_van",
+    "VatLy": "diem_vat_ly",
+    "HoaHoc": "diem_hoa_hoc",
+    "SinhHoc": "diem_sinh_hoc",
+    "LichSu": "diem_lich_su",
+    "DiaLy": "diem_dia_ly",
+    "KinhTePhapLuat": "diem_gdkt_pl",
+    "NgoaiNgu": "diem_ngoai_ngu",
+    "TinHoc": "diem_tin_hoc",
+    "CongNgheCongNghiep": "diem_cong_nghe_cong_nghiep",
+    "CongNgheNongNghiep": "diem_cong_nghe_nong_nghiep",
+}
+
+MON_TU_CHON_CT2018: tuple[str, ...] = (
+    "diem_vat_ly",
+    "diem_hoa_hoc",
+    "diem_sinh_hoc",
+    "diem_lich_su",
+    "diem_dia_ly",
+    "diem_gdkt_pl",
+    "diem_ngoai_ngu",
+    "diem_tin_hoc",
+    "diem_cong_nghe_cong_nghiep",
+    "diem_cong_nghe_nong_nghiep",
+)
+
+
 class BoKiemTraToanVen:
     """Kiem tra su ton tai, kich thuoc byte va ma bam SHA-256 o che do chi doc.
 
@@ -276,9 +343,56 @@ class NguonDiemThiCsv(NguonDuLieu):
             index=df.index,
         )
 
+    def _anh_xa_luoc_do(
+        self,
+        df: pd.DataFrame,
+        df_chung: pd.DataFrame,
+        anh_xa: Mapping[str, str],
+        cot_khuyet: Sequence[str],
+    ) -> pd.DataFrame:
+        """Kiem tra cot he chuong trinh, anh xa 21 cot chuan va gan pd.NA cot khuyet."""
+        for cot_goc in anh_xa:
+            if cot_goc not in df.columns:
+                raise ThieuCotError(
+                    "Thieu cot mon hoc bat buoc theo quy che chuong trinh.",
+                    ten_tep=self._duong_dan,
+                    ten_cot=cot_goc,
+                )
+
+        ket_qua = df_chung
+        for cot_goc, cot_chuan in anh_xa.items():
+            chuoi = df[cot_goc].astype("string[pyarrow]").str.strip()
+            ket_qua[cot_chuan] = chuoi.mask(chuoi == "", pd.NA)
+        for cot_trong in cot_khuyet:
+            ket_qua[cot_trong] = pd.Series(
+                pd.NA,
+                index=df.index,
+                dtype="string[pyarrow]",
+            )
+        return ket_qua[list(COT_CHUAN_DIEM_THI)]
+
 
 class NguonDiemThiCt2006(NguonDiemThiCsv):
-    """Nguon diem thi he CT GDPT 2006 (9 mon cu co GDCD, gan pd.NA 4 mon moi)."""
+    """Nguon diem thi he CT GDPT 2006 (9 mon cu co GDCD, gan pd.NA 4 mon moi).
+
+    Tham so:
+        duong_dan: duong dan toi tep CSV diem thi he CT2006.
+        ma_ky_thi: ma ky thi ('2023', '2024' hoac '2025_ct2006').
+        duong_dan_lich_thi: duong dan tuy chon toi tep lich_ky_thi.csv.
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan DataFrame 21 cot.
+
+    Ngoai le:
+        ThieuCotError: khi thieu cot mon thuoc he CT2006.
+    """
+
+    _COT_KHUYET_2006 = (
+        "diem_gdkt_pl",
+        "diem_tin_hoc",
+        "diem_cong_nghe_cong_nghiep",
+        "diem_cong_nghe_nong_nghiep",
+    )
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Anh xa luoc do 9 mon he CT2006 va gan pd.NA cho cac mon chi co o CT2018.
@@ -287,16 +401,31 @@ class NguonDiemThiCt2006(NguonDiemThiCsv):
             df: bang DataFrame tho cua ky thi he CT2006.
 
         Tra ve:
-            Bang DataFrame khop luoc do cot chuan cua he CT2006.
+            Bang DataFrame khop luoc do 21 cot chuan cua he CT2006.
 
         Ngoai le:
             ThieuCotError: khi thieu cot mon thuoc he CT2006.
         """
-        raise NotImplementedError("Cai dat chuan_hoa_so_bo cho NguonDiemThiCt2006 o Dot 2")
+        df_chung = super().chuan_hoa_so_bo(df)
+        return self._anh_xa_luoc_do(df, df_chung, ANH_XA_CT2006, self._COT_KHUYET_2006)
 
 
 class NguonDiemThiCt2018(NguonDiemThiCsv):
-    """Nguon diem thi he CT GDPT 2018 (12 cot moi, toi da 2 mon tu chon)."""
+    """Nguon diem thi he CT GDPT 2018 (12 cot moi, toi da 2 mon tu chon).
+
+    Tham so:
+        duong_dan: duong dan toi tep CSV diem thi he CT2018.
+        ma_ky_thi: ma ky thi ('2025_ct2018' hoac '2026').
+        duong_dan_lich_thi: duong dan tuy chon toi tep lich_ky_thi.csv.
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan DataFrame 21 cot.
+
+    Ngoai le:
+        ThieuCotError: khi thieu cot mon thuoc he CT2018.
+    """
+
+    _COT_KHUYET_2018 = ("diem_gdcd",)
 
     def chuan_hoa_so_bo(self, df: pd.DataFrame) -> pd.DataFrame:
         """Anh xa luoc do 12 cot mon moi, gan pd.NA cho diem_gdcd va tach he ma tinh.
@@ -308,12 +437,22 @@ class NguonDiemThiCt2018(NguonDiemThiCsv):
             df: bang DataFrame tho cua ky thi he CT2018.
 
         Tra ve:
-            Bang DataFrame khop luoc do cot chuan cua he CT2018.
+            Bang DataFrame khop luoc do 21 cot chuan cua he CT2018.
 
         Ngoai le:
             ThieuCotError: khi thieu cot mon thuoc he CT2018.
         """
-        raise NotImplementedError("Cai dat chuan_hoa_so_bo cho NguonDiemThiCt2018 o Dot 2")
+        df_chung = super().chuan_hoa_so_bo(df)
+        ket_qua = self._anh_xa_luoc_do(df, df_chung, ANH_XA_CT2018, self._COT_KHUYET_2018)
+        so_mon_tu_chon = ket_qua[list(MON_TU_CHON_CT2018)].notna().sum(axis=1)
+        so_vuot = int((so_mon_tu_chon > 2).sum())
+        if so_vuot > 0:
+            logging.getLogger(__name__).warning(
+                "Phat hien %d thi sinh CT2018 co > 2 mon tu chon khac rong | tep=%s",
+                so_vuot,
+                self._duong_dan.name,
+            )
+        return ket_qua
 
 
 # --- VUNG NGUON DA DINH DANG & HOP NHAT (VU) ---
