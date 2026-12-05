@@ -172,6 +172,26 @@ nguon_van_ban:
 nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
 
 # --- VUNG LAM SACH (VY) ---
+lam_sach:
+  # QuyTacKieuDuLieu: dem o sai kieu (kieu_sai), zfill SBD va ep 13 cot diem sang float32
+  do_dai_sbd: 8
+  diem_toi_thieu: 0.0
+  diem_toi_da: 10.0
+  cot_diem_13:               # phai trung luoc_do_df.cot_diem
+    - diem_toan
+    - diem_ngu_van
+    - diem_vat_ly
+    - diem_hoa_hoc
+    - diem_sinh_hoc
+    - diem_lich_su
+    - diem_dia_ly
+    - diem_gdcd
+    - diem_gdkt_pl
+    - diem_ngoai_ngu
+    - diem_tin_hoc
+    - diem_cong_nghe_cong_nghiep
+    - diem_cong_nghe_nong_nghiep
+
 du_lieu_mau:
   diem_thi: tests/du_lieu_mau/diem_thi_mau.csv
   nso_thu_nhap: tests/du_lieu_mau/nso_thu_nhap_mau.json
