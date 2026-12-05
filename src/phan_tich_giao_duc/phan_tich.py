@@ -300,6 +300,29 @@ class BoChiSoBatBinhDang:
         # Chan sai so lam tron dau phay dong (vd -1e-16 khi moi diem bang nhau).
         return float(np.clip(gini, 0.0, 1.0))
 
+    @staticmethod
+    def _mang_so_thuc(du_lieu: Any, ten: str) -> np.ndarray:
+        """Ep list, ndarray, Series hoac DataFrame ve ndarray float64, doi <NA>/None thanh NaN.
+
+        Tham so:
+            du_lieu: day so hoac ma tran so (cho phep kieu Float32 co <NA> cua pandas).
+            ten: ten mang dung trong thong diep loi.
+
+        Tra ve:
+            Mang NumPy float64 cung so chieu voi du lieu dau vao.
+
+        Ngoai le:
+            LoiDuLieuError: khi co phan tu khong doi duoc sang so thuc.
+        """
+        try:
+            mang = np.asarray(du_lieu)
+            if mang.dtype == object:
+                # Mang object (vd chua pd.NA) khong ep thang sang float64 duoc.
+                mang = np.where(pd.isna(mang), np.nan, mang)
+            return mang.astype(np.float64)
+        except (TypeError, ValueError) as loi:
+            raise LoiDuLieuError(f"Mang {ten} chua gia tri khong phai so: {loi}") from loi
+
     # ----- Nhom chi so 3: co cau chon mon -----
 
     @staticmethod
@@ -317,8 +340,49 @@ class BoChiSoBatBinhDang:
 
         Ngoai le:
             DuLieuRongError: khi ma tran khong co hang nao.
+            LoiDuLieuError: khi dau vao khong phai ma tran 1-2 chieu, khong co cot mon nao
+                hoac chua gia tri khong phai so.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 3 o Dot 2")
+        ma_tran = BoChiSoBatBinhDang._mang_so_thuc(diem_nhom, "diem_nhom")
+        if ma_tran.ndim == 1:
+            ma_tran = ma_tran.reshape(-1, 1)
+        if ma_tran.ndim != 2:
+            raise LoiDuLieuError("diem_nhom phai la mang 1 hoac 2 chieu (thi sinh x mon).")
+        if ma_tran.shape[0] == 0:
+            raise DuLieuRongError("Ma tran diem nhom linh vuc khong co thi sinh nao.")
+        if ma_tran.shape[1] == 0:
+            raise LoiDuLieuError("Nhom linh vuc khong co cot mon nao.")
+        # Hang co it nhat mot o khong NaN -> thi sinh co du thi nhom linh vuc nay.
+        co_du_thi = ~np.isnan(ma_tran).all(axis=1)
+        return float(co_du_thi.mean())
+
+    @staticmethod
+    def ty_trong_chon_mon(luot_dang_ky: np.ndarray) -> np.ndarray:
+        """Tinh ty trong s_m = luot_m / tong luot cua tung mon tu chon.
+
+        Dung chung cho HHI va cho Delta s_m (2026 so voi 2025).
+
+        Tham so:
+            luot_dang_ky: so luot dang ky tung mon tu chon (Cong nghe da gop 2 cot nguon).
+
+        Tra ve:
+            Mang float64 cung do dai, tong bang 1.
+
+        Ngoai le:
+            DuLieuRongError: khi mang rong hoac tong so luot dang ky bang 0.
+            LoiDuLieuError: khi co luot am, NaN hoac vo cuc.
+        """
+        luot = BoChiSoBatBinhDang._mang_so_thuc(luot_dang_ky, "luot_dang_ky").ravel()
+        if luot.size == 0:
+            raise DuLieuRongError("Khong co mon tu chon nao de tinh ty trong.")
+        if not np.all(np.isfinite(luot)):
+            raise LoiDuLieuError("So luot dang ky co gia tri thieu hoac vo cuc.")
+        if np.any(luot < 0):
+            raise LoiDuLieuError("So luot dang ky khong duoc am.")
+        tong = float(luot.sum())
+        if tong == 0.0:
+            raise DuLieuRongError("Tong so luot dang ky cac mon tu chon bang 0.")
+        return luot / tong
 
     @staticmethod
     def chi_so_da_dang_chon_mon(luot_dang_ky: np.ndarray) -> dict[str, float]:
@@ -332,8 +396,12 @@ class BoChiSoBatBinhDang:
 
         Ngoai le:
             DuLieuRongError: khi tong so luot dang ky bang 0.
+            LoiDuLieuError: khi co luot am, NaN hoac vo cuc.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 3 o Dot 2")
+        ty_trong = BoChiSoBatBinhDang.ty_trong_chon_mon(luot_dang_ky)
+        # np.dot(s, s) = sum(s_m^2), khong sinh mang binh phuong tam.
+        hhi = float(np.dot(ty_trong, ty_trong))
+        return {"hhi": hhi, "d_p": 1.0 - hhi}
 
     # ----- Nhom chi so 4: tuong quan dia kinh te - ket qua thi -----
 
@@ -346,7 +414,8 @@ class BoChiSoBatBinhDang:
         """Tinh he so tuong quan gia quyen r_w va do doc xu huong mo ta beta_1.
 
         r_w = Cov_w(x, y) / sqrt(Var_w(x) * Var_w(y)), beta_1 = Cov_w(x, y) / Var_w(x);
-        tra ve NaN khi phuong sai bang 0.
+        tra ve NaN khi phuong sai bang 0 (r_w: Var_w(x) hoac Var_w(y); beta_1: Var_w(x)).
+        Tinh tren cac tinh du ca x, y, trong_so va co trong so duong.
 
         Tham so:
             x: chi tieu cap tinh (thu nhap trieu dong/thang hoac ty le HS/GV).
@@ -357,10 +426,40 @@ class BoChiSoBatBinhDang:
             Tu dien gom r_w va beta_1.
 
         Ngoai le:
-            LoiDuLieuError: khi ba mang khong cung do dai.
+            LoiDuLieuError: khi ba mang khong cung do dai hoac co trong so am.
             DuLieuRongError: khi co it hon 2 tinh hoac tong trong so bang 0.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 4 o Dot 2")
+        mang_x = BoChiSoBatBinhDang._mang_so_thuc(x, "x").ravel()
+        mang_y = BoChiSoBatBinhDang._mang_so_thuc(y, "y").ravel()
+        mang_w = BoChiSoBatBinhDang._mang_so_thuc(trong_so, "trong_so").ravel()
+        if not mang_x.size == mang_y.size == mang_w.size:
+            raise LoiDuLieuError(
+                f"x ({mang_x.size}), y ({mang_y.size}) va trong_so ({mang_w.size}) lech do dai."
+            )
+        # Bo tinh thieu so lieu theo cap (vd HS/GV ky 2023), roi bo tinh trong so 0.
+        hop_le = np.isfinite(mang_x) & np.isfinite(mang_y) & np.isfinite(mang_w)
+        mang_x, mang_y, mang_w = mang_x[hop_le], mang_y[hop_le], mang_w[hop_le]
+        if np.any(mang_w < 0):
+            raise LoiDuLieuError("Trong so (so thi sinh) khong duoc am.")
+        duong = mang_w > 0
+        if int(duong.sum()) < 2:
+            raise DuLieuRongError("Can it nhat 2 tinh co du so lieu va trong so duong.")
+        mang_x, mang_y, mang_w = mang_x[duong], mang_y[duong], mang_w[duong]
+
+        lech_x = mang_x - np.average(mang_x, weights=mang_w)
+        lech_y = mang_y - np.average(mang_y, weights=mang_w)
+        cov_w = float(np.average(lech_x * lech_y, weights=mang_w))
+        var_x = float(np.average(lech_x * lech_x, weights=mang_w))
+        var_y = float(np.average(lech_y * lech_y, weights=mang_w))
+        # So sanh ptp == 0 thay cho var == 0: tranh var ~ 1e-33 do sai so lam tron.
+        x_khong_doi = bool(np.ptp(mang_x) == 0)
+        y_khong_doi = bool(np.ptp(mang_y) == 0)
+        beta_1 = float("nan") if x_khong_doi else cov_w / var_x
+        if x_khong_doi or y_khong_doi:
+            r_w = float("nan")
+        else:
+            r_w = float(np.clip(cov_w / np.sqrt(var_x * var_y), -1.0, 1.0))
+        return {"r_w": r_w, "beta_1": beta_1}
 
     @staticmethod
     def tinh_sei(thu_nhap: np.ndarray, ty_le_hs_gv: np.ndarray) -> np.ndarray:
@@ -378,9 +477,27 @@ class BoChiSoBatBinhDang:
 
         Ngoai le:
             DuLieuRongError: khi mang dau vao rong.
-            LoiDuLieuError: khi hai mang khong cung do dai.
+            LoiDuLieuError: khi hai mang khong cung do dai hoac co gia tri vo cuc.
         """
-        raise NotImplementedError("Cai dat Nhom chi so 4 o Dot 2")
+        mang_tn = BoChiSoBatBinhDang._mang_so_thuc(thu_nhap, "thu_nhap").ravel()
+        mang_hs = BoChiSoBatBinhDang._mang_so_thuc(ty_le_hs_gv, "ty_le_hs_gv").ravel()
+        if mang_tn.size == 0 or mang_hs.size == 0:
+            raise DuLieuRongError("Mang thu nhap hoac ty le HS/GV rong.")
+        if mang_tn.size != mang_hs.size:
+            raise LoiDuLieuError(
+                f"thu_nhap ({mang_tn.size}) va ty_le_hs_gv ({mang_hs.size}) lech do dai."
+            )
+        if np.any(np.isinf(mang_tn)) or np.any(np.isinf(mang_hs)):
+            raise LoiDuLieuError("Thu nhap hoac ty le HS/GV co gia tri vo cuc.")
+        sei = np.full(mang_tn.size, np.nan, dtype=np.float64)
+        # Nam co mot cot toan NaN (vd HS/GV ky 2023): khong chuan hoa duoc, tra NaN.
+        if np.isnan(mang_tn).all() or np.isnan(mang_hs).all():
+            return sei
+        # StandardScaler chuan hoa tung cot doc lap, bo qua NaN khi fit va giu NaN khi
+        # transform; cot hang so co scale = 1 nen Z = 0 thay vi chia cho 0.
+        z = StandardScaler().fit_transform(np.column_stack([mang_tn, mang_hs]))
+        sei[:] = (z[:, 0] - z[:, 1]) / 2.0
+        return sei
 
 
 class BoPhanTich:
