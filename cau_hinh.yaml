@@ -191,6 +191,10 @@ lam_sach:
     - diem_tin_hoc
     - diem_cong_nghe_cong_nghiep
     - diem_cong_nghe_nong_nghiep
+  # QuyTacGiaTriThieu (chay sau QuyTacKieuDuLieu): dong thieu ca Toan lan Ngu van
+  xu_ly_gia_tri_thieu: "bo_dong"
+  # QuyTacBanGhiTrung: chi xet tren dong sbd.notna(), keep="first"
+  khoa_ban_ghi_trung: [nam_thi, sbd]
 
 du_lieu_mau:
   diem_thi: tests/du_lieu_mau/diem_thi_mau.csv

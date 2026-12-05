@@ -30,6 +30,16 @@ nguon_van_ban:
 
 nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
 
+lam_sach:
+  do_dai_sbd: 8
+  diem_toi_thieu: 0.0
+  diem_toi_da: 10.0
+  cot_diem_13: [diem_toan, diem_ngu_van, diem_vat_ly, diem_hoa_hoc, diem_sinh_hoc,
+                diem_lich_su, diem_dia_ly, diem_gdcd, diem_gdkt_pl, diem_ngoai_ngu,
+                diem_tin_hoc, diem_cong_nghe_cong_nghiep, diem_cong_nghe_nong_nghiep]
+  xu_ly_gia_tri_thieu: "bo_dong"
+  khoa_ban_ghi_trung: [nam_thi, sbd]
+
 luoc_do_df:
   cot_dinh_danh: [sbd, 
                   nam_thi, 
