@@ -178,10 +178,10 @@ du_lieu_mau:
   dap_an_diem_thi:
     so_dong_truoc: 11
     so_dong_sau: 8
-    thieu_gia_tri: 1          # theo dong: khoang trang o Toan/NguVan coi la trong
+    gia_tri_thieu: 1          # theo dong: khoang trang o Toan/NguVan coi la trong
     ban_ghi_trung: 2          # theo dong
-    sai_kieu: 2               # theo o: chuoi rong/khoang trang coi la NA; 2 o sai la "7,5" va "11.5"
-    danh_muc_chua_chuan: 1    # theo dong
+    kieu_sai: 2               # theo o: chuoi rong/khoang trang coi la NA; 2 o sai la "7,5" va "11.5"
+    danh_muc_chuan_hoa: 1     # theo dong
   # Dot 2: them "Bình  Dương" (2 dau cach, giong tep NSO that) de co cap tinh sap nhap
   # TP. Ho Chi Minh (02) + Binh Duong -> TP. Ho Chi Minh moi (79), test gop gia quyen.
   dap_an_nso:
@@ -192,10 +192,10 @@ du_lieu_mau:
   dap_an_hop_nhat:
     so_dong_truoc: 18
     so_dong_sau: 15           # bo 1 dong thieu + 2 dong trung
-    thieu_gia_tri: 1          # 62000003: Toan " " va NguVan rong
+    gia_tri_thieu: 1          # 62000003: Toan " " va NguVan rong
     ban_ghi_trung: 2          # 2 cap rieng: 01000001 x2, 02000001 x2 -> bo 2 ban sau
-    sai_kieu: 3               # theo o: "7,5", "11.5" va SBD "1000303" thieu so 0 dau
-    danh_muc_chua_chuan: 1    # ma_mon_ngoai_ngu "n1 "
+    kieu_sai: 3               # theo o: "7,5", "11.5" va SBD "1000303" thieu so 0 dau
+    danh_muc_chuan_hoa: 1     # ma_mon_ngoai_ngu "n1 "
   # Dot 2: df_sach_mau.csv cho test tong_hop (TV4); TB mon chung chi tinh dong du Toan + Van
   dap_an_sach:
     so_dong: 20               # 5 dong moi nam 2023..2026
