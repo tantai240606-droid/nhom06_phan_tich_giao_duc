@@ -125,8 +125,9 @@ class BoChiSoBatBinhDang:
         s_q4 = pd.Series(diem_q4, dtype="float64").dropna()
         s_q1 = pd.Series(diem_q1, dtype="float64").dropna()
         if len(s_q4) == 0 or len(s_q1) == 0:
-            raise ValueError("Mang diem nhom Q4 hoac Q1 rong.")
+            raise DuLieuRongError("Mang diem nhom Q4 hoac Q1 rong.")
         return float(s_q4.mean() - s_q1.mean())
+
     @staticmethod
     def hieu_so_khoang_cach(
         gap_truoc: np.ndarray,
@@ -154,9 +155,9 @@ class BoChiSoBatBinhDang:
         s_truoc = pd.Series(gap_truoc, dtype="float64").dropna()
         s_sau = pd.Series(gap_sau, dtype="float64").dropna()
         if len(s_truoc) == 0 or len(s_sau) == 0:
-            raise ValueError("Du lieu gap_truoc hoac gap_sau rong.")
+            raise DuLieuRongError("Du lieu gap_truoc hoac gap_sau rong.")
         if so_ngay_chenh <= 0:
-            raise ValueError("so_ngay_chenh phai lon hon 0.")
+            raise LoiDuLieuError("so_ngay_chenh phai lon hon 0.")
 
         tb_truoc = float(s_truoc.mean())
         tb_sau = float(s_sau.mean())
@@ -418,6 +419,27 @@ class BoPhanTich:
         """
         self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh()
         self._bo_chi_so = bo_chi_so if bo_chi_so is not None else BoChiSoBatBinhDang()
+        # So lieu minh bach cua cac buoc chuan bi (thay cho ghi log), doc qua property.
+        self._thong_ke_chuan_bi: dict[str, Any] = {}
+
+    @property
+    def thong_ke_chuan_bi(self) -> dict[str, Any]:
+        """Tra ve ban sao so lieu minh bach cua lan goi gan nhat moi buoc chuan bi du lieu.
+
+        Gom cac khoa: diem_mon_chung (so thi sinh du/thieu mon), nhom_thu_nhap (so tinh,
+        so nhom thuc te, so dong khong co nhom), pham_vi_giai_doan (so dong moi giai doan,
+        so dong ngoai pham vi, so thi sinh tu do).
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Tu dien long nhau; rong neu chua goi buoc chuan bi nao.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return {khoa: dict(gia_tri) for khoa, gia_tri in self._thong_ke_chuan_bi.items()}
 
     @property
     def cau_hinh(self) -> CauHinh:
@@ -556,6 +578,215 @@ class BoPhanTich:
             cot_khong_toan_thieu=["sbd", "diem_toan", "diem_ngu_van"],
         )
         raise NotImplementedError("Cai dat tra_loi_cau_hoi o Dot 3")
+
+    # ----- Chuan bi du lieu: diem mon chung, nhom thu nhap co dinh, pham vi giai doan -----
+
+    def _lay_tham_so(self, *cac_khoa: str) -> dict[str, Any]:
+        """Lay khoi phan_tich va kiem tra du cac khoa bat buoc.
+
+        Tham so:
+            cac_khoa: ten cac khoa bat buoc trong khoi phan_tich cua cau_hinh.yaml.
+
+        Tra ve:
+            Ban sao tu dien tham so phan tich.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu mot khoa bat buoc.
+        """
+        tham_so = self.tham_so
+        for khoa in cac_khoa:
+            if khoa not in tham_so:
+                raise LoiCauHinhError(f"Thieu khoa 'phan_tich.{khoa}' trong cau_hinh.yaml.")
+        return tham_so
+
+    def tinh_diem_mon_chung(self, df: pd.DataFrame) -> pd.Series:
+        """Tinh diem mon chung = trung binh cac cot phan_tich.cot_mon_chung (Toan, Ngu van).
+
+        Chi tinh tren dong du diem tat ca mon chung; dong thieu it nhat mot mon nhan NaN.
+        So thi sinh du mon, thieu mot phan va thieu toan bo duoc luu vao
+        thong_ke_chuan_bi["diem_mon_chung"] de minh bach bao cao. Khong sua df dau vao.
+
+        Tham so:
+            df: bang du lieu da lam sach co cac cot diem mon chung.
+
+        Tra ve:
+            Series float64 ten diem_mon_chung, cung chi muc voi df.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu hoac rong khoa cot_mon_chung.
+            DuLieuRongError: khi df rong.
+            ThieuCotError: khi df thieu cot diem mon chung.
+        """
+        diem_chung, dem = self._diem_mon_chung_va_dem(df)
+        self._thong_ke_chuan_bi["diem_mon_chung"] = dem
+        return diem_chung
+
+    def _diem_mon_chung_va_dem(self, df: pd.DataFrame) -> tuple[pd.Series, dict[str, int]]:
+        """Tinh diem mon chung va dem so thi sinh theo muc du mon, khong ghi thong ke.
+
+        Tham so:
+            df: bang du lieu co cac cot diem mon chung.
+
+        Tra ve:
+            Cap (Series diem_mon_chung, tu dien dem so_du_mon, so_thieu_mot_phan,
+            so_thieu_toan_bo).
+
+        Ngoai le:
+            LoiCauHinhError, DuLieuRongError, ThieuCotError: nhu tinh_diem_mon_chung.
+        """
+        cot_mon_chung = [str(cot) for cot in self._lay_tham_so("cot_mon_chung")["cot_mon_chung"]]
+        if not cot_mon_chung:
+            raise LoiCauHinhError("Khoa 'phan_tich.cot_mon_chung' dang rong.")
+        self.kiem_tra_df(df, cot_mon_chung)
+
+        # Ma tran n thi sinh x k mon (float64, o thieu -> NaN), tinh hoan toan bang NumPy.
+        ma_tran = np.column_stack(
+            [
+                pd.to_numeric(df[cot], errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
+                for cot in cot_mon_chung
+            ]
+        )
+        co_diem = ~np.isnan(ma_tran)
+        du_tat_ca_mon = co_diem.all(axis=1)
+        diem_chung = np.full(len(df), np.nan, dtype=np.float64)
+        diem_chung[du_tat_ca_mon] = ma_tran[du_tat_ca_mon].mean(axis=1)
+
+        so_mon_co_diem = co_diem.sum(axis=1)
+        dem = {
+            "so_du_mon": int(du_tat_ca_mon.sum()),
+            "so_thieu_mot_phan": int(((so_mon_co_diem > 0) & ~du_tat_ca_mon).sum()),
+            "so_thieu_toan_bo": int((so_mon_co_diem == 0).sum()),
+        }
+        return pd.Series(diem_chung, index=df.index, name="diem_mon_chung"), dem
+
+    def gan_nhom_thu_nhap_co_dinh(self, df: pd.DataFrame) -> pd.Series:
+        """Chia 34 tinh thanh Q1..Qk bang pd.qcut mot lan theo ky co so, gan co dinh 4 nam.
+
+        Thu nhap moi tinh = trung binh thu_nhap_bq_thang cac nam phan_tich.nam_co_so_chia_nhom,
+        moi (ma_tinh_34, nam_thi) chi lay mot gia tri de moi nam co trong so bang nhau.
+        Neu duplicates="drop" lam giam so bin (mau nho), nhan rut gon con Q1..Qm. So tinh,
+        so nhom thuc te va so dong khong co nhom duoc luu vao thong_ke_chuan_bi["nhom_thu_nhap"].
+
+        Tham so:
+            df: bang du lieu co ma_tinh_34, nam_thi va thu_nhap_bq_thang.
+
+        Tra ve:
+            Series categorical co thu tu ten nhom_thu_nhap (Q1 thap nhat), cung chi muc voi df;
+            <NA> o tinh khong co thu nhap ky co so.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu khoa hoac so_nhom_phan_vi_thu_nhap < 2.
+            DuLieuRongError: khi df rong hoac co it hon 2 tinh co thu nhap ky co so.
+            ThieuCotError: khi df thieu cot bat buoc.
+            LoiDuLieuError: khi thu nhap cac tinh trung nhau, khong tao duoc 2 nhom.
+        """
+        tham_so = self._lay_tham_so("nam_co_so_chia_nhom", "so_nhom_phan_vi_thu_nhap")
+        self.kiem_tra_df(df, ["ma_tinh_34", "nam_thi", "thu_nhap_bq_thang"])
+        nam_co_so = [int(nam) for nam in tham_so["nam_co_so_chia_nhom"]]
+        so_nhom = int(tham_so["so_nhom_phan_vi_thu_nhap"])
+        if so_nhom < 2:
+            raise LoiCauHinhError("'phan_tich.so_nhom_phan_vi_thu_nhap' phai >= 2.")
+
+        ky_co_so = pd.DataFrame(
+            {
+                "ma_tinh_34": df["ma_tinh_34"],
+                "nam_thi": pd.to_numeric(df["nam_thi"], errors="coerce"),
+                "thu_nhap": pd.to_numeric(df["thu_nhap_bq_thang"], errors="coerce"),
+            }
+        )
+        ky_co_so = (
+            ky_co_so[ky_co_so["nam_thi"].isin(nam_co_so)]
+            .dropna(subset=["ma_tinh_34", "thu_nhap"])
+            .drop_duplicates(["ma_tinh_34", "nam_thi"])
+        )
+        thu_nhap_tinh = ky_co_so.groupby("ma_tinh_34")["thu_nhap"].mean()
+        if len(thu_nhap_tinh) < 2:
+            raise DuLieuRongError("Can it nhat 2 tinh co thu nhap ky co so de chia nhom.")
+
+        # labels=False + retbins: biet so bin thuc te sau duplicates="drop" roi moi dat nhan.
+        ma_nhom, bien = pd.qcut(
+            thu_nhap_tinh, q=so_nhom, labels=False, retbins=True, duplicates="drop"
+        )
+        so_nhom_thuc = len(bien) - 1
+        if so_nhom_thuc < 2:
+            raise LoiDuLieuError(
+                "Thu nhap cac tinh trung nhau, khong chia duoc nhom.",
+                ten_cot="thu_nhap_bq_thang",
+            )
+        nhan = [f"Q{i}" for i in range(1, so_nhom_thuc + 1)]
+        nhom_theo_tinh = ma_nhom.map(lambda chi_so: nhan[int(chi_so)])
+        nhom = df["ma_tinh_34"].map(nhom_theo_tinh)
+        self._thong_ke_chuan_bi["nhom_thu_nhap"] = {
+            "so_tinh": int(len(nhom_theo_tinh)),
+            "so_nhom_yeu_cau": so_nhom,
+            "so_nhom_thuc_te": int(so_nhom_thuc),
+            "so_dong_khong_co_nhom": int(nhom.isna().sum()),
+        }
+        return nhom.astype(pd.CategoricalDtype(nhan, ordered=True)).rename("nhom_thu_nhap")
+
+    def tach_pham_vi_giai_doan(
+        self, df: pd.DataFrame
+    ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+        """Tach df thanh giai doan truoc, giai doan sau (chi CT2018) va thong ke thi sinh tu do.
+
+        Thi sinh giai doan sau khac he_chuong_trinh_giai_doan_sau (tep 2025-ct2006) khong
+        vao df_sau, chi thong ke phu so luong va diem trung binh de dua vao bao cao.
+
+        Tham so:
+            df: bang du lieu co nam_thi, he_chuong_trinh va cac cot diem mon chung.
+
+        Tra ve:
+            Bo (df_truoc, df_sau, thong_ke_tu_do); hai bang la ban sao, df goc khong doi.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu khoa giai doan hoac he chuong trinh.
+            DuLieuRongError: khi df rong hoac mot giai doan khong co thi sinh.
+            ThieuCotError: khi df thieu nam_thi hoac he_chuong_trinh.
+        """
+        tham_so = self._lay_tham_so(
+            "giai_doan_truoc", "giai_doan_sau", "he_chuong_trinh_giai_doan_sau"
+        )
+        self.kiem_tra_df(df, ["nam_thi", "he_chuong_trinh"])
+        nam_truoc = [int(nam) for nam in tham_so["giai_doan_truoc"]]
+        nam_sau = [int(nam) for nam in tham_so["giai_doan_sau"]]
+        he_sau = str(tham_so["he_chuong_trinh_giai_doan_sau"]).strip().upper()
+
+        nam = pd.to_numeric(df["nam_thi"], errors="coerce")
+        he = df["he_chuong_trinh"].astype("string").str.strip().str.upper()
+        la_truoc = nam.isin(nam_truoc).to_numpy(dtype=bool)
+        la_sau = nam.isin(nam_sau).to_numpy(dtype=bool)
+        la_he_sau = (he == he_sau).fillna(False).to_numpy(dtype=bool)
+
+        df_truoc = df.loc[la_truoc].copy()
+        df_sau = df.loc[la_sau & la_he_sau].copy()
+        df_tu_do = df.loc[la_sau & ~la_he_sau]
+        if df_truoc.empty or df_sau.empty:
+            raise DuLieuRongError("Giai doan truoc hoac giai doan sau khong co thi sinh.")
+
+        thong_ke: dict[str, Any] = {
+            "so_thi_sinh": int(len(df_tu_do)),
+            "nam_thi": sorted(int(n) for n in nam[la_sau & ~la_he_sau].dropna().unique()),
+            "he_chuong_trinh": sorted(str(h) for h in he[la_sau & ~la_he_sau].dropna().unique()),
+            "so_thi_sinh_du_mon_chung": 0,
+            "diem_tb_mon_chung": float("nan"),
+        }
+        if not df_tu_do.empty:
+            # Dung ham noi bo de khong ghi de thong ke diem_mon_chung cua bang day du.
+            diem_chung, _ = self._diem_mon_chung_va_dem(df_tu_do)
+            thong_ke["so_thi_sinh_du_mon_chung"] = int(diem_chung.notna().sum())
+            thong_ke["diem_tb_mon_chung"] = float(diem_chung.mean())
+            for cot in self.tham_so["cot_mon_chung"]:
+                ten = str(cot).removeprefix("diem_")
+                thong_ke[f"diem_tb_{ten}"] = float(
+                    pd.to_numeric(df_tu_do[cot], errors="coerce").mean()
+                )
+        self._thong_ke_chuan_bi["pham_vi_giai_doan"] = {
+            "so_dong_truoc": int(len(df_truoc)),
+            "so_dong_sau": int(len(df_sau)),
+            "so_thi_sinh_tu_do": int(len(df_tu_do)),
+            "so_dong_ngoai_pham_vi": int((~la_truoc & ~la_sau).sum()),
+        }
+        return df_truoc, df_sau, thong_ke
 
     def _tinh_nhom_chi_so_1(self, df: pd.DataFrame) -> dict[str, float]:
         """Goi khoang_cach_q4_q1 cho tung nam roi truyen hai mang Gap_t vao hieu_so_khoang_cach.
