@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 import yaml
 
+from phan_tich_giao_duc import lam_sach
 from phan_tich_giao_duc.lam_sach import (
     QuyTacBanGhiTrung,
     QuyTacGiaTriThieu,
@@ -249,3 +250,29 @@ def test_quy_tac_ban_ghi_trung_tu_choi_khoa_khong_hop_le(khoa_sai: object) -> No
     """khoa_ban_ghi_trung phai la danh sach ten cot khong rong, sai la loi cau hinh."""
     with pytest.raises(LoiCauHinhError):
         QuyTacBanGhiTrung(khoa=khoa_sai)
+
+
+def test_lam_sach_bang_hop_nhat_mau(
+    df_hop_nhat_mau: pd.DataFrame,
+    cau_hinh: dict,
+    dap_an: dict,
+) -> None:
+    """18 dong -> 15 (bo 1 dong thieu + 2 dong trung); 13 cot diem float32, SBD 8 ky tu."""
+    df_sach = lam_sach(df_hop_nhat_mau)
+
+    assert len(df_hop_nhat_mau) == dap_an["so_dong_truoc"]
+    assert len(df_sach) == dap_an["so_dong_sau"]
+    for cot in cau_hinh["lam_sach"]["cot_diem_13"]:
+        assert df_sach[cot].dtype == "float32", cot
+    assert df_sach["sbd"].str.len().eq(cau_hinh["lam_sach"]["do_dai_sbd"]).all()
+
+
+def test_lam_sach_goi_hai_lan_bat_bien(df_hop_nhat_mau: pd.DataFrame) -> None:
+    """lam_sach khong sua df goc va goi 2 lan cho cung ket qua."""
+    df_goc = df_hop_nhat_mau.copy()
+
+    lan_1 = lam_sach(df_hop_nhat_mau)
+    lan_2 = lam_sach(df_hop_nhat_mau)
+
+    pd.testing.assert_frame_equal(df_hop_nhat_mau, df_goc)
+    pd.testing.assert_frame_equal(lan_1, lan_2)
