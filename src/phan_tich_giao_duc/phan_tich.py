@@ -545,8 +545,7 @@ class BoPhanTich:
 
         Gom cac khoa: diem_mon_chung (so thi sinh du/thieu mon), nhom_thu_nhap (so tinh,
         so nhom thuc te, so dong khong co nhom), pham_vi_giai_doan (so dong moi giai doan,
-        so dong ngoai pham vi, so thi sinh tu do).
-
+        so dong ngoai pham vi, so thi sinh tu do)/
         Tham so:
             Khong co.
 
@@ -643,7 +642,14 @@ class BoPhanTich:
             if cot not in df.columns:
                 continue
             chuoi = df[cot]
-            if pd.api.types.is_string_dtype(chuoi) or chuoi.dtype == object:
+            if isinstance(chuoi.dtype, pd.CategoricalDtype):
+                # Kiem tren danh muc (vai nhan) thay vi astype(str) tung o (~1 s / 4,44 tr dong):
+                # toan thieu khi khong co o nao tro toi mot nhan khac rong.
+                ma = chuoi.cat.codes.to_numpy()
+                so_lan = np.bincount(ma[ma >= 0], minlength=len(chuoi.cat.categories))
+                nhan_rong = chuoi.cat.categories.astype(str).str.strip() == ""
+                toan_thieu = not bool(np.any((so_lan > 0) & ~np.asarray(nhan_rong)))
+            elif pd.api.types.is_string_dtype(chuoi) or chuoi.dtype == object:
                 toan_thieu = bool((chuoi.isna() | (chuoi.astype(str).str.strip() == "")).all())
             else:
                 toan_thieu = bool(chuoi.isna().all())
@@ -656,23 +662,86 @@ class BoPhanTich:
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Tong hop so thi sinh va thong ke mo ta diem mon chung theo danh sach cot chi dinh.
 
+        Moi nhom (groupby(theo, observed=True)) cho mot dong gom: so_thi_sinh (so dong),
+        so_du_mon_chung, so_thieu_mot_mon (co diem it nhat 1 mon chung nhung khong du),
+        so_thieu_toan_bo, diem_tb_mon_chung (chi thi sinh du cac mon chung) va
+        diem_tb_<mon> cua tung mon chung (thi sinh co diem mon do). Dong co khoa nhom
+        thieu (<NA>) khong vao nhom nao; so dong nay ghi o thong_ke_chuan_bi["tong_hop"].
+        Khong sua df dau vao, khong ghi tep.
+
         Tham so:
-            df: bang du lieu da lam sach, tu chua.
-            theo: danh sach ten cot dung de nhom.
+            df: bang du lieu da lam sach, tu chua (co cac cot phan_tich.cot_mon_chung).
+            theo: danh sach ten cot dung de nhom (vd ["nam_thi"], ["nam_thi", "ma_vung_6"]).
 
         Tra ve:
-            Bang moi, moi dong la mot nhom kem cac cot thong ke mo ta.
+            Bang moi, moi dong la mot nhom (sap tang theo khoa) kem cac cot thong ke mo ta.
 
         Ngoai le:
             DuLieuRongError: khi df rong.
-            ThieuCotError: khi mot cot trong `theo` khong co trong df.
+            ThieuCotError: khi mot cot trong `theo` hoac cot mon chung khong co trong df.
             CotToanThieuError: khi cot trong `theo` hoac cot mon chung co mat toan thieu.
+            LoiDuLieuError: khi `theo` rong, co ten trung hoac trung ten cot thong ke.
+            LoiCauHinhError: khi cau hinh thieu hoac rong khoa cot_mon_chung.
         """
-        cot_kiem = list(theo) + [
-            c for c in ("diem_toan", "diem_ngu_van") if c in df.columns
+        theo = [theo] if isinstance(theo, str) else [str(cot) for cot in theo]
+        if not theo:
+            raise LoiDuLieuError("Danh sach cot nhom 'theo' dang rong.")
+        if len(set(theo)) != len(theo):
+            raise LoiDuLieuError(f"Danh sach cot nhom 'theo' co ten trung: {theo}.")
+
+        cot_mon_chung, ma_tran = self._ma_tran_mon_chung(df, kiem_them=theo)
+        ten_tb_mon = [f"diem_tb_{cot.removeprefix('diem_')}" for cot in cot_mon_chung]
+        cot_thong_ke = [
+            "so_thi_sinh",
+            "so_du_mon_chung",
+            "so_thieu_mot_mon",
+            "so_thieu_toan_bo",
+            "diem_tb_mon_chung",
+            *ten_tb_mon,
         ]
-        self.kiem_tra_df(df, theo, cot_khong_toan_thieu=cot_kiem)
-        raise NotImplementedError("Cai dat tong_hop o Dot 2")
+        trung_ten = sorted(set(theo) & set(cot_thong_ke))
+        if trung_ten:
+            raise LoiDuLieuError(f"Cot nhom trung ten cot thong ke: {', '.join(trung_ten)}.")
+
+        # Moi dai luong tinh mot lan bang NumPy tren ca bang, groupby chi con cong/trung binh.
+        co_diem = ~np.isnan(ma_tran)
+        so_mon_co_diem = co_diem.sum(axis=1)
+        du_mon = so_mon_co_diem == len(cot_mon_chung)
+        diem_chung = np.full(len(df), np.nan, dtype=np.float64)
+        diem_chung[du_mon] = ma_tran[du_mon].mean(axis=1)
+
+        gia_tri: dict[str, np.ndarray] = {
+            "_du": du_mon,
+            "_thieu_mot": (so_mon_co_diem > 0) & ~du_mon,
+            "_thieu_toan_bo": so_mon_co_diem == 0,
+            "_diem_chung": diem_chung,
+        }
+        for chi_so, ten in enumerate(ten_tb_mon):
+            gia_tri[f"_{ten}"] = ma_tran[:, chi_so]
+        khung = pd.DataFrame(gia_tri, index=df.index)
+
+        # Nhom theo cac Series cua df (khong sao chep cot khoa vao khung tam).
+        khoa = [df[cot] for cot in theo]
+        bang = khung.groupby(khoa, observed=True, sort=True).agg(
+            so_thi_sinh=("_du", "size"),
+            so_du_mon_chung=("_du", "sum"),
+            so_thieu_mot_mon=("_thieu_mot", "sum"),
+            so_thieu_toan_bo=("_thieu_toan_bo", "sum"),
+            diem_tb_mon_chung=("_diem_chung", "mean"),
+            **{ten: (f"_{ten}", "mean") for ten in ten_tb_mon},
+        )
+        bang = bang.reset_index()
+        for cot in cot_thong_ke[:4]:
+            bang[cot] = bang[cot].astype(np.int64)
+
+        so_dong_vao_nhom = int(bang["so_thi_sinh"].sum())
+        self._thong_ke_chuan_bi["tong_hop"] = {
+            "theo": list(theo),
+            "so_nhom": int(len(bang)),
+            "so_dong_vao_nhom": so_dong_vao_nhom,
+            "so_dong_khoa_thieu": int(len(df) - so_dong_vao_nhom),
+        }
+        return bang[theo + cot_thong_ke]
 
     def tra_loi_cau_hoi(self, df: pd.DataFrame) -> dict[str, object]:
         """Tinh bo chi so tra loi cau hoi phan tich voi khoa lay tu cac_chi_so_chinh.
@@ -738,6 +807,43 @@ class BoPhanTich:
         self._thong_ke_chuan_bi["diem_mon_chung"] = dem
         return diem_chung
 
+    def _ma_tran_mon_chung(
+        self, df: pd.DataFrame, kiem_them: list[str] | None = None
+    ) -> tuple[list[str], np.ndarray]:
+        """Kiem tra df roi dung ma tran diem n thi sinh x k mon chung (float64, thieu -> NaN).
+
+        Tham so:
+            df: bang du lieu co cac cot phan_tich.cot_mon_chung.
+            kiem_them: cot can kiem them (vd cot nhom cua tong_hop); khi co, ca cot nay lan
+                cot mon chung deu phai co mat va khong duoc toan thieu.
+
+        Tra ve:
+            Cap (danh sach cot mon chung, ma tran float64 n x k).
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu hoac rong khoa cot_mon_chung.
+            DuLieuRongError: khi df rong.
+            ThieuCotError: khi df thieu cot mon chung hoac cot kiem_them.
+            CotToanThieuError: khi co kiem_them va mot cot can kiem toan thieu.
+        """
+        cot_mon_chung = [str(cot) for cot in self._lay_tham_so("cot_mon_chung")["cot_mon_chung"]]
+        if not cot_mon_chung:
+            raise LoiCauHinhError("Khoa 'phan_tich.cot_mon_chung' dang rong.")
+        if kiem_them is None:
+            self.kiem_tra_df(df, cot_mon_chung)
+        else:
+            cot_kiem = list(kiem_them) + cot_mon_chung
+            self.kiem_tra_df(df, cot_kiem, cot_khong_toan_thieu=cot_kiem)
+
+        # Ma tran n thi sinh x k mon (float64, o thieu -> NaN), tinh hoan toan bang NumPy.
+        ma_tran = np.column_stack(
+            [
+                pd.to_numeric(df[cot], errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
+                for cot in cot_mon_chung
+            ]
+        )
+        return cot_mon_chung, ma_tran
+
     def _diem_mon_chung_va_dem(self, df: pd.DataFrame) -> tuple[pd.Series, dict[str, int]]:
         """Tinh diem mon chung va dem so thi sinh theo muc du mon, khong ghi thong ke.
 
@@ -751,18 +857,7 @@ class BoPhanTich:
         Ngoai le:
             LoiCauHinhError, DuLieuRongError, ThieuCotError: nhu tinh_diem_mon_chung.
         """
-        cot_mon_chung = [str(cot) for cot in self._lay_tham_so("cot_mon_chung")["cot_mon_chung"]]
-        if not cot_mon_chung:
-            raise LoiCauHinhError("Khoa 'phan_tich.cot_mon_chung' dang rong.")
-        self.kiem_tra_df(df, cot_mon_chung)
-
-        # Ma tran n thi sinh x k mon (float64, o thieu -> NaN), tinh hoan toan bang NumPy.
-        ma_tran = np.column_stack(
-            [
-                pd.to_numeric(df[cot], errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
-                for cot in cot_mon_chung
-            ]
-        )
+        _, ma_tran = self._ma_tran_mon_chung(df)
         co_diem = ~np.isnan(ma_tran)
         du_tat_ca_mon = co_diem.all(axis=1)
         diem_chung = np.full(len(df), np.nan, dtype=np.float64)
@@ -982,20 +1077,25 @@ class BoPhanTich:
 
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-    """Tong hop so lieu theo cac cot duoc chi dinh.
+    """Tong hop so lieu theo cac cot duoc chi dinh (vo mong goi BoPhanTich.tong_hop).
+
+    Doc cau_hinh.yaml mac dinh qua CauHinh.tu_yaml(); khong sua df, khong ghi tep.
 
     Tham so:
         df: bang du lieu da lam sach, tu chua.
         theo: danh sach ten cot dung de nhom.
 
     Tra ve:
-        Bang moi, moi dong la mot nhom, kem cac cot thong ke mo ta.
+        Bang moi, moi dong la mot nhom, kem cac cot thong ke mo ta (xem BoPhanTich.tong_hop).
 
     Ngoai le:
         DuLieuRongError: khi df rong.
-        ThieuCotError: khi mot ten cot trong `theo` khong co trong df.
+        ThieuCotError: khi mot ten cot trong `theo` hoac cot mon chung khong co trong df.
+        CotToanThieuError: khi cot trong `theo` hoac cot mon chung toan gia tri thieu.
+        LoiDuLieuError: khi `theo` rong hoac co ten trung.
+        LoiCauHinhError: khi khong doc duoc cau_hinh.yaml hoac thieu khoa cot_mon_chung.
     """
-    return BoPhanTich().tong_hop(df, theo)
+    return BoPhanTich(CauHinh.tu_yaml()).tong_hop(df, theo)
 
 
 def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
