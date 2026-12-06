@@ -10,7 +10,8 @@ import pytest
 from openpyxl import Workbook
 
 from phan_tich_giao_duc.cau_hinh import CauHinh
-from phan_tich_giao_duc.lop_co_so import DuLieuRongError, ThieuCotError
+from phan_tich_giao_duc import nap_du_lieu
+from phan_tich_giao_duc.lop_co_so import DuLieuRongError, LoiHopNhatKhoaError, ThieuCotError
 from phan_tich_giao_duc.nap import (
     BoHopNhat,
     NguonExcelNienGiam,
@@ -165,3 +166,39 @@ def test_nap_du_lieu_gop_thieu_tinh_cu_ra_nan(
     # TP.HCM moi thieu 1/3 tinh cu -> NaN; Ha Noi du thanh phan -> 7600.
     assert pd.isna(ket_qua.loc["79", "thu_nhap_bq_thang"])
     assert ket_qua.loc["01", "thu_nhap_bq_thang"] == pytest.approx(7600.0)
+
+
+def test_nap_du_lieu_hop_nhat_du_nguon_mau() -> None:
+    """Hop nhat du 5 nguon mau: giu so dong diem thi, du cot luoc do, gop dung TP.HCM."""
+    cau_hinh_mau = CauHinh.tu_yaml(THU_MUC_MAU / "cau_hinh_mau.yaml")
+    cot_luoc_do = [cot for nhom in cau_hinh_mau.lay("luoc_do_df").values() for cot in nhom]
+    so_dong_diem_thi = len(pd.read_csv(THU_MUC_MAU / "diem_thi_mau.csv", dtype=str))
+
+    df = nap_du_lieu(THU_MUC_MAU)
+
+    # 11 dong diem thi mau (ke ca dong trung, dong loi) -> van 11 dong, du cot theo luoc do.
+    assert len(df) == so_dong_diem_thi
+    assert df.columns.tolist() == cot_luoc_do
+    thu_nhap = df.set_index("ma_tinh")["thu_nhap_bq_thang"]
+    # Tinh cu 01, 02, 14 du so lieu thu nhap 2025 -> khong NaN.
+    assert thu_nhap.loc[["01", "02", "14"]].notna().all()
+    # Dien Bien (62) nam 2025 ghi ".." -> NaN, khong lay so nam khac.
+    assert thu_nhap.loc[["62"]].isna().all()
+    # Tinh tay TP.HCM moi (79) = TP.HCM cu + Binh Duong, trong so dan so 2025:
+    #   (9000*8700 + 3000*7100) / (9000+3000) = (78 300 000 + 21 300 000) / 12 000 = 8300
+    tp_hcm = df.loc[df["ma_tinh_34"] == "79", "thu_nhap_bq_thang"]
+    assert tp_hcm.to_numpy() == pytest.approx([8300.0] * len(tp_hcm))
+
+
+def test_nap_du_lieu_khoa_ghep_trung_lap(
+    bo_hop_nhat_mau: tuple[BoHopNhat, pd.DataFrame],
+) -> None:
+    """Bang quy chieu co mot ma tinh cu tro toi hai tinh moi bao LoiHopNhatKhoaError."""
+    bo_hop_nhat, quy_chieu = bo_hop_nhat_mau
+    dong_lap = quy_chieu[quy_chieu["ma_thi_63"] == "02"].assign(ma_tinh_34="01")
+    quy_chieu_lap = pd.concat([quy_chieu, dong_lap], ignore_index=True)
+    diem_thi = pd.DataFrame({"he_ma_tinh": ["63_tinh"], "ma_tinh": ["02"]})
+
+    # Ma 02 xuat hien 2 lan ben phai (79 va 01) -> ghep m:1 phai bao loi, khong nhan doi dong.
+    with pytest.raises(LoiHopNhatKhoaError):
+        bo_hop_nhat.gan_tinh_vung(diem_thi, quy_chieu_lap)
