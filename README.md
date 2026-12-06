@@ -28,8 +28,21 @@ Duong dan, kich thuoc byte va SHA-256 cua tung tep nam trong `cau_hinh.yaml`.
 | --- | --- | --- | --- | --- |
 | S2 | Cuc Thong ke, PX-Web V14.28 va V02.03-07 (https://pxweb.nso.gov.vn) | `nso_thu_nhap_tinh.json`, `nso_dan_so_tinh.json` | Thu nhap binh quan thang (nghin dong) va dan so trung binh (nghin nguoi), 63 tinh, 2018-2025 | Trich dan nguon |
 | S3 | Cuc Thong ke, PX-Web V13.08, V13.09, V13.11, V13.14 (63 tinh) va PL.V13.01-04 (34 tinh, 2025) | 8 tep `nso_giao_duc_thpt_*.xlsx` | Truong, lop, giao vien, hoc sinh THPT tai thoi diem 30/9 | Trich dan nguon |
-| S4 | World Bank, bo du lieu 0064796 (https://datacatalog.worldbank.org/search/dataset/0064796) | `AM26_-_SPID_data.xlsx`, `Subnational_MPM.xlsx` | Muc song va ngheo da chieu theo 6 vung, ky moi nhat 2022 | CC BY 4.0 |
+| S4 | World Bank, bo du lieu 0064796 (https://datacatalog.worldbank.org/search/dataset/0064796) | `AM26_-_SPID_data.xlsx`, `Subnational_MPM.xlsx` | Muc song va ngheo da chieu theo 6 vung, ky moi nhat 2022. Chi MPM vao `df` (`mdpoor_i1`, `dep_educ_enr`); SPID (`mean2021`, `gini`) chua dung (`dung_trong_nap: false`) | CC BY 4.0 |
 | EXT | Nghi quyet 202/2025/QH15 va Nghi quyet 60-NQ/TW | `nghi_quyet_sap_nhap_tinh.txt` | Quy chieu 63 tinh cu sang 34 tinh moi; 6 vung theo World Bank (dia gioi truoc sap nhap), gan theo trung tam hanh chinh tinh moi (63 dong) | Van ban cong khai |
+
+### Quy ve 34 tinh va hop nhat
+
+Moi quy tac duoi day doc tu `cau_hinh.yaml` (khoi `nguon_nso`, `nguon_world_bank`, `nguon_van_ban`, `hop_nhat`, `nam_tham_chieu_kinh_te`), khong ghi cung trong ma.
+
+- **Gan tinh, vung cho thi sinh:** giu nguyen `(he_ma_tinh, ma_tinh)` goc va them `ma_tinh_34`, `ten_tinh_34`, `ma_vung_6`. He `63_tinh` tra theo cot `ma_thi_63`, he `34_tinh` tra theo cot `ma_tinh_34` cua tep TXT (`hop_nhat.cot_ma_theo_he`). Ma khong tim thay duoc dem, ghi canh bao va giu dong voi NaN.
+- **Thu nhap tinh moi:** trung binh co trong so $\bar Y_k = \sum P_i Y_i / \sum P_i$, voi $P$ la cot `hop_nhat.trong_so` (mac dinh `dan_so_nghin_nguoi`). Doi trong so chi can sua dong nay.
+- **Ty le HS/GV THPT:** cong tong HS va tong GV cua cac tinh cu roi moi chia (ty so cua tong), khong lay trung binh cac ty so.
+- **Tinh cu thieu so lieu:** neu mot tinh cu trong nhom gop bi thieu hoac NaN, gia tri tinh moi la NaN kem `logger.warning`, khong lay trung binh tren phan con lai.
+- **Nam tham chieu:** thu nhap, dan so ghep dung nam thi (ky 2026 dung 2025); HS/GV dung moc 30/9 nam N-1 (ky 2023 NaN vi thieu 2022; ky 2026 dung bang 34 tinh).
+- **Ghep bang:** `merge(how="left", validate="m:1")`; sau moi lan ghep kiem so dong khong doi, sai thi bao `LoiHopNhatKhoaError` neu ro bang va khoa.
+- **Loi nguon da biet:** bang PL.V13.03 (GV 34 tinh) lech dong khoi Dong bang song Cuu Long; ma sua trong bo nho theo khoi `sua_loi_nguon`, kiem tong 5 tinh bang tong vung, khong sua tep raw.
+
 ## Cach chay
 
 1. **Tai kho ma nguon va tao moi truong ao:**
@@ -70,6 +83,7 @@ nhom06_phan_tich_giao_duc/
 |-- PHAN_CONG.md
 |-- requirements.txt
 |-- cau_hinh.yaml
+|-- pytest.ini                # pythonpath = src, testpaths = tests
 |-- chay.py
 |-- .gitignore
 |-- data/
@@ -105,6 +119,16 @@ nhom06_phan_tich_giao_duc/
 ```
 
 ## Danh sach lop
+
+| Lop / ham | Tep | Ke thua | Khoi tao / chu ky chinh | Trach nhiem | Phu trach |
+| --- | --- | --- | --- | --- | --- |
+| `NguonJsonStatNso` | `nap.py` | `NguonDuLieu` | `(duong_dan, chieu_dia_phuong, chieu_nam, ten_cot_gia_tri, loc_chieu=None, quy_tac_ten=None)` | Doc JSON-stat 1.x cua NSO, bo byte NUL cuoi tep, bung cac chieu thanh bang dai (`bung_chieu_json`) | Vu |
+| `NguonExcelNienGiam` | `nap.py` | `NguonDuLieu` | `(duong_dan, dong_tieu_de, ten_cot_gia_tri, cap_hoc_giu, ten_cot_dia_phuong="ten_tinh_nso", quy_tac_ten=None, sua_loi_nguon=None)` | Doc Excel nien giam tieu de 2 tang thanh bang phang (`lam_phang_tieu_de`), sua loi lech dong theo YAML | Vu |
+| `NguonExcelSpid` | `nap.py` | `NguonDuLieu` | `(duong_dan, sheet, cot_chi_so, loc_dong, ma_vung_theo_geo_code, cot_vung, cot_nam, nam_chon="moi_nhat", tu_dien=None)` | Doc sheet Data cua SPID/MPM, doi chieu sheet Dictionary, giu chi so can dung theo 6 vung | Vu |
+| `NguonVanBanHanhChinh` | `nap.py` | `NguonDuLieu` | `(duong_dan)`; hang lop `KHUON_DONG` | Trich bang quy chieu 63 tinh cu -> 34 tinh moi -> 6 vung bang Regex co nhom ten | Vu |
+| `BoHopNhat` | `nap.py` | - | `(cau_hinh, cac_nguon)`; `hop_nhat()`, `gan_tinh_vung(df, quy_chieu)`, `gop_tinh_theo_trong_so(df, quy_chieu)` | Quy diem thi va chi tieu tinh ve 34 tinh, gop co trong so, ghep S2/S3/S4, kiem so dong | Vu |
+| `nap_du_lieu` | `nap.py` | - | `(duong_dan) -> pd.DataFrame` | Vo mong: tao cac nguon va `BoHopNhat`, tra ve bang hop nhat | Vu |
+
 ## Quyet dinh lam sach du lieu
 ## Ket qua chinh
 ## Moi truong
