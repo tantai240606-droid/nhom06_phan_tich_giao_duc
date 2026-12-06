@@ -69,10 +69,12 @@ Khoa "ket_qua" trong tom_tat.json (thu tu o phan_tich.khoa_ket_qua_tom_tat):
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.preprocessing import StandardScaler
 
 from .cau_hinh import CauHinh
 from .lop_co_so import (
@@ -84,6 +86,9 @@ from .lop_co_so import (
 )
 
 SO_NGAY_MOT_NAM = 365.25
+
+# Logger cua mo-dun; handler (tep ket_qua/nhat_ky.log, console) do chay.py cau hinh.
+logger = logging.getLogger(__name__)
 
 
 class BoChiSoBatBinhDang:
@@ -492,11 +497,18 @@ class BoChiSoBatBinhDang:
         sei = np.full(mang_tn.size, np.nan, dtype=np.float64)
         # Nam co mot cot toan NaN (vd HS/GV ky 2023): khong chuan hoa duoc, tra NaN.
         if np.isnan(mang_tn).all() or np.isnan(mang_hs).all():
+            logger.warning(
+                "tinh_sei: thu nhap hoac ty le HS/GV toan NaN (%d tinh), SEI = NaN.",
+                mang_tn.size,
+            )
             return sei
         # StandardScaler chuan hoa tung cot doc lap, bo qua NaN khi fit va giu NaN khi
         # transform; cot hang so co scale = 1 nen Z = 0 thay vi chia cho 0.
         z = StandardScaler().fit_transform(np.column_stack([mang_tn, mang_hs]))
         sei[:] = (z[:, 0] - z[:, 1]) / 2.0
+        logger.debug(
+            "tinh_sei: %d tinh, %d tinh co SEI.", sei.size, int(np.isfinite(sei).sum())
+        )
         return sei
 
 
@@ -536,7 +548,7 @@ class BoPhanTich:
         """
         self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh()
         self._bo_chi_so = bo_chi_so if bo_chi_so is not None else BoChiSoBatBinhDang()
-        # So lieu minh bach cua cac buoc chuan bi (thay cho ghi log), doc qua property.
+        # So lieu minh bach cua cac buoc chuan bi (song song voi logger), doc qua property.
         self._thong_ke_chuan_bi: dict[str, Any] = {}
 
     @property
@@ -634,9 +646,11 @@ class BoPhanTich:
             CotToanThieuError: khi mot cot trong cot_khong_toan_thieu toan NA/rong.
         """
         if df.empty:
+            logger.error("kiem_tra_df: bang du lieu dau vao rong.")
             raise DuLieuRongError("Bang du lieu dau vao rong, khong the phan tich.")
         thieu = [cot for cot in cot_bat_buoc if cot not in df.columns]
         if thieu:
+            logger.error("kiem_tra_df: thieu cot bat buoc %s.", thieu)
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {', '.join(thieu)}")
         for cot in cot_khong_toan_thieu or []:
             if cot not in df.columns:
@@ -654,6 +668,7 @@ class BoPhanTich:
             else:
                 toan_thieu = bool(chuoi.isna().all())
             if toan_thieu:
+                logger.error("kiem_tra_df: cot %s toan gia tri thieu.", cot)
                 raise CotToanThieuError(
                     f"Cot bat buoc toan gia tri thieu: {cot}",
                     ten_cot=cot,
@@ -735,12 +750,20 @@ class BoPhanTich:
             bang[cot] = bang[cot].astype(np.int64)
 
         so_dong_vao_nhom = int(bang["so_thi_sinh"].sum())
-        self._thong_ke_chuan_bi["tong_hop"] = {
+        thong_ke = {
             "theo": list(theo),
             "so_nhom": int(len(bang)),
             "so_dong_vao_nhom": so_dong_vao_nhom,
             "so_dong_khoa_thieu": int(len(df) - so_dong_vao_nhom),
         }
+        self._thong_ke_chuan_bi["tong_hop"] = thong_ke
+        logger.info(
+            "tong_hop theo %s: %d nhom, %d dong vao nhom, %d dong khoa thieu.",
+            theo,
+            thong_ke["so_nhom"],
+            so_dong_vao_nhom,
+            thong_ke["so_dong_khoa_thieu"],
+        )
         return bang[theo + cot_thong_ke]
 
     def tra_loi_cau_hoi(self, df: pd.DataFrame) -> dict[str, object]:
@@ -803,8 +826,15 @@ class BoPhanTich:
             DuLieuRongError: khi df rong.
             ThieuCotError: khi df thieu cot diem mon chung.
         """
+        logger.info("Buoc tinh_diem_mon_chung: bat dau tren %d dong.", len(df))
         diem_chung, dem = self._diem_mon_chung_va_dem(df)
         self._thong_ke_chuan_bi["diem_mon_chung"] = dem
+        logger.info(
+            "tinh_diem_mon_chung: %d du mon, %d thieu mot phan, %d thieu toan bo.",
+            dem["so_du_mon"],
+            dem["so_thieu_mot_phan"],
+            dem["so_thieu_toan_bo"],
+        )
         return diem_chung
 
     def _ma_tran_mon_chung(
@@ -892,6 +922,7 @@ class BoPhanTich:
             ThieuCotError: khi df thieu cot bat buoc.
             LoiDuLieuError: khi thu nhap cac tinh trung nhau, khong tao duoc 2 nhom.
         """
+        logger.info("Buoc gan_nhom_thu_nhap_co_dinh: bat dau tren %d dong.", len(df))
         tham_so = self._lay_tham_so("nam_co_so_chia_nhom", "so_nhom_phan_vi_thu_nhap")
         self.kiem_tra_df(df, ["ma_tinh_34", "nam_thi", "thu_nhap_bq_thang"])
         nam_co_so = [int(nam) for nam in tham_so["nam_co_so_chia_nhom"]]
@@ -925,15 +956,35 @@ class BoPhanTich:
                 "Thu nhap cac tinh trung nhau, khong chia duoc nhom.",
                 ten_cot="thu_nhap_bq_thang",
             )
+        if so_nhom_thuc < so_nhom:
+            logger.warning(
+                "gan_nhom_thu_nhap_co_dinh: qcut duplicates='drop' giam tu %d xuong %d nhom.",
+                so_nhom,
+                so_nhom_thuc,
+            )
         nhan = [f"Q{i}" for i in range(1, so_nhom_thuc + 1)]
         nhom_theo_tinh = ma_nhom.map(lambda chi_so: nhan[int(chi_so)])
         nhom = df["ma_tinh_34"].map(nhom_theo_tinh)
-        self._thong_ke_chuan_bi["nhom_thu_nhap"] = {
+        thong_ke = {
             "so_tinh": int(len(nhom_theo_tinh)),
             "so_nhom_yeu_cau": so_nhom,
             "so_nhom_thuc_te": int(so_nhom_thuc),
             "so_dong_khong_co_nhom": int(nhom.isna().sum()),
         }
+        self._thong_ke_chuan_bi["nhom_thu_nhap"] = thong_ke
+        logger.info(
+            "gan_nhom_thu_nhap_co_dinh: %d tinh (ky co so %s) chia %d nhom, "
+            "%d dong khong co nhom.",
+            thong_ke["so_tinh"],
+            nam_co_so,
+            so_nhom_thuc,
+            thong_ke["so_dong_khong_co_nhom"],
+        )
+        if thong_ke["so_dong_khong_co_nhom"]:
+            logger.warning(
+                "gan_nhom_thu_nhap_co_dinh: %d dong thuoc tinh khong co thu nhap ky co so.",
+                thong_ke["so_dong_khong_co_nhom"],
+            )
         return nhom.astype(pd.CategoricalDtype(nhan, ordered=True)).rename("nhom_thu_nhap")
 
     def tach_pham_vi_giai_doan(
@@ -955,6 +1006,7 @@ class BoPhanTich:
             DuLieuRongError: khi df rong hoac mot giai doan khong co thi sinh.
             ThieuCotError: khi df thieu nam_thi hoac he_chuong_trinh.
         """
+        logger.info("Buoc tach_pham_vi_giai_doan: bat dau tren %d dong.", len(df))
         tham_so = self._lay_tham_so(
             "giai_doan_truoc", "giai_doan_sau", "he_chuong_trinh_giai_doan_sau"
         )
@@ -973,6 +1025,11 @@ class BoPhanTich:
         df_sau = df.loc[la_sau & la_he_sau].copy()
         df_tu_do = df.loc[la_sau & ~la_he_sau]
         if df_truoc.empty or df_sau.empty:
+            logger.error(
+                "tach_pham_vi_giai_doan: giai doan truoc %d dong, giai doan sau %d dong.",
+                len(df_truoc),
+                len(df_sau),
+            )
             raise DuLieuRongError("Giai doan truoc hoac giai doan sau khong co thi sinh.")
 
         thong_ke: dict[str, Any] = {
@@ -992,12 +1049,24 @@ class BoPhanTich:
                 thong_ke[f"diem_tb_{ten}"] = float(
                     pd.to_numeric(df_tu_do[cot], errors="coerce").mean()
                 )
-        self._thong_ke_chuan_bi["pham_vi_giai_doan"] = {
+        pham_vi = {
             "so_dong_truoc": int(len(df_truoc)),
             "so_dong_sau": int(len(df_sau)),
             "so_thi_sinh_tu_do": int(len(df_tu_do)),
             "so_dong_ngoai_pham_vi": int((~la_truoc & ~la_sau).sum()),
         }
+        self._thong_ke_chuan_bi["pham_vi_giai_doan"] = pham_vi
+        logger.info(
+            "tach_pham_vi_giai_doan: truoc %s = %d dong, sau %s (%s) = %d dong, "
+            "tu do = %d, ngoai pham vi = %d.",
+            nam_truoc,
+            pham_vi["so_dong_truoc"],
+            nam_sau,
+            he_sau,
+            pham_vi["so_dong_sau"],
+            pham_vi["so_thi_sinh_tu_do"],
+            pham_vi["so_dong_ngoai_pham_vi"],
+        )
         return df_truoc, df_sau, thong_ke
 
     def _tinh_nhom_chi_so_1(self, df: pd.DataFrame) -> dict[str, float]:
@@ -1020,6 +1089,7 @@ class BoPhanTich:
             DuLieuRongError: khi mot giai doan khong co du nhom Q1 va nhom cao nhat.
             LoiDuLieuError: khi thieu ngay_thi cua nam hoac diem giua ngay_thi khong tang.
         """
+        logger.info("Buoc tinh nhom chi so 1: bat dau tren %d dong.", len(df))
         tham_so = self.tham_so
         for ten in ("giai_doan_truoc", "giai_doan_sau"):
             if ten not in tham_so:
@@ -1037,7 +1107,7 @@ class BoPhanTich:
                 he_sau = tham_so.get("he_chuong_trinh_giai_doan_sau")
                 mau = mau[mau["he_chuong_trinh"] == he_sau]
             gap_nam: list[float] = []
-            for _, mau_nam in mau.groupby("nam_thi", sort=True):
+            for nam_thi, mau_nam in mau.groupby("nam_thi", sort=True):
                 diem = mau_nam.groupby("nhom_thu_nhap", observed=True)["diem_mon_chung"]
                 nhom_q = sorted(
                     (
@@ -1050,16 +1120,32 @@ class BoPhanTich:
                 if len(nhom_q) < 2:
                     raise DuLieuRongError(f"Mot nam cua {ten} khong co du 2 nhom thu nhap.")
                 nhom_thap, nhom_cao = nhom_q[0], nhom_q[-1]
-                gap_nam.append(
-                    self._bo_chi_so.khoang_cach_q4_q1(
-                        diem.get_group(nhom_cao).to_numpy(),
-                        diem.get_group(nhom_thap).to_numpy(),
-                    )
+                gap_t = self._bo_chi_so.khoang_cach_q4_q1(
+                    diem.get_group(nhom_cao).to_numpy(),
+                    diem.get_group(nhom_thap).to_numpy(),
                 )
+                logger.info(
+                    "Nhom chi so 1: nam %s Gap_t (%s - %s) = %.4f.",
+                    nam_thi,
+                    nhom_cao,
+                    nhom_thap,
+                    gap_t,
+                )
+                gap_nam.append(gap_t)
             gap[ten] = np.array(gap_nam, dtype=float)
-        return self._bo_chi_so.hieu_so_khoang_cach(
+        ket_qua = self._bo_chi_so.hieu_so_khoang_cach(
             gap["giai_doan_truoc"], gap["giai_doan_sau"], float(so_ngay)
         )
+        logger.info(
+            "Nhom chi so 1: so ngay chenh %.1f, gap truoc %.4f, gap sau %.4f, "
+            "delta %.4f, toc do %.4f diem/nam.",
+            so_ngay,
+            ket_qua["gap_truoc"],
+            ket_qua["gap_sau"],
+            ket_qua["delta_gap"],
+            ket_qua["toc_do_moi_nam"],
+        )
+        return ket_qua
 
     def __repr__(self) -> str:
         """Tra ve chuoi bieu dien doi tuong BoPhanTich.
