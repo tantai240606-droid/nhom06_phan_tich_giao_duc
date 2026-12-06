@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pandas as pd
 
@@ -13,6 +15,8 @@ from phan_tich_giao_duc.lop_co_so import (
     QuyTacLamSach,
     ThieuCotError,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _kiem_tra_dau_vao(
@@ -161,7 +165,7 @@ class QuyTacKieuDuLieu(QuyTacLamSach):
             ngay_chuoi = df_moi["ngay_thi"].astype("string").str.strip().replace("", pd.NA)
             ngay_ep = pd.to_datetime(ngay_chuoi, errors="coerce")
         so_loi += int(ngay_ep.isna().sum())
-        df_moi["ngay_thi"] = ngay_ep
+        df_moi["ngay_thi"] = ngay_ep.astype("datetime64[ns]")
 
         # 3. Dem chinh xac o sai kieu hoac ngoai mien [0, 10] truoc khi ep float
         for cot in self._cot_diem:
@@ -369,7 +373,8 @@ class BoLamSach:
     def tu_cau_hinh(cls, cau_hinh: CauHinh) -> BoLamSach:
         """Dung bo lam sach mac dinh tu khoi lam_sach cua cau_hinh.yaml
 
-        Thu tu: QuyTacKieuDuLieu (zfill SBD truoc khi xet trung) -> QuyTacGiaTriThieu -> QuyTacBanGhiTrung.
+        Thu tu: QuyTacKieuDuLieu (zfill SBD truoc khi xet trung)
+        -> QuyTacGiaTriThieu -> QuyTacBanGhiTrung.
 
         Tham so:
             cau_hinh: doi tuong CauHinh chua khoi lam_sach
@@ -426,11 +431,21 @@ class BoLamSach:
         if df.empty:
             raise DuLieuRongError("Bang dau vao lam_sach dang rong.")
         df_hien_tai = df.copy()
+        so_dong_dau = len(df_hien_tai)
         so_loi: dict[str, int] = {}
         for quy_tac in self._cac_quy_tac:
+            so_dong_truoc = len(df_hien_tai)
             df_hien_tai, dem = quy_tac.ap_dung(df_hien_tai)
             khoa = quy_tac.loai_khuyet_tat
             so_loi[khoa] = so_loi.get(khoa, 0) + dem
+            logger.info(
+                "%s: %d khuyet tat '%s', so dong %d -> %d",
+                type(quy_tac).__name__, dem, khoa, so_dong_truoc, len(df_hien_tai),
+            )
+        logger.info(
+            "Lam sach xong: %d -> %d dong, so_loi=%s",
+            so_dong_dau, len(df_hien_tai), so_loi,
+        )
         return df_hien_tai, so_loi
 
 

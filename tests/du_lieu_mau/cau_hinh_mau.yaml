@@ -3,6 +3,11 @@
 thong_tin_nhom:
   ma_lop: "24KDL"
   so_nhom: "06"
+  thanh_vien_mssv:
+    - {ho_ten: "Huynh Tan Tai", mssv: "24280103"}
+    - {ho_ten: "Le Phuoc Vu", mssv: "24280115"}
+    - {ho_ten: "Vu Thi Thuy Vy", mssv: "24280116"}
+    - {ho_ten: "Tran Quach Dong Nghi", mssv: "24280086"}
 seed: 20262
 
 du_lieu_diem_thi:
@@ -15,18 +20,85 @@ lich_ky_thi:
   duong_dan: "lich_ky_thi_mau.csv"
 
 nguon_nso:
+  chuan_hoa_ten_tinh:
+    thay_ky_tu:
+      "Ð": "Đ"  # D gach Iceland (U+00D0) -> D Viet (U+0110)
+    bi_danh:
+      ten_tinh_nso:
+        "Hoà Bình": "Hòa Bình"
+        "Thanh Hoá": "Thanh Hóa"
+        "Khánh Hoà": "Khánh Hòa"
+        "Huế": "Thừa Thiên-Huế"
+        "Thừa Thiên Huế": "Thừa Thiên-Huế"
+        "TP.Hồ Chí Minh": "TP. Hồ Chí Minh"
+      ten_tinh_34: {}
+    nhan_loai_bo:
+      - "TỔNG SỐ"
+      - "CẢ NƯỚC"
+      - "Đồng bằng sông Hồng"
+      - "Trung du và miền núi phía Bắc"
+      - "Bắc Trung Bộ và Duyên hải miền Trung"
+      - "Tây Nguyên"
+      - "Đông Nam Bộ"
+      - "Đồng bằng sông Cửu Long"
+      - "Bắc Trung Bộ"
+      - "Duyên hải Nam Trung Bộ và Tây Nguyên"
+      - "Hà Tây"
+      - "Học sinh phổ thông trong các trường đại học"
+      - "Lớp học phổ thông trong các trường đại học"
+  cap_hoc_giu: "Trung học phổ thông"
   json_stat:
-    thu_nhap: {duong_dan: "nso_thu_nhap_mau.json"}
-    dan_so: {duong_dan: "nso_dan_so_mau.json"}
+    thu_nhap:
+      duong_dan: "nso_thu_nhap_mau.json"
+      chieu_dia_phuong: "Địa phương"
+      chieu_nam: "Năm"
+      loc_chieu: {"Nguồn thu": "Tổng số"}
+      ten_cot_gia_tri: thu_nhap_bq_thang
+    dan_so:
+      duong_dan: "nso_dan_so_mau.json"
+      chieu_dia_phuong: "Tỉnh, thành phố"
+      chieu_nam: "Năm"                   # nhan "Sơ bộ 2025" tach lay nam 2025
+      loc_chieu: {"Dân số trung bình": "Tổng số"}
+      ten_cot_gia_tri: dan_so_nghin_nguoi
   excel_nien_giam:
-    giao_vien: {duong_dan: "nso_giao_vien_mau.xlsx", dong_tieu_de: [2, 3]}
-    hoc_sinh: {duong_dan: "nso_hoc_sinh_mau.xlsx", dong_tieu_de: [2, 3]}
+    giao_vien:
+      duong_dan: "nso_giao_vien_mau.xlsx"
+      dong_tieu_de: [2, 3]
+      ten_cot_gia_tri: so_giao_vien_thpt
+    hoc_sinh:
+      duong_dan: "nso_hoc_sinh_mau.xlsx"
+      dong_tieu_de: [2, 3]
+      ten_cot_gia_tri: so_hoc_sinh_thpt
 
 nguon_world_bank:
-  mpm: {duong_dan: "world_bank_mau.xlsx", sheet: "Data"}
+  ma_vung_theo_geo_code:
+    VNM_2015_GAULx_1: DBSH
+    VNM_2015_GAULx_2: TDMNPB
+    VNM_2015_GAULx_3: BTB_DHMT
+    VNM_2015_GAULx_4: TAY_NGUYEN
+    VNM_2015_GAULx_5: DNB
+    VNM_2015_GAULx_6: DBSCL
+  mpm:
+    duong_dan: "world_bank_mau.xlsx"
+    sheet: "Data"
+    dung_trong_nap: true
+    tu_dien: {sheet: Dictionary, cot_ma: Indicator_code, cot_ten: Indicator_name}
+    loc_dong: {code: VNM}
+    cot_vung: geo_code
+    cot_nam: year
+    nam_chon: moi_nhat
+    cot_chi_so:
+      mdpoor_i1: ty_le_ngheo_da_chieu_vung
+      dep_educ_enr: thieu_hut_nhap_hoc_vung
 
 nguon_van_ban:
   nghi_quyet: {duong_dan: "nghi_quyet_mau.txt"}
+
+hop_nhat:
+  cot_ma_theo_he: {"63_tinh": ma_thi_63, "34_tinh": ma_tinh_34}
+  trong_so: dan_so_nghin_nguoi
+  cot_trung_binh_trong_so: [thu_nhap_bq_thang]
+  cot_cong_don: [dan_so_nghin_nguoi, so_hoc_sinh_thpt, so_giao_vien_thpt]
 
 nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
 

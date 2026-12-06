@@ -8,7 +8,7 @@ thong_tin_nhom:
     - {ho_ten: "Vu Thi Thuy Vy", mssv: "24280116"}
     - {ho_ten: "Tran Quach Dong Nghi", mssv: "24280086"}
 
-# Cac chi so chay tat dinh; seed duoc dung that de ghi vao tom_tat.json va khoi tao
+# Cac chi so chay tat dinh, seed duoc dung that de ghi vao tom_tat.json va khoi tao
 # np.random.default_rng(seed) khi BoVeBieuDo lay mau ve h1 (phan dung seed trong code do Nghi lo).
 seed: 20262
 
@@ -228,6 +228,21 @@ du_lieu_mau:
     tb_mon_chung_theo_nam: {2023: 6.75, 2024: 6.84375, 2025: 6.725, 2026: 6.925}
     thieu_1_mon_theo_nam: {2023: 0, 2024: 1, 2025: 0, 2026: 0}  # 01000202 thieu Van
     nhom_thu_nhap: {Q1: "11", Q2: "14", Q3: "01", Q4: "79"}     # qcut 2023-2024, ma_tinh_34
+  # Dot 2: world_bank_mau.xlsx dung cau truc Subnational_MPM.xlsx (sheet Dictionary + Data,
+  # khong cot data). Doc bang dung khoi nguon_world_bank.mpm cua cau hinh that
+  dap_an_world_bank:
+    so_dong_tho: 8            # 6 dong VNM 2022 + 1 dong VNM 2020 + 1 dong THA
+    so_dong_sau_loc_code: 7   # bo THA
+    nam_chon: 2022            # moi_nhat: bo dong 2020 cua GAULx_1
+    so_vung: 6
+    # ma_vung_6 -> [ty_le_ngheo_da_chieu_vung, thieu_hut_nhap_hoc_vung]
+    gia_tri:
+      DBSH: [0.01, 0.01]
+      TDMNPB: [0.12, 0.04]
+      BTB_DHMT: [0.04, 0.025]
+      TAY_NGUYEN: [0.09, 0.06]
+      DNB: [0.012, 0.02]
+      DBSCL: [0.05, 0.045]
 
 # --- VUNG PHAN TICH & BIEU DO (NGHI) ---
 luoc_do_df:
