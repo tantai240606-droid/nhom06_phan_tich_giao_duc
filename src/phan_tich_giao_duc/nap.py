@@ -1305,7 +1305,9 @@ class BoHopNhat:
                 cau_hinh.giai_duong_dan(khoi["duong_dan"]), khoi["chieu_dia_phuong"],
                 khoi["chieu_nam"], khoi["ten_cot_gia_tri"], loc_chieu=khoi.get("loc_chieu"),
                 quy_tac_ten=quy_tac_ten)
-        cot_ty_le = (cau_hinh.lay("hop_nhat") or {}).get("cot_ty_le", {})
+        cot_ty_le = cls._lay_khoi(cau_hinh, "hop_nhat").get("cot_ty_le")
+        if not cot_ty_le:                     # thieu khoa -> bao loi, khong bo qua HS/GV im lang
+            raise LoiCauHinhError("Cau hinh thieu khoa hop_nhat.cot_ty_le")
         cot_can_cho_ty_le = {cot for cap in cot_ty_le.values() for cot in cap}
         for ten_khoi in ("excel_nien_giam", "excel_nien_giam_34tinh"):
             for ten, khoi in nso.get(ten_khoi, {}).items():

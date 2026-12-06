@@ -188,6 +188,10 @@ def test_nap_du_lieu_hop_nhat_du_nguon_mau() -> None:
     #   (9000*8700 + 3000*7100) / (9000+3000) = (78 300 000 + 21 300 000) / 12 000 = 8300
     tp_hcm = df.loc[df["ma_tinh_34"] == "79", "thu_nhap_bq_thang"]
     assert tp_hcm.to_numpy() == pytest.approx([8300.0] * len(tp_hcm))
+    # Ky 2025 dung HS/GV 30/9/2024, ty so cua tong (khong trung binh cac ty le = 21,2):
+    #   (280 000 + 70 000) / (12 500 + 3 500) = 350 000 / 16 000 = 21,875
+    ty_le_hcm = df.loc[df["ma_tinh_34"] == "79", "ty_le_hs_gv_thpt"]
+    assert ty_le_hcm.to_numpy() == pytest.approx([21.875] * len(ty_le_hcm))
 
 
 def test_nap_du_lieu_khoa_ghep_trung_lap(
