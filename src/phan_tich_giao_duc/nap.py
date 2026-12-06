@@ -1257,8 +1257,16 @@ class BoHopNhat:
             Khong tra ve gia tri.
 
         Ngoai le:
-            Khong phat sinh ngoai le khi khoi tao.
+            LoiCauHinhError: hai nguon cung lop tro toi cung mot tep (so bang ==).
         """
+        # NguonDuLieu co __eq__ nhung khong co __hash__ nen so tung cap tren danh sach,
+        # khong dua vao set. Hai nguon bang nhau = cung lop va cung tep da resolve.
+        danh_sach = list(cac_nguon.items())
+        for vi_tri, (ten, nguon) in enumerate(danh_sach):
+            for ten_khac, nguon_khac in danh_sach[vi_tri + 1:]:
+                if nguon == nguon_khac:
+                    raise LoiCauHinhError(
+                        f"Nguon {ten} va {ten_khac} cung tro toi mot tep: {nguon!r}")
         self._cau_hinh = cau_hinh
         self._cac_nguon = dict(cac_nguon)
 
@@ -1357,7 +1365,8 @@ class BoHopNhat:
         """
         # Buoc 1: bang quy chieu va diem thi moi ky (noi doc, khong ep kieu diem).
         quy_chieu = self._doc_mot_nguon_bat_buoc(NguonVanBanHanhChinh)
-        cac_bang_diem = [nguon.doc() for nguon in self._nguon_theo_lop(NguonDiemThiCsv)]
+        nguon_diem_thi = self._nguon_theo_lop(NguonDiemThiCsv)
+        cac_bang_diem = [self._doc_nguon(nguon) for nguon in nguon_diem_thi]
         if not cac_bang_diem:
             raise LoiCauHinhError("BoHopNhat khong co nguon diem thi nao")
         df = pd.concat(cac_bang_diem, ignore_index=True)
@@ -1383,7 +1392,7 @@ class BoHopNhat:
 
         # Buoc 5: chi so World Bank cap vung (mot ky khao sat cho ca 4 nam thi).
         for nguon in self._nguon_theo_lop(NguonExcelSpid):
-            bang_vung = nguon.doc()
+            bang_vung = self._doc_nguon(nguon)
             logger.info("hop_nhat: chi so vung %s lay ky %s", nguon.duong_dan.name,
                         sorted(bang_vung["nam_so_lieu"].dropna().unique().tolist()))
             df = self._ghep_trai(df, bang_vung.drop(columns=["nam_so_lieu"]), ["ma_vung_6"],
@@ -1545,7 +1554,12 @@ class BoHopNhat:
         if len(cac_nguon) != 1:
             raise LoiCauHinhError(
                 f"BoHopNhat can dung 1 nguon {lop.__name__}, dang co {len(cac_nguon)}")
-        return cac_nguon[0].doc()
+        return self._doc_nguon(cac_nguon[0])
+
+    def _doc_nguon(self, nguon: NguonDuLieu) -> pd.DataFrame:
+        """Ghi log repr cua nguon roi goi Template Method doc() cua no."""
+        logger.info("hop_nhat: doc %r", nguon)
+        return nguon.doc()
 
     def _noi_ngang(self, cac_bang: list[pd.DataFrame], khoa: list[str],
                    ten_bang: str) -> pd.DataFrame:
@@ -1561,7 +1575,8 @@ class BoHopNhat:
 
     def _bang_kinh_te_tinh_moi(self, quy_chieu: pd.DataFrame) -> pd.DataFrame | None:
         """Doc cac bang JSON-stat (thu nhap, dan so), noi lai roi gop ve 34 tinh."""
-        cac_bang = [nguon.doc() for nguon in self._nguon_theo_lop(NguonJsonStatNso)]
+        nguon_json = self._nguon_theo_lop(NguonJsonStatNso)
+        cac_bang = [self._doc_nguon(nguon) for nguon in nguon_json]
         if not cac_bang:
             logger.warning("hop_nhat: khong co nguon JSON-stat, bo qua thu nhap/dan so")
             return None
@@ -1583,7 +1598,7 @@ class BoHopNhat:
         bang_63: list[pd.DataFrame] = []
         bang_34: list[pd.DataFrame] = []
         for nguon in cac_nguon:
-            bang = nguon.doc()
+            bang = self._doc_nguon(nguon)
             if "ten_tinh_34" in bang.columns:
                 bang_34.append(bang)
             else:
