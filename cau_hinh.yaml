@@ -174,6 +174,8 @@ nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
 # --- VUNG LAM SACH (VY) ---
 lam_sach:
   # QuyTacKieuDuLieu: dem o sai kieu (kieu_sai), zfill SBD va ep 13 cot diem sang float32
+  #   sbd, ngay_thi: NaN hoac o chi co khoang trang tinh kieu_sai
+  #   cot diem: NaN/khoang trang la trong hop le (khong tinh); khac rong ma sai so/ngoai mien moi tinh
   do_dai_sbd: 8
   diem_toi_thieu: 0.0
   diem_toi_da: 10.0
@@ -204,7 +206,7 @@ du_lieu_mau:
     so_dong_sau: 8
     gia_tri_thieu: 1          # theo dong: khoang trang o Toan/NguVan coi la trong
     ban_ghi_trung: 2          # theo dong
-    kieu_sai: 2               # theo o: chuoi rong/khoang trang coi la NA; 2 o sai la "7,5" va "11.5"
+    kieu_sai: 2               # theo o: o diem rong/khoang trang coi la NA (khong tinh); 2 o sai la "7,5" va "11.5"
     danh_muc_chuan_hoa: 1     # theo dong
   # Dot 2: them "Bình  Dương" (2 dau cach, giong tep NSO that) de co cap tinh sap nhap
   # TP. Ho Chi Minh (02) + Binh Duong -> TP. Ho Chi Minh moi (79), test gop gia quyen.

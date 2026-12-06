@@ -93,6 +93,35 @@ def test_quy_tac_kieu_du_lieu_giu_df_goc_va_chuan_hoa_kieu(
     assert df_moi.loc[6, "diem_sinh_hoc"] == pytest.approx(5.75)
 
 
+@pytest.mark.parametrize(
+    ("cot", "gia_tri", "so_loi_them"),
+    [
+        ("sbd", float("nan"), 1),
+        ("sbd", " ", 1),
+        ("ngay_thi", float("nan"), 1),
+        ("ngay_thi", " ", 1),
+        ("diem_vat_ly", float("nan"), 0),
+        ("diem_vat_ly", " ", 0),
+    ],
+)
+def test_quy_tac_kieu_du_lieu_o_trong_sbd_ngay_thi_la_kieu_sai(
+    quy_tac_kieu: QuyTacKieuDuLieu,
+    df_hop_nhat_mau: pd.DataFrame,
+    cot: str,
+    gia_tri: object,
+    so_loi_them: int,
+) -> None:
+    """NaN/khoang trang o sbd, ngay_thi tinh kieu_sai; o cot diem la trong hop le."""
+    _, so_loi_goc = quy_tac_kieu.ap_dung(df_hop_nhat_mau)
+    df_loi = df_hop_nhat_mau.copy()
+    df_loi.loc[0, cot] = gia_tri
+
+    df_moi, so_loi = quy_tac_kieu.ap_dung(df_loi)
+
+    assert so_loi == so_loi_goc + so_loi_them
+    assert pd.isna(df_moi.loc[0, cot])
+
+
 def test_quy_tac_kieu_du_lieu_bao_loi_dau_vao_khong_hop_le(
     quy_tac_kieu: QuyTacKieuDuLieu,
     df_hop_nhat_mau: pd.DataFrame,

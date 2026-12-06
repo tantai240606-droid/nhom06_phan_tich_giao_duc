@@ -113,6 +113,12 @@ class QuyTacKieuDuLieu(QuyTacLamSach):
     def ap_dung(self, df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
         """Chuan hoa kieu du lieu tren ban sao DataFrame va dem so o sai kieu
 
+        Quy tac dem kieu_sai (theo o):
+            sbd: thieu do dai (zfill lai), khong phai toan chu so, NaN hoac chi co khoang trang
+            ngay_thi: NaN, chi co khoang trang hoac khong ep duoc sang ngay
+            cot diem: khac rong ma khong ep duoc sang so hoac ngoai mien;
+                o NaN/chi co khoang trang la trong hop le, khong tinh
+
         Tham so:
             df: bang DataFrame sau giai doan nap chua qua ep kieu diem
 
@@ -134,11 +140,12 @@ class QuyTacKieuDuLieu(QuyTacLamSach):
         df_moi = df.copy()
         so_loi = 0
 
-        # 1.Chuan hoa SBD: dem o toan so thieu do dai hoac chuoi sai dinh dang
+        # 1.Chuan hoa SBD: dem o toan so thieu do dai va o sai dinh dang.
+        # SBD NaN hoac chi co khoang trang cung tinh kieu_sai (khac cot diem).
         sbd_chuoi = df_moi["sbd"].astype("string").str.strip()
         la_so = sbd_chuoi.str.fullmatch(r"\d+").fillna(False)
         thieu_do_dai = la_so & (sbd_chuoi.str.len() < self._do_dai_sbd)
-        sai_dinh_dang_sbd = sbd_chuoi.notna() & (~la_so)
+        sai_dinh_dang_sbd = ~la_so
         so_loi += int((thieu_do_dai | sai_dinh_dang_sbd).sum())
         df_moi.loc[thieu_do_dai, "sbd"] = (
             sbd_chuoi.loc[thieu_do_dai].str.zfill(self._do_dai_sbd)
@@ -146,11 +153,15 @@ class QuyTacKieuDuLieu(QuyTacLamSach):
         df_moi.loc[~thieu_do_dai & la_so, "sbd"] = sbd_chuoi.loc[~thieu_do_dai & la_so]
         df_moi.loc[sai_dinh_dang_sbd, "sbd"] = pd.NA
 
-        # 2.Ep ngay_thi sang datetime
-        if not pd.api.types.is_datetime64_any_dtype(df_moi["ngay_thi"]):
-            ngay_ep = pd.to_datetime(df_moi["ngay_thi"], errors="coerce")
-            so_loi += int((df_moi["ngay_thi"].notna() & ngay_ep.isna()).sum())
-            df_moi["ngay_thi"] = ngay_ep
+        # 2.Ep ngay_thi sang datetime: moi o NaT sau khi ep (gom ca o NaN va
+        # o chi co khoang trang) tinh kieu_sai
+        if pd.api.types.is_datetime64_any_dtype(df_moi["ngay_thi"]):
+            ngay_ep = df_moi["ngay_thi"]
+        else:
+            ngay_chuoi = df_moi["ngay_thi"].astype("string").str.strip().replace("", pd.NA)
+            ngay_ep = pd.to_datetime(ngay_chuoi, errors="coerce")
+        so_loi += int(ngay_ep.isna().sum())
+        df_moi["ngay_thi"] = ngay_ep
 
         # 3. Dem chinh xac o sai kieu hoac ngoai mien [0, 10] truoc khi ep float
         for cot in self._cot_diem:
@@ -310,7 +321,7 @@ class QuyTacBanGhiTrung(QuyTacLamSach):
         """
         _kiem_tra_dau_vao(df, self._khoa, type(self).__name__)
         df_moi = df.copy()
-        # Chi xet dong du khoa: SBD sai dinh dang da thanh pd.NA o QuyTacKieuDuLieu
+        # Chi xet dong du khoa: SBD sai dinh dang/NaN/khoang trang da thanh pd.NA o QuyTacKieuDuLieu
         # ma duplicated() coi cac NA bang nhau nen se dem nham la trung.
         du_khoa = df_moi[self._khoa].notna().all(axis=1)
         trung = du_khoa & df_moi.duplicated(subset=self._khoa, keep="first")
