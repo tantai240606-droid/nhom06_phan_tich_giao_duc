@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pyarrow as pa
 
 from .cau_hinh import CauHinh
 from .lop_co_so import (
@@ -29,6 +30,14 @@ logger = logging.getLogger(__name__)
 
 
 # --- VUNG NHANH CSV & KIEM TRA TOAN VEN (TAI) ---
+_LOI_DOC_CSV = (
+    OSError,
+    UnicodeDecodeError,
+    ValueError,
+    pd.errors.ParserError,
+    pd.errors.EmptyDataError,
+    pa.ArrowInvalid,
+)
 COT_CHUAN_DIEM_THI: tuple[str, ...] = (
     "sbd",
     "nam_thi",
@@ -231,21 +240,22 @@ class NguonDiemThiCsv(NguonDuLieu):
         Tham so:
             duong_dan: duong dan toi tep CSV diem thi.
             ma_ky_thi: ma ky thi ('2023', '2024', '2025_ct2006', '2025_ct2018', '2026').
-            duong_dan_lich_thi: duong dan toi lich_ky_thi.csv (mac dinh data/external).
+            duong_dan_lich_thi: duong dan toi lich_ky_thi.csv (mac dinh doc tu cau_hinh.yaml).
 
         Tra ve:
             Khong tra ve gia tri.
 
         Ngoai le:
-            Khong phat sinh ngoai le khi khoi tao.
+            LoiCauHinhError: khi doc cau_hinh.yaml mac dinh that bai.
         """
         super().__init__(duong_dan)
         self.ma_ky_thi = ma_ky_thi
         if duong_dan_lich_thi is not None:
             self._duong_dan_lich_thi = Path(duong_dan_lich_thi)
         else:
-            goc_du_an = Path(__file__).resolve().parents[2]
-            self._duong_dan_lich_thi = goc_du_an / "data" / "external" / "lich_ky_thi.csv"
+            cau_hinh = CauHinh.tu_yaml()
+            lich_cfg = cau_hinh.lay("lich_ky_thi")
+            self._duong_dan_lich_thi = cau_hinh.giai_duong_dan(lich_cfg["duong_dan"])
 
     def _doc_tho(self) -> pd.DataFrame:
         """Doc tep CSV bang pyarrow o dang string[pyarrow] va go UTF-8 BOM.
@@ -266,7 +276,7 @@ class NguonDiemThiCsv(NguonDuLieu):
                 keep_default_na=False,
                 engine="pyarrow",
             )
-        except Exception as loi:
+        except _LOI_DOC_CSV as loi:
             raise LoiDuLieuError(
                 f"Khong the doc tep CSV diem thi: {loi}",
                 ten_tep=self._duong_dan,
@@ -308,7 +318,7 @@ class NguonDiemThiCsv(NguonDuLieu):
             )
         try:
             lich = pd.read_csv(self._duong_dan_lich_thi, dtype=str)
-        except Exception as loi:
+        except _LOI_DOC_CSV as loi:
             raise LoiDuLieuError(
                 f"Khong the doc tep lich ky thi: {loi}",
                 ten_tep=self._duong_dan_lich_thi,
