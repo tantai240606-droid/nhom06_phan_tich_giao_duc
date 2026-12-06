@@ -60,6 +60,35 @@ duong_dan_pipeline:
 
 # --- VUNG NGUON NSO & WB (VU) ---
 nguon_nso:
+  # Quy tac chuan hoa ten tinh dung chung cho JSON-stat va Excel nien giam (NFC, gop khoang
+  # trang lam trong ma; phan duoi day la du lieu). Dich: khop cot ten_tinh_nso cua tep TXT.
+  chuan_hoa_ten_tinh:
+    thay_ky_tu:
+      "Ð": "Đ"           # D gach Iceland (U+00D0) -> D Viet (U+0110)
+    bi_danh:                       # ten NSO -> ten trong nghi_quyet_sap_nhap_tinh.txt, theo cot dich
+      ten_tinh_nso:                # bang 63 tinh (cot 2 cua tep TXT)
+        "Hoà Bình": "Hòa Bình"
+        "Thanh Hoá": "Thanh Hóa"
+        "Khánh Hoà": "Khánh Hòa"
+        "Huế": "Thừa Thiên-Huế"
+        "Thừa Thiên Huế": "Thừa Thiên-Huế"
+        "TP.Hồ Chí Minh": "TP. Hồ Chí Minh"
+      ten_tinh_34: {}              # bang 34 tinh (cot 4 cua tep TXT): ten NSO da khop
+    nhan_loai_bo:                  # dong tong ca nuoc, cac vung va tinh cu Ha Tay (toan thieu)
+      - "TỔNG SỐ"
+      - "CẢ NƯỚC"
+      - "Đồng bằng sông Hồng"
+      - "Trung du và miền núi phía Bắc"
+      - "Bắc Trung Bộ và Duyên hải miền Trung"
+      - "Tây Nguyên"
+      - "Đông Nam Bộ"
+      - "Đồng bằng sông Cửu Long"
+      - "Bắc Trung Bộ"                          # 2 ten vung moi o bang 34 tinh
+      - "Duyên hải Nam Trung Bộ và Tây Nguyên"
+      - "Hà Tây"
+      - "Học sinh phổ thông trong các trường đại học"   # dong cuoi bang HS, toan ".."
+      - "Lớp học phổ thông trong các trường đại học"    # dong cuoi bang Lop
+  cap_hoc_giu: "Trung học phổ thông"   # tang tieu de duoi can giu trong 8 bang Excel
   json_stat:
     thu_nhap:
       duong_dan: data/raw/nso_thu_nhap_tinh.json
@@ -68,6 +97,10 @@ nguon_nso:
       don_vi: nghin dong/nguoi/thang
       so_byte: 6679
       sha256: 1090b5de75b761f7432ffd996a3f49e0526b61bb8a74c29b2a584a33dc88953d
+      chieu_dia_phuong: "Địa phương"     # ten chieu trong dimension.id cua tep
+      chieu_nam: "Năm"
+      loc_chieu: {"Nguồn thu": "Tổng số"}
+      ten_cot_gia_tri: thu_nhap_bq_thang
     dan_so:
       duong_dan: data/raw/nso_dan_so_tinh.json
       ma_bang: V02.03-07.px
@@ -75,6 +108,10 @@ nguon_nso:
       don_vi: nghin nguoi
       so_byte: 9157
       sha256: 8128883c0f5e6f377e86cd3a60dc0689da9851656e64bdb07a488d8f03a45c78
+      chieu_dia_phuong: "Tỉnh, thành phố"
+      chieu_nam: "Năm"                   # nhan "Sơ bộ 2025" tach lay nam 2025
+      loc_chieu: {"Dân số trung bình": "Tổng số"}
+      ten_cot_gia_tri: dan_so_nghin_nguoi
   excel_nien_giam:
     truong:
       duong_dan: data/raw/nso_giao_duc_thpt_truong_tinh.xlsx
@@ -84,6 +121,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 19670
       sha256: f973fea3c22bbfd6cfcf710ca560cb6a8bcb7758592fbaa7ab7cf0457a1ba051
+      ten_cot_gia_tri: so_truong_thpt
     lop:
       duong_dan: data/raw/nso_giao_duc_thpt_lop_tinh.xlsx
       ma_bang: V13.09.px
@@ -92,6 +130,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 11100
       sha256: 28ff6189d7cf3014ed56f89d0daca73cfb37b1bb1c7d629320a48b8b2f37d707
+      ten_cot_gia_tri: so_lop_thpt
     giao_vien:
       duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_tinh.xlsx
       ma_bang: V13.11.px
@@ -100,6 +139,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 11090
       sha256: bdf9b4070b7267d681c6bc57938367cb806ce485fff1e5462303fc087407c219
+      ten_cot_gia_tri: so_giao_vien_thpt
     hoc_sinh:
       duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_tinh.xlsx
       ma_bang: V13.14.px
@@ -108,6 +148,7 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 11579
       sha256: a6fb860e0c340e420aaf175800b572b2147db504988578abe174d22940115e78
+      ten_cot_gia_tri: so_hoc_sinh_thpt
   excel_nien_giam_34tinh:
     truong:
       duong_dan: data/raw/nso_giao_duc_thpt_truong_34tinh.xlsx
@@ -117,6 +158,8 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 9888
       sha256: c871fc66939b01f7b6cf012815fc94f47ec9c90ef34b28b1a76931400fc0fa11
+      ten_cot_gia_tri: so_truong_thpt
+      ten_cot_dia_phuong: ten_tinh_34   # bang 34 tinh dung ten tinh moi
     lop:
       duong_dan: data/raw/nso_giao_duc_thpt_lop_34tinh.xlsx
       ma_bang: PL.V13.02.px
@@ -125,6 +168,8 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 8556
       sha256: 1c4f62a750e938e873f84b00c855cf3e738ec6a94de095316422eb89e0f44e9a
+      ten_cot_gia_tri: so_lop_thpt
+      ten_cot_dia_phuong: ten_tinh_34
     giao_vien:
       duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_34tinh.xlsx
       ma_bang: PL.V13.03.px
@@ -133,6 +178,16 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 8644
       sha256: 964e68c9fd6e2e40ceba848c47bc22e35b328a9677c4a913bca4713b3d218377
+      ten_cot_gia_tri: so_giao_vien_thpt
+      ten_cot_dia_phuong: ten_tinh_34
+      # Loi nguon PL.V13.03 (ke hoach muc 1.4): dong vung DBSCL ghi "..", so lieu 3 tinh
+      # lech len mot dong, dong Vinh Long chua tong vung, mat so Can Tho. Chi sua trong bo nho.
+      sua_loi_nguon:
+        dong_vung: "Đồng bằng sông Cửu Long"
+        dong_chua_tong_vung: "Vĩnh Long"
+        tinh_nhan_so_dong_duoi: ["Vĩnh Long", "Đồng Tháp", "An Giang"]
+        tinh_suy_theo_phan_du: "Cần Thơ"
+        tinh_trong_vung: ["Vĩnh Long", "Đồng Tháp", "An Giang", "Cần Thơ", "Cà Mau"]
     hoc_sinh:
       duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx
       ma_bang: PL.V13.04.px
@@ -141,8 +196,18 @@ nguon_nso:
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
       so_byte: 8603
       sha256: 955509217c14852fa521e4dbf18ef15f503428298100728b94cc2af1a0eabdf1
+      ten_cot_gia_tri: so_hoc_sinh_thpt
+      ten_cot_dia_phuong: ten_tinh_34
 
 nguon_world_bank:
+  # geo_code cua 6 vung Viet Nam -> ma_vung_6 (doi chieu cot sample: _1 co Ha Noi, _6 co Ca Mau)
+  ma_vung_theo_geo_code:
+    VNM_2015_GAULx_1: DBSH
+    VNM_2015_GAULx_2: TDMNPB
+    VNM_2015_GAULx_3: BTB_DHMT
+    VNM_2015_GAULx_4: TAY_NGUYEN
+    VNM_2015_GAULx_5: DNB
+    VNM_2015_GAULx_6: DBSCL
   spid:
     duong_dan: data/raw/AM26_-_SPID_data.xlsx
     ma_bo_du_lieu: "0064796"
@@ -151,6 +216,15 @@ nguon_world_bank:
     sheet: Data
     so_byte: 18419638
     sha256: 4a63361863218b1a58be1b116ba0425c52e5fcd2d5acc4d524da57b38f206a51
+    dung_trong_nap: false          # CHUA CHOT dung mean2021/gini; doc tep mat ~33 giay
+    tu_dien: {sheet: Dictionary, cot_ma: Indicator_code, cot_ten: Indicator_name}
+    loc_dong: {code: VNM, data: ALL, lvlvar: subnatid1}   # bo phan to gioi tinh/tuoi
+    cot_vung: geo_code
+    cot_nam: year
+    nam_chon: moi_nhat             # hoac mot nam cu the, vd. 2020
+    cot_chi_so:                    # ma chi so World Bank -> ten cot dau ra
+      mean2021: chi_tieu_bq_ngay_ppp2021_vung
+      gini: he_so_gini_vung
   mpm:
     duong_dan: data/raw/Subnational_MPM.xlsx
     ma_bo_du_lieu: "0064796"
@@ -159,6 +233,15 @@ nguon_world_bank:
     sheet: Data
     so_byte: 1224391
     sha256: 422e8e0e3d9c8257da7a63c17ef1d31c751fd26845c15fe5db27d443d017e48a
+    dung_trong_nap: true
+    tu_dien: {sheet: Dictionary, cot_ma: Indicator_code, cot_ten: Indicator_name}
+    loc_dong: {code: VNM}
+    cot_vung: geo_code
+    cot_nam: year
+    nam_chon: moi_nhat             # ky moi nhat hien co: 2022 (ghi vao Gioi han)
+    cot_chi_so:
+      mdpoor_i1: ty_le_ngheo_da_chieu_vung
+      dep_educ_enr: thieu_hut_nhap_hoc_vung
 
 nguon_van_ban:
   nghi_quyet:
@@ -167,6 +250,18 @@ nguon_van_ban:
     can_cu_vung: "6 vung World Bank 0064796, dia gioi truoc sap nhap"
     so_byte: 2815
     sha256: d85b4fb8aba41b2d8de3d0aed20e5d9d8e22dccbe0d5c0cde57f2d30acc349e7
+
+# Quy tac BoHopNhat quy chi tieu 63 tinh cu ve 34 tinh moi
+hop_nhat:
+  # he_ma_tinh cua diem thi -> cot ma tuong ung trong tep nghi_quyet_sap_nhap_tinh.txt
+  cot_ma_theo_he: {"63_tinh": ma_thi_63, "34_tinh": ma_tinh_34}
+  trong_so: dan_so_nghin_nguoi           # doi sang so thi sinh: chi sua dong nay
+  cot_trung_binh_trong_so: [thu_nhap_bq_thang]   # Y_moi = sum(P*Y) / sum(P)
+  cot_cong_don: [dan_so_nghin_nguoi, so_hoc_sinh_thpt, so_giao_vien_thpt]  # cong tong
+  # Ty so cua tong, tinh SAU khi gop tinh: ten cot ra -> [tu so, mau so]
+  cot_ty_le: {ty_le_hs_gv_thpt: [so_hoc_sinh_thpt, so_giao_vien_thpt]}
+  # HS/GV moc 30/9 nam N-1; ky 2023 can nam 2022 (NSO khong co) -> NaN
+  nam_tham_chieu_hs_gv: {2023: 2022, 2024: 2023, 2025: 2024, 2026: 2025}
 
 # Nam so lieu kinh te ghep cho moi nam thi (2026 chua co so lieu nen dung 2025)
 nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}
