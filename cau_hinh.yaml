@@ -258,6 +258,10 @@ hop_nhat:
   trong_so: dan_so_nghin_nguoi           # doi sang so thi sinh: chi sua dong nay
   cot_trung_binh_trong_so: [thu_nhap_bq_thang]   # Y_moi = sum(P*Y) / sum(P)
   cot_cong_don: [dan_so_nghin_nguoi, so_hoc_sinh_thpt, so_giao_vien_thpt]  # cong tong
+  # Ty so cua tong, tinh SAU khi gop tinh: ten cot ra -> [tu so, mau so]
+  cot_ty_le: {ty_le_hs_gv_thpt: [so_hoc_sinh_thpt, so_giao_vien_thpt]}
+  # HS/GV moc 30/9 nam N-1; ky 2023 can nam 2022 (NSO khong co) -> NaN
+  nam_tham_chieu_hs_gv: {2023: 2022, 2024: 2023, 2025: 2024, 2026: 2025}
 
 # Nam so lieu kinh te ghep cho moi nam thi (2026 chua co so lieu nen dung 2025)
 nam_tham_chieu_kinh_te: {2023: 2023, 2024: 2024, 2025: 2025, 2026: 2025}

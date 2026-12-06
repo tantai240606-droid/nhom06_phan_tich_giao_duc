@@ -53,6 +53,9 @@ COT_CHUAN_DIEM_THI: tuple[str, ...] = (
     "diem_cong_nghe_nong_nghiep",
 )
 
+# Cot ma trong hop dong luoc do phai doc dang chuoi tu tep bang le (giu so 0 dau).
+COT_MA_GIU_CHUOI: tuple[str, ...] = ("sbd", "ma_tinh", "ma_tinh_34")
+
 ANH_XA_CT2006: dict[str, str] = {
     "MaMonNgoaiNgu": "ma_mon_ngoai_ngu",
     "Toan": "diem_toan",
@@ -1043,9 +1046,10 @@ class NguonExcelSpid(NguonDuLieu):
         """
         try:
             with pd.ExcelFile(self.duong_dan) as tep_excel:
-                bang = tep_excel.parse(self._sheet, dtype=object)
+                bang = pd.read_excel(tep_excel, sheet_name=self._sheet, dtype=object)
                 if self._tu_dien:
-                    tu_dien = tep_excel.parse(self._tu_dien["sheet"], dtype=object)
+                    tu_dien = pd.read_excel(tep_excel, sheet_name=self._tu_dien["sheet"],
+                                            dtype=object)
                     self._doi_chieu_tu_dien(tu_dien)
         except (ValueError, OSError, zipfile.BadZipFile) as loi:
             raise LoiDuLieuError(f"Khong doc duoc tep/sheet Excel: {loi}",
@@ -1258,19 +1262,143 @@ class BoHopNhat:
         self._cau_hinh = cau_hinh
         self._cac_nguon = dict(cac_nguon)
 
+    # Lop nguon diem thi theo he chuong trinh ghi trong du_lieu_diem_thi cua YAML.
+    LOP_DIEM_THI_THEO_HE: dict[str, type[NguonDiemThiCsv]] = {
+        "CT2006": NguonDiemThiCt2006,
+        "CT2018": NguonDiemThiCt2018,
+    }
+
+    @classmethod
+    def tu_cau_hinh(cls, cau_hinh: CauHinh) -> "BoHopNhat":
+        """Tao du cac doi tuong nguon tu cau hinh roi khoi tao BoHopNhat.
+
+        Moi khoi YAML sinh mot nguon: du_lieu_diem_thi (moi ky thi), nguon_nso.json_stat,
+        cac bang Excel co cot gia tri nam trong hop_nhat.cot_ty_le, nguon_world_bank co
+        dung_trong_nap: true va nguon_van_ban.nghi_quyet.
+
+        Tham so:
+            cau_hinh: doi tuong cau hinh da kiem hop le.
+
+        Tra ve:
+            BoHopNhat chua cac nguon, khoa la ten khoi YAML (vd. "json_stat.thu_nhap").
+
+        Ngoai le:
+            LoiCauHinhError: thieu khoi bat buoc hoac he chuong trinh khong ho tro.
+        """
+        cac_nguon: dict[str, NguonDuLieu] = {}
+
+        # 1. Diem thi: chon lop con theo he chuong trinh, lich thi dung chung.
+        tep_lich = cau_hinh.giai_duong_dan(cau_hinh.lay("lich_ky_thi")["duong_dan"])
+        for ma_ky, khoi in cau_hinh.lay("du_lieu_diem_thi").items():
+            lop_nguon = cls.LOP_DIEM_THI_THEO_HE.get(khoi["he_chuong_trinh"])
+            if lop_nguon is None:
+                raise LoiCauHinhError(
+                    f"He chuong trinh {khoi['he_chuong_trinh']} cua ky {ma_ky} khong ho tro")
+            cac_nguon[f"diem_thi.{ma_ky}"] = lop_nguon(
+                cau_hinh.giai_duong_dan(khoi["duong_dan"]), str(ma_ky), tep_lich)
+
+        # 2. NSO JSON-stat (thu nhap, dan so) va Excel HS/GV (63 tinh va 34 tinh neu co).
+        nso = cls._lay_khoi(cau_hinh, "nguon_nso")
+        quy_tac_ten = nso.get("chuan_hoa_ten_tinh")
+        for ten, khoi in nso.get("json_stat", {}).items():
+            cac_nguon[f"json_stat.{ten}"] = NguonJsonStatNso(
+                cau_hinh.giai_duong_dan(khoi["duong_dan"]), khoi["chieu_dia_phuong"],
+                khoi["chieu_nam"], khoi["ten_cot_gia_tri"], loc_chieu=khoi.get("loc_chieu"),
+                quy_tac_ten=quy_tac_ten)
+        cot_ty_le = (cau_hinh.lay("hop_nhat") or {}).get("cot_ty_le", {})
+        cot_can_cho_ty_le = {cot for cap in cot_ty_le.values() for cot in cap}
+        for ten_khoi in ("excel_nien_giam", "excel_nien_giam_34tinh"):
+            for ten, khoi in nso.get(ten_khoi, {}).items():
+                if khoi["ten_cot_gia_tri"] not in cot_can_cho_ty_le:
+                    continue                  # truong, lop: chi de doi chieu, khong vao df
+                cac_nguon[f"{ten_khoi}.{ten}"] = NguonExcelNienGiam(
+                    cau_hinh.giai_duong_dan(khoi["duong_dan"]), khoi["dong_tieu_de"],
+                    khoi["ten_cot_gia_tri"], nso["cap_hoc_giu"],
+                    ten_cot_dia_phuong=khoi.get("ten_cot_dia_phuong", "ten_tinh_nso"),
+                    quy_tac_ten=quy_tac_ten, sua_loi_nguon=khoi.get("sua_loi_nguon"))
+
+        # 3. World Bank: chi cac bo dung_trong_nap: true (MPM; SPID chua chot).
+        world_bank = cls._lay_khoi(cau_hinh, "nguon_world_bank")
+        for ten, khoi in world_bank.items():
+            if not isinstance(khoi, Mapping) or not khoi.get("dung_trong_nap", False):
+                continue
+            cac_nguon[f"world_bank.{ten}"] = NguonExcelSpid(
+                cau_hinh.giai_duong_dan(khoi["duong_dan"]), khoi["sheet"], khoi["cot_chi_so"],
+                khoi["loc_dong"], world_bank["ma_vung_theo_geo_code"], khoi["cot_vung"],
+                khoi["cot_nam"], nam_chon=khoi.get("nam_chon", "moi_nhat"),
+                tu_dien=khoi.get("tu_dien"))
+
+        # 4. Bang quy chieu 63 -> 34 tinh -> 6 vung.
+        nghi_quyet = cls._lay_khoi(cau_hinh, "nguon_van_ban")["nghi_quyet"]
+        cac_nguon["van_ban.nghi_quyet"] = NguonVanBanHanhChinh(
+            cau_hinh.giai_duong_dan(nghi_quyet["duong_dan"]))
+
+        logger.info("tu_cau_hinh: tao %d nguon: %s", len(cac_nguon), list(cac_nguon))
+        return cls(cau_hinh, cac_nguon)
+
     def hop_nhat(self) -> pd.DataFrame:
         """Doc moi nguon, quy ve 34 tinh va ghep theo khoa co nam.
+
+        Thu tu: diem thi -> gan tinh moi/vung -> thu nhap, dan so (nam kinh te) ->
+        ty le HS/GV (moc 30/9 nam truoc) -> chi so World Bank theo vung. Moi lan ghep la
+        ghep trai m:1 va kiem so dong khong doi.
 
         Tham so:
             Khong nhan tham so ngoai self.
 
         Tra ve:
-            Bang hop nhat, so dong bang so dong diem thi.
+            Bang hop nhat theo thu tu cot luoc_do_df, so dong bang so dong diem thi.
 
         Ngoai le:
+            LoiCauHinhError: thieu nguon diem thi, nguon quy chieu hoac khoa cau hinh.
             LoiHopNhatKhoaError: khoa bang phai bi lap hoac so dong thay doi.
         """
-        raise NotImplementedError("Cai dat o Dot 2")
+        # Buoc 1: bang quy chieu va diem thi moi ky (noi doc, khong ep kieu diem).
+        quy_chieu = self._doc_mot_nguon_bat_buoc(NguonVanBanHanhChinh)
+        cac_bang_diem = [nguon.doc() for nguon in self._nguon_theo_lop(NguonDiemThiCsv)]
+        if not cac_bang_diem:
+            raise LoiCauHinhError("BoHopNhat khong co nguon diem thi nao")
+        df = pd.concat(cac_bang_diem, ignore_index=True)
+        so_dong_goc = len(df)
+        logger.info("hop_nhat: %d dong diem thi tu %d tep", so_dong_goc, len(cac_bang_diem))
+
+        # Buoc 2: them ma_tinh_34, ten_tinh_34, ma_vung_6 (giu ma goc).
+        df = self.gan_tinh_vung(df, quy_chieu)
+
+        # Buoc 3: thu nhap, dan so quy ve tinh moi, ghep theo nam kinh te cua ky thi.
+        bang_kinh_te = self._bang_kinh_te_tinh_moi(quy_chieu)
+        if bang_kinh_te is not None:
+            df = self._ghep_theo_nam_tham_chieu(df, bang_kinh_te,
+                                                self._cau_hinh.lay("nam_tham_chieu_kinh_te"),
+                                                ten_bang="kinh_te_tinh")
+
+        # Buoc 4: ty le HS/GV, ghep theo nam 30/9 truoc ky thi.
+        bang_hs_gv = self._bang_ty_le_tinh_moi(quy_chieu)
+        if bang_hs_gv is not None:
+            df = self._ghep_theo_nam_tham_chieu(
+                df, bang_hs_gv, self._lay_cau_hinh_hop_nhat("nam_tham_chieu_hs_gv"),
+                ten_bang="hs_gv_tinh")
+
+        # Buoc 5: chi so World Bank cap vung (mot ky khao sat cho ca 4 nam thi).
+        for nguon in self._nguon_theo_lop(NguonExcelSpid):
+            bang_vung = nguon.doc()
+            logger.info("hop_nhat: chi so vung %s lay ky %s", nguon.duong_dan.name,
+                        sorted(bang_vung["nam_so_lieu"].dropna().unique().tolist()))
+            df = self._ghep_trai(df, bang_vung.drop(columns=["nam_so_lieu"]), ["ma_vung_6"],
+                                 ten_bang=nguon.duong_dan.name)
+
+        # Buoc 6: tinh moi khong co thi sinh nao -> log, khong bo im lang.
+        tinh_khong_diem = sorted(set(quy_chieu["ma_tinh_34"]) - set(df["ma_tinh_34"].dropna()))
+        if tinh_khong_diem:
+            logger.warning("hop_nhat: %d tinh moi khong co dong diem thi: %s",
+                           len(tinh_khong_diem), tinh_khong_diem)
+
+        # Buoc 7: sap cot theo luoc_do_df va kiem so dong lan cuoi.
+        df = self._sap_cot_theo_luoc_do(df)
+        if len(df) != so_dong_goc:
+            raise LoiHopNhatKhoaError(f"hop_nhat doi so dong {so_dong_goc} -> {len(df)}")
+        logger.info("hop_nhat: xong %d dong x %d cot", len(df), df.shape[1])
+        return df
 
     def gan_tinh_vung(self, df: pd.DataFrame, quy_chieu: pd.DataFrame) -> pd.DataFrame:
         """Them ma_tinh_34, ten_tinh_34, ma_vung_6 va giu nguyen ma tinh goc.
@@ -1397,6 +1525,128 @@ class BoHopNhat:
                     len(ket_qua), trong_so)
         return ket_qua.reset_index()
 
+    @staticmethod
+    def _lay_khoi(cau_hinh: CauHinh, khoa: str) -> Mapping[str, Any]:
+        """Lay mot khoi tu dien o muc goc cua cau hinh, bao loi neu thieu."""
+        khoi = cau_hinh.lay(khoa)
+        if not isinstance(khoi, Mapping):
+            raise LoiCauHinhError(f"Cau hinh thieu khoi {khoa}")
+        return khoi
+
+    def _nguon_theo_lop(self, lop: type[NguonDuLieu]) -> list[NguonDuLieu]:
+        """Loc cac nguon la doi tuong cua lop cho truoc (giu thu tu khai bao)."""
+        return [nguon for nguon in self._cac_nguon.values() if isinstance(nguon, lop)]
+
+    def _doc_mot_nguon_bat_buoc(self, lop: type[NguonDuLieu]) -> pd.DataFrame:
+        """Doc nguon duy nhat thuoc lop cho truoc; khong co hoac co nhieu nguon thi bao loi."""
+        cac_nguon = self._nguon_theo_lop(lop)
+        if len(cac_nguon) != 1:
+            raise LoiCauHinhError(
+                f"BoHopNhat can dung 1 nguon {lop.__name__}, dang co {len(cac_nguon)}")
+        return cac_nguon[0].doc()
+
+    def _noi_ngang(self, cac_bang: list[pd.DataFrame], khoa: list[str],
+                   ten_bang: str) -> pd.DataFrame:
+        """Noi ngang cac bang cung cap (vd. HS va GV) theo khoa, 1 dong moi khoa moi bang."""
+        ket_qua = cac_bang[0]
+        for bang in cac_bang[1:]:
+            try:
+                ket_qua = ket_qua.merge(bang, on=khoa, how="outer", validate="1:1")
+            except pd.errors.MergeError as loi:
+                raise LoiHopNhatKhoaError(f"Bang {ten_bang} bi lap khoa {khoa}: {loi}",
+                                          ten_cot=",".join(khoa)) from loi
+        return ket_qua
+
+    def _bang_kinh_te_tinh_moi(self, quy_chieu: pd.DataFrame) -> pd.DataFrame | None:
+        """Doc cac bang JSON-stat (thu nhap, dan so), noi lai roi gop ve 34 tinh."""
+        cac_bang = [nguon.doc() for nguon in self._nguon_theo_lop(NguonJsonStatNso)]
+        if not cac_bang:
+            logger.warning("hop_nhat: khong co nguon JSON-stat, bo qua thu nhap/dan so")
+            return None
+        bang_tinh_cu = self._noi_ngang(cac_bang, ["ten_tinh_nso", "nam"], ten_bang="json_stat")
+        return self.gop_tinh_theo_trong_so(bang_tinh_cu, quy_chieu)
+
+    def _bang_ty_le_tinh_moi(self, quy_chieu: pd.DataFrame) -> pd.DataFrame | None:
+        """Lay so HS, GV cap 34 tinh (63 tinh thi gop, 34 tinh doc thang) roi tinh ty le.
+
+        Ty le la ty so cua tong sum(HS)/sum(GV), tinh sau khi gop tinh, khong lay trung
+        binh cac ty le tinh cu. Cap cot lay tu hop_nhat.cot_ty_le.
+        """
+        cac_nguon = self._nguon_theo_lop(NguonExcelNienGiam)
+        if not cac_nguon:
+            logger.warning("hop_nhat: khong co nguon Excel nien giam, bo qua ty le HS/GV")
+            return None
+
+        # Tach bang theo cot dia phuong: ten_tinh_nso (63 tinh cu) hay ten_tinh_34 (moi).
+        bang_63: list[pd.DataFrame] = []
+        bang_34: list[pd.DataFrame] = []
+        for nguon in cac_nguon:
+            bang = nguon.doc()
+            if "ten_tinh_34" in bang.columns:
+                bang_34.append(bang)
+            else:
+                bang_63.append(bang)
+
+        cac_phan: list[pd.DataFrame] = []
+        if bang_63:
+            bang_tinh_cu = self._noi_ngang(bang_63, ["ten_tinh_nso", "nam"], ten_bang="hs_gv_63")
+            cac_phan.append(self.gop_tinh_theo_trong_so(bang_tinh_cu, quy_chieu))
+        if bang_34:
+            bang_moi = self._noi_ngang(bang_34, ["ten_tinh_34", "nam"], ten_bang="hs_gv_34")
+            ten_sang_ma = quy_chieu[["ten_tinh_34", "ma_tinh_34"]].drop_duplicates()
+            bang_moi = self._ghep_trai(bang_moi, ten_sang_ma, ["ten_tinh_34"],
+                                       ten_bang="ten_tinh_34")
+            khong_khop = bang_moi["ma_tinh_34"].isna()
+            if khong_khop.any():
+                logger.warning("hop_nhat: %d dong bang 34 tinh khong khop ten, bo: %s",
+                               int(khong_khop.sum()),
+                               sorted(bang_moi.loc[khong_khop, "ten_tinh_34"].unique()))
+            cac_phan.append(bang_moi.loc[~khong_khop].drop(columns=["ten_tinh_34"]))
+        bang = pd.concat(cac_phan, ignore_index=True)
+
+        # Ty le = tu so / mau so; mau so <= 0 coi la thieu de tranh chia cho 0.
+        for cot_ra, (cot_tu, cot_mau) in self._lay_cau_hinh_hop_nhat("cot_ty_le").items():
+            if cot_tu in bang.columns and cot_mau in bang.columns:
+                mau_so = bang[cot_mau].where(bang[cot_mau] > 0)
+                bang[cot_ra] = bang[cot_tu] / mau_so
+        logger.info("hop_nhat: bang HS/GV %d dong (tinh moi x nam)", len(bang))
+        return bang
+
+    def _ghep_theo_nam_tham_chieu(self, df: pd.DataFrame, bang: pd.DataFrame,
+                                  nam_tham_chieu: Mapping[Any, Any] | None,
+                                  ten_bang: str) -> pd.DataFrame:
+        """Ghep bang cap (ma_tinh_34, nam) vao diem thi qua anh xa nam thi -> nam so lieu."""
+        if not nam_tham_chieu:
+            raise LoiCauHinhError(f"Cau hinh thieu anh xa nam tham chieu cho {ten_bang}")
+        anh_xa_nam = {int(nam_thi): int(nam) for nam_thi, nam in nam_tham_chieu.items()}
+        nam_can = df["nam_thi"].map(anh_xa_nam).astype("Int16")
+        bang_phai = bang.rename(columns={"nam": "_nam_tham_chieu"})
+        bang_phai["_nam_tham_chieu"] = bang_phai["_nam_tham_chieu"].astype("Int16")
+
+        ket_qua = self._ghep_trai(df.assign(_nam_tham_chieu=nam_can), bang_phai,
+                                  ["ma_tinh_34", "_nam_tham_chieu"], ten_bang=ten_bang)
+
+        # Log nam tham chieu ky thi can nhung bang khong co (vd. 2022 cho HS/GV): dong do NaN.
+        nam_thieu = sorted(set(nam_can.dropna()) - set(bang_phai["_nam_tham_chieu"].dropna()))
+        if nam_thieu:
+            logger.warning("hop_nhat: %s khong co nam %s, cac dong tuong ung de NaN",
+                           ten_bang, nam_thieu)
+        return ket_qua.drop(columns=["_nam_tham_chieu"])
+
+    def _sap_cot_theo_luoc_do(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Giu va sap cot theo luoc_do_df; cot thieu them NaN, cot trung gian bo (co log)."""
+        luoc_do = self._lay_khoi(self._cau_hinh, "luoc_do_df")
+        cot_luoc_do = [cot for nhom in luoc_do.values() for cot in nhom]
+        cot_thieu = [cot for cot in cot_luoc_do if cot not in df.columns]
+        if cot_thieu:
+            logger.warning("hop_nhat: thieu %d cot luoc do, them NaN: %s", len(cot_thieu),
+                           cot_thieu)
+        cot_trung_gian = [cot for cot in df.columns if cot not in cot_luoc_do]
+        if cot_trung_gian:
+            logger.info("hop_nhat: bo %d cot trung gian: %s", len(cot_trung_gian),
+                        cot_trung_gian)
+        return df.reindex(columns=cot_luoc_do)
+
     def _lay_cau_hinh_hop_nhat(self, khoa: str) -> Any:
         """Lay mot khoa trong khoi hop_nhat cua cau hinh, bao loi neu thieu."""
         khoi = self._cau_hinh.lay("hop_nhat") or {}
@@ -1431,5 +1681,37 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
 
     Ngoai le:
         LoiDuLieuError: duong dan khong ton tai hoac khong duoc ho tro.
+        DuLieuRongError: tep bang le khong co dong nao.
     """
-    raise NotImplementedError("Cai dat o Dot 2")
+    duong_dan = Path(duong_dan)
+    if not duong_dan.exists():
+        raise LoiDuLieuError("Duong dan nap_du_lieu khong ton tai", ten_tep=duong_dan)
+
+    # Thu muc: tim tep cau hinh ben trong (cau_hinh.yaml uu tien, hoac dung 1 tep cau_hinh*).
+    if duong_dan.is_dir():
+        cac_tep = sorted(duong_dan.glob("cau_hinh*.yaml"))
+        tep_mac_dinh = duong_dan / "cau_hinh.yaml"
+        if tep_mac_dinh in cac_tep:
+            duong_dan = tep_mac_dinh
+        elif len(cac_tep) == 1:
+            duong_dan = cac_tep[0]
+        else:
+            raise LoiDuLieuError(f"Thu muc can dung 1 tep cau_hinh*.yaml, co {len(cac_tep)}",
+                                 ten_tep=duong_dan)
+
+    duoi_tep = duong_dan.suffix.lower()
+    if duoi_tep in (".yaml", ".yml"):
+        logger.info("nap_du_lieu: hop nhat cac nguon theo %s", duong_dan.name)
+        return BoHopNhat.tu_cau_hinh(CauHinh.tu_yaml(duong_dan)).hop_nhat()
+    if duoi_tep == ".parquet":
+        bang = pd.read_parquet(duong_dan)
+    elif duoi_tep == ".csv":
+        # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
+        bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
+    else:
+        raise LoiDuLieuError(f"Khong ho tro duoi tep {duoi_tep}", ten_tep=duong_dan)
+    if bang.empty:
+        raise DuLieuRongError("Tep bang le khong co dong nao", ten_tep=duong_dan)
+    logger.info("nap_du_lieu: doc bang le %s: %d dong x %d cot", duong_dan.name, len(bang),
+                bang.shape[1])
+    return bang
