@@ -119,6 +119,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.08.px/"
       don_vi: truong
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2023, 2024]  # nien giam 30/9 cho ky 2024-2025; 2022 NSO khong co
       so_byte: 19670
       sha256: f973fea3c22bbfd6cfcf710ca560cb6a8bcb7758592fbaa7ab7cf0457a1ba051
       ten_cot_gia_tri: so_truong_thpt
@@ -128,6 +129,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.09.px/"
       don_vi: lop
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2023, 2024]  # nien giam 30/9 cho ky 2024-2025; 2022 NSO khong co
       so_byte: 11100
       sha256: 28ff6189d7cf3014ed56f89d0daca73cfb37b1bb1c7d629320a48b8b2f37d707
       ten_cot_gia_tri: so_lop_thpt
@@ -137,6 +139,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.11.px/"
       don_vi: nguoi
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2023, 2024]  # nien giam 30/9 cho ky 2024-2025; 2022 NSO khong co
       so_byte: 11090
       sha256: bdf9b4070b7267d681c6bc57938367cb806ce485fff1e5462303fc087407c219
       ten_cot_gia_tri: so_giao_vien_thpt
@@ -146,6 +149,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.14.px/"
       don_vi: nguoi
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2023, 2024]  # nien giam 30/9 cho ky 2024-2025; 2022 NSO khong co
       so_byte: 11579
       sha256: a6fb860e0c340e420aaf175800b572b2147db504988578abe174d22940115e78
       ten_cot_gia_tri: so_hoc_sinh_thpt
@@ -156,6 +160,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.01.px/"
       don_vi: truong
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2025]        # bang 34 tinh chi dung cho ky 2026
       so_byte: 9888
       sha256: c871fc66939b01f7b6cf012815fc94f47ec9c90ef34b28b1a76931400fc0fa11
       ten_cot_gia_tri: so_truong_thpt
@@ -166,6 +171,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.02.px/"
       don_vi: lop
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2025]        # bang 34 tinh chi dung cho ky 2026
       so_byte: 8556
       sha256: 1c4f62a750e938e873f84b00c855cf3e738ec6a94de095316422eb89e0f44e9a
       ten_cot_gia_tri: so_lop_thpt
@@ -176,6 +182,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.03.px/"
       don_vi: nguoi
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2025]        # bang 34 tinh chi dung cho ky 2026
       so_byte: 8644
       sha256: 964e68c9fd6e2e40ceba848c47bc22e35b328a9677c4a913bca4713b3d218377
       ten_cot_gia_tri: so_giao_vien_thpt
@@ -194,6 +201,7 @@ nguon_nso:
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.04.px/"
       don_vi: nguoi
       dong_tieu_de: [2, 3]  # chi so dong tu 0: nam, cap hoc/loai truong
+      nam_giu: [2025]        # bang 34 tinh chi dung cho ky 2026
       so_byte: 8603
       sha256: 955509217c14852fa521e4dbf18ef15f503428298100728b94cc2af1a0eabdf1
       ten_cot_gia_tri: so_hoc_sinh_thpt

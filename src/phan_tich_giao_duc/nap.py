@@ -9,7 +9,7 @@ import math
 import re
 import unicodedata
 import zipfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -777,6 +777,7 @@ class NguonExcelNienGiam(NguonDuLieu):
         ten_cot_dia_phuong: ten cot dia phuong dau ra (mac dinh ten_tinh_nso).
         quy_tac_ten: quy tac chuan hoa ten tinh (tuy chon).
         sua_loi_nguon: quy tac sua loi lech dong cua nguon (tuy chon).
+        nam_giu: cac nam so lieu duoc giu (tuy chon; bo trong thi giu moi nam).
 
     Tra ve:
         Khong tra ve gia tri khi khoi tao; goi doc() de nhan bang phang da chuan hoa.
@@ -786,7 +787,8 @@ class NguonExcelNienGiam(NguonDuLieu):
     """
 
     COT_DIA_PHUONG = "dia_phuong"
-    KHUON_COT_NAM = re.compile(r"^(?P<nam>\d{4})_(?P<cap_hoc>.+)$")
+    # Cot nam sau khi lam phang: "2024_<cap hoc>" hoac "so_bo_2024_<cap hoc>" (nhan "Sơ bộ").
+    KHUON_COT_NAM = re.compile(r"^(?:so_bo_)?(?P<nam>\d{4})_(?P<cap_hoc>.+)$")
 
     def __init__(
         self,
@@ -797,6 +799,7 @@ class NguonExcelNienGiam(NguonDuLieu):
         ten_cot_dia_phuong: str = "ten_tinh_nso",
         quy_tac_ten: Mapping[str, Any] | None = None,
         sua_loi_nguon: Mapping[str, Any] | None = None,
+        nam_giu: Iterable[int] | None = None,
     ) -> None:
         """Khoi tao nguon Excel kem vi tri cac dong tieu de va tham so tu cau_hinh.yaml.
 
@@ -808,6 +811,8 @@ class NguonExcelNienGiam(NguonDuLieu):
             ten_cot_dia_phuong: ten cot dia phuong dau ra (ten_tinh_nso hoac ten_tinh_34).
             quy_tac_ten: khoi chuan_hoa_ten_tinh (thay_ky_tu, bi_danh, nhan_loai_bo).
             sua_loi_nguon: quy tac sua loi lech dong cua nguon (neu bang co loi).
+            nam_giu: cac nam can giu (vd. [2023, 2024] cho bang 63 tinh, [2025] cho bang
+                34 tinh) de hai bo bang khong chong nam; None thi giu moi nam co trong tep.
 
         Tra ve:
             Khong tra ve gia tri.
@@ -822,6 +827,7 @@ class NguonExcelNienGiam(NguonDuLieu):
         self._ten_cot_dia_phuong = ten_cot_dia_phuong
         self._quy_tac_ten = dict(quy_tac_ten or {})
         self._sua_loi_nguon = dict(sua_loi_nguon or {})
+        self._nam_giu = {int(nam) for nam in nam_giu} if nam_giu is not None else None
 
     def _doc_tho(self) -> pd.DataFrame:
         """Doc tep Excel voi dtype object, giu nguyen gia tri goc.
@@ -869,11 +875,19 @@ class NguonExcelNienGiam(NguonDuLieu):
         logger.info("%s: bo %d dong khong co ten dia phuong", ten_tep, int(la_dong_trong.sum()))
 
         # Buoc 2: giu cac cot "<nam>_<cap hoc>" dung cap hoc khai bao; nho nam cua moi cot.
+        # Cot dung cap hoc ma khong doc duoc nam thi canh bao, khong bo im lang.
         nam_theo_cot: dict[str, int] = {}
+        cot_khong_ro_nam: list[str] = []
         for ten_cot in bang.columns:
             khop = self.KHUON_COT_NAM.match(ten_cot)
             if khop and khop.group("cap_hoc") == self._cap_hoc_giu:
                 nam_theo_cot[ten_cot] = int(khop.group("nam"))
+            elif not khop and ten_cot.endswith(self._cap_hoc_giu):
+                cot_khong_ro_nam.append(ten_cot)
+        if cot_khong_ro_nam:
+            logger.warning("%s: bo %d cot dung cap hoc nhung khong doc duoc nam: %s",
+                           ten_tep, len(cot_khong_ro_nam), cot_khong_ro_nam)
+        nam_theo_cot = self._loc_nam_giu(nam_theo_cot)
         if not nam_theo_cot:
             raise ThieuCotError("Khong co cot nam nao cua cap hoc can giu.",
                                 ten_tep=self.duong_dan, ten_cot=self._cap_hoc_giu)
@@ -959,6 +973,33 @@ class NguonExcelNienGiam(NguonDuLieu):
         logger.info("%s: lam phang %d tang tieu de thanh %d cot", self.duong_dan.name,
                     len(self._dong_tieu_de), len(ten_cot_phang))
         return than_bang
+
+    def _loc_nam_giu(self, nam_theo_cot: dict[str, int]) -> dict[str, int]:
+        """Chi giu cac cot co nam nam trong nam_giu (YAML), ghi log nam bi bo va nam thieu.
+
+        Bang 63 tinh va bang 34 tinh khai bao nam_giu khac nhau de khong chong nam: neu
+        NSO them cot so bo vao bang 63 tinh, nam do bi bo o day thay vi lam lap khoa ghep.
+
+        Tham so:
+            nam_theo_cot: ten cot -> nam, cac cot dung cap hoc can giu.
+
+        Tra ve:
+            Tu dien da loc; giu nguyen neu khong khai bao nam_giu.
+
+        Ngoai le:
+            Khong phat sinh ngoai le; truong hop thieu nam chi ghi canh bao.
+        """
+        if self._nam_giu is None:
+            return nam_theo_cot
+        ten_tep = self.duong_dan.name
+        da_loc = {cot: nam for cot, nam in nam_theo_cot.items() if nam in self._nam_giu}
+        nam_bo = sorted(set(nam_theo_cot.values()) - set(da_loc.values()))
+        nam_thieu = sorted(self._nam_giu - set(da_loc.values()))
+        logger.info("%s: nam_giu %s, bo %d nam ngoai danh sach %s", ten_tep,
+                    sorted(self._nam_giu), len(nam_bo), nam_bo)
+        if nam_thieu:
+            logger.warning("%s: tep khong co nam %s trong nam_giu", ten_tep, nam_thieu)
+        return da_loc
 
     def _sua_loi_lech_dong(self, ten: pd.Series, gia_tri: pd.DataFrame) -> pd.DataFrame:
         """Sua loi nguon so lieu lech len mot dong theo khoi sua_loi_nguon (ke hoach muc 1.4).
@@ -1407,7 +1448,8 @@ class BoHopNhat:
                     cau_hinh.giai_duong_dan(khoi["duong_dan"]), khoi["dong_tieu_de"],
                     khoi["ten_cot_gia_tri"], nso["cap_hoc_giu"],
                     ten_cot_dia_phuong=khoi.get("ten_cot_dia_phuong", "ten_tinh_nso"),
-                    quy_tac_ten=quy_tac_ten, sua_loi_nguon=khoi.get("sua_loi_nguon"))
+                    quy_tac_ten=quy_tac_ten, sua_loi_nguon=khoi.get("sua_loi_nguon"),
+                    nam_giu=khoi.get("nam_giu"))
 
         # 3. World Bank: chi cac bo dung_trong_nap: true (MPM; SPID chua chot).
         world_bank = cls._lay_khoi(cau_hinh, "nguon_world_bank")
