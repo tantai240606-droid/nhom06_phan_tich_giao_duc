@@ -115,6 +115,47 @@ def test_nap_du_lieu_excel_tieu_de_hai_tang(tmp_path: Path) -> None:
     ]
 
 
+def _tao_excel_ba_nam(tmp_path: Path, nhan_nam_cuoi: object) -> Path:
+    """Dung tep Excel giao vien 3 nam (2023, 2024, nhan_nam_cuoi), 2 tinh, cot THPT."""
+    so_do = Workbook()
+    trang = so_do.active
+    trang.append(["Số giáo viên phổ thông chia theo Địa phương, Năm và Cấp học"])
+    trang.append([])
+    trang.append([None, 2023, 2024, nhan_nam_cuoi])
+    trang.append([None, "Trung học phổ thông", "Trung học phổ thông", "Trung học phổ thông"])
+    trang.append(["Hà Nội", 4, 5, 6])
+    trang.append(["Sơn La", 2, 3, 4])
+    tep = tmp_path / "giao_vien_ba_nam.xlsx"
+    so_do.save(tep)
+    return tep
+
+
+def test_nap_du_lieu_excel_loc_nam_giu(tmp_path: Path) -> None:
+    """nam_giu trong YAML chi giu dung cac nam khai bao, bo nam con lai."""
+    tep = _tao_excel_ba_nam(tmp_path, 2025)
+    nguon = NguonExcelNienGiam(tep, dong_tieu_de=[2, 3], ten_cot_gia_tri="so_giao_vien",
+                               cap_hoc_giu="Trung học phổ thông", nam_giu=[2023, 2024])
+
+    bang = nguon.doc()
+
+    # Tinh tay: 2 tinh x 2 nam giu = 4 dong; nam 2025 bi bo.
+    assert sorted(bang["nam"].unique().tolist()) == [2023, 2024]
+    assert len(bang) == 4
+
+
+def test_nap_du_lieu_excel_nhan_so_bo(tmp_path: Path) -> None:
+    """Tieu de "Sơ bộ 2025" van doc ra nam 2025, khong bi bo im lang."""
+    tep = _tao_excel_ba_nam(tmp_path, "Sơ bộ 2025")
+    nguon = NguonExcelNienGiam(tep, dong_tieu_de=[2, 3], ten_cot_gia_tri="so_giao_vien",
+                               cap_hoc_giu="Trung học phổ thông")
+
+    bang = nguon.doc()
+
+    # Tinh tay: Ha Noi nam 2025 (cot "Sơ bộ 2025") co 6 giao vien.
+    la_ha_noi_2025 = (bang["ten_tinh_nso"] == "Hà Nội") & (bang["nam"] == 2025)
+    assert bang.loc[la_ha_noi_2025, "so_giao_vien"].tolist() == [6.0]
+
+
 def test_nap_du_lieu_bang_rong(tmp_path: Path) -> None:
     """Tep quy chieu khong co dong nao bao DuLieuRongError."""
     tep = tmp_path / "nghi_quyet_rong.txt"
