@@ -204,7 +204,8 @@ class QuyTacGiaTriThieu(QuyTacLamSach):
 
     def __init__(self, xu_ly: str = "bo_dong") -> None:
         """Khoi tao quy tac voi cach xu ly dong thieu doc tu yaml
-        Tham so
+
+        Tham so:
             xu_ly: "bo_dong" de loai dong thieu, "giu_dong" de chi dem
 
         Tra ve:

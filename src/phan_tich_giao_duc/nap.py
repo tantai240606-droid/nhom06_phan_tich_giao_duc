@@ -511,7 +511,22 @@ def chuan_hoa_ten_tinh(
 
 
 class NguonJsonStatNso(NguonDuLieu):
-    """Doc tep JSON-stat 1.x cua NSO va bung cac chieu thanh bang dai."""
+    """Doc tep JSON-stat 1.x cua NSO va bung cac chieu thanh bang dai.
+
+    Tham so:
+        duong_dan: duong dan toi tep JSON-stat goc.
+        chieu_dia_phuong: ten chieu chua ten tinh trong dimension.id.
+        chieu_nam: ten chieu chua nhan nam.
+        ten_cot_gia_tri: ten cot so lieu dau ra (vd. thu_nhap_bq_thang).
+        loc_chieu: chieu phu va nhan can giu (tuy chon).
+        quy_tac_ten: quy tac chuan hoa ten tinh (tuy chon).
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan bang dai da chuan hoa.
+
+    Ngoai le:
+        LoiDuLieuError: khi tep JSON-stat khong hop le hoac thieu chieu can thiet.
+    """
 
     def __init__(
         self,
@@ -752,7 +767,23 @@ def bo_dau_ten_cot(nhan: object) -> str:
 
 
 class NguonExcelNienGiam(NguonDuLieu):
-    """Doc tep Excel nien giam tieu de 2 tang thanh bang phang."""
+    """Doc tep Excel nien giam tieu de 2 tang thanh bang phang.
+
+    Tham so:
+        duong_dan: duong dan toi tep Excel goc.
+        dong_tieu_de: chi so cac dong tieu de tinh tu 0.
+        ten_cot_gia_tri: ten cot so lieu dau ra.
+        cap_hoc_giu: nhan tang tieu de duoi can giu.
+        ten_cot_dia_phuong: ten cot dia phuong dau ra (mac dinh ten_tinh_nso).
+        quy_tac_ten: quy tac chuan hoa ten tinh (tuy chon).
+        sua_loi_nguon: quy tac sua loi lech dong cua nguon (tuy chon).
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan bang phang da chuan hoa.
+
+    Ngoai le:
+        LoiDuLieuError: khi tep Excel khong hop le hoac sai cau truc tieu de.
+    """
 
     COT_DIA_PHUONG = "dia_phuong"
     KHUON_COT_NAM = re.compile(r"^(?P<nam>\d{4})_(?P<cap_hoc>.+)$")
@@ -995,7 +1026,25 @@ class NguonExcelNienGiam(NguonDuLieu):
 
 
 class NguonExcelSpid(NguonDuLieu):
-    """Doc sheet so lieu cua SPID hoac MPM va giu cac chi so can dung."""
+    """Doc sheet so lieu cua SPID hoac MPM va giu cac chi so can dung.
+
+    Tham so:
+        duong_dan: duong dan toi tep Excel goc.
+        sheet: ten sheet chua so lieu.
+        cot_chi_so: anh xa ma chi so World Bank sang ten cot dau ra.
+        loc_dong: dieu kien loc dong theo cot va gia tri.
+        ma_vung_theo_geo_code: anh xa geo_code sang ma_vung_6.
+        cot_vung: ten cot chua geo_code.
+        cot_nam: ten cot nam khao sat.
+        nam_chon: "moi_nhat" hoac nam cu the (mac dinh "moi_nhat").
+        tu_dien: thong tin sheet Dictionary de doi chieu chi so (tuy chon).
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan bang chi so theo vung.
+
+    Ngoai le:
+        LoiDuLieuError: khi tep Excel thieu sheet hoac thieu cot dinh danh.
+    """
 
     def __init__(
         self,
@@ -1162,7 +1211,18 @@ class NguonExcelSpid(NguonDuLieu):
 
 
 class NguonVanBanHanhChinh(NguonDuLieu):
-    """Trich bang quy chieu 63 tinh cu, 34 tinh moi va 6 vung bang Regex."""
+    """Trich bang quy chieu 63 tinh cu, 34 tinh moi va 6 vung bang Regex.
+
+    Tham so:
+        duong_dan: duong dan toi tep van ban quy chieu sap nhap tinh.
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi doc() de nhan bang quy chieu.
+
+    Ngoai le:
+        LoiDuLieuError: khi tep khong phai UTF-8 hoac khong co dong hop le.
+        LoiHopNhatKhoaError: khi khoa ma_thi_63, ten_tinh_nso hoac ma_tinh_34 mau thuan.
+    """
 
     KHUON_DONG = re.compile(
         r"^(?P<ma_thi_63>\d{2}) \| (?P<ten_tinh_nso>[^|]+) \| (?P<ma_tinh_34>\d{2})"
@@ -1254,7 +1314,19 @@ class NguonVanBanHanhChinh(NguonDuLieu):
 
 
 class BoHopNhat:
-    """Quy diem thi va chi tieu tinh ve 34 tinh roi ghep cac nguon thanh mot bang."""
+    """Quy diem thi va chi tieu tinh ve 34 tinh roi ghep cac nguon thanh mot bang.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        cac_nguon: tu dien ten nguon va doi tuong NguonDuLieu tuong ung.
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao; goi hop_nhat() de ghep thanh bang 29 cot.
+
+    Ngoai le:
+        LoiCauHinhError: khi hai nguon cung lop tro toi cung mot tep vat ly.
+        LoiHopNhatKhoaError: khi khoa ghep bi trung lap hoac so dong thay doi.
+    """
 
     def __init__(self, cau_hinh: CauHinh, cac_nguon: Mapping[str, NguonDuLieu]) -> None:
         """Khoi tao bo hop nhat tu cau hinh va cac nguon da tao.
