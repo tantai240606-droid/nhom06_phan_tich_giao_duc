@@ -12,11 +12,18 @@ from phan_tich_giao_duc.lop_co_so import (
     CotToanThieuError,
     DuLieuRongError,
     LoiCauHinhError,
+    LoiDuLieuError,
     QuyTacLamSach,
     ThieuCotError,
 )
 
 logger = logging.getLogger(__name__)
+CAC_KHOA_THONG_KE: tuple[str, ...] = (
+    "gia_tri_thieu",
+    "ban_ghi_trung",
+    "kieu_sai",
+    "danh_muc_chuan_hoa",
+)
 
 
 def _kiem_tra_dau_vao(
@@ -576,6 +583,32 @@ class BoLamSach:
         )
         return df_hien_tai, so_loi
 
+    def thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+        """Chay lai bo quy tac tren (truoc), doi chieu voi (sau), tra 4 khoa dem khuyet tat
+        Hieu so dong len(truoc) - len(sau) khong tach duoc 4 loai khuyet tat, va
+        kieu_sai, danh_muc_chuan_hoa dem o/dong bi sua chu khong bi xoa, nen phai
+        chay lai cac quy tac tren truoc (truoc khong bi sua vi chay() dung df.copy())
+
+        Tham so:
+            truoc: bang hop nhat dau vao lam sach (dau ra giai doan nap)
+            sau: bang da lam sach tu chinh bang truoc
+
+        Tra ve:
+            Tu dien dung 4 khoa CAC_KHOA_THONG_KE, gia tri int; loai khong co quy tac la 0
+
+        Ngoai le:
+            DuLieuRongError: khi bang truoc rong
+            ThieuCotError, CotToanThieuError: do tung quy tac phat sinh tren truoc
+            LoiDuLieuError: khi so dong cua sau khac ket qua lam sach cua truoc
+        """
+        df_tinh_lai, so_loi = self.chay(truoc)
+        if len(df_tinh_lai) != len(sau):
+            raise LoiDuLieuError(
+                f"Bang sau ({len(sau)} dong) khong khop ket qua lam sach "
+                f"cua bang truoc ({len(df_tinh_lai)} dong)."
+            )
+        return {khoa: int(so_loi.get(khoa, 0)) for khoa in CAC_KHOA_THONG_KE}
+
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     """Vo mong: tao BoLamSach tu cau hinh mac dinh va tra ve bang sach
@@ -593,3 +626,24 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     bo = BoLamSach.tu_cau_hinh(CauHinh.tu_yaml())
     df_sach, _ = bo.chay(df)
     return df_sach
+
+
+def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+    """Vo mong: tao BoLamSach tu cau hinh mac dinh va tra ve 4 so thong ke lam sach
+
+    Chi dem tren bang diem thi hop nhat; loi dinh dang bang phu S2-S4 da ghi log o nap
+    va khong cong vao day. Khong sua truoc, sau va khong ghi tep
+
+    Tham so:
+        truoc: bang hop nhat dau vao lam sach (dau ra giai doan nap)
+        sau: bang da lam sach tu chinh bang truoc (vd ket qua lam_sach(truoc))
+
+    Tra ve:
+        {"gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"} kieu int
+
+    Ngoai le:
+        LoiCauHinhError: khi cau_hinh.yaml thieu khoi lam_sach hoac khoa bat buoc
+        DuLieuRongError: khi bang truoc rong
+        LoiDuLieuError: khi so dong cua sau khong khop ket qua lam sach cua truoc
+    """
+    return BoLamSach.tu_cau_hinh(CauHinh.tu_yaml()).thong_ke(truoc, sau)
