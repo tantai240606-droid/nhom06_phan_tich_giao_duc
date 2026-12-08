@@ -300,6 +300,15 @@ lam_sach:
   xu_ly_gia_tri_thieu: "bo_dong"
   # QuyTacBanGhiTrung: chi xet tren dong sbd.notna(), keep="first"
   khoa_ban_ghi_trung: [nam_thi, sbd]
+  # QuyTacChuanHoaDanhMuc (chay cuoi):
+  # o rong/chi co khoang trang la NA hop le (khong tinh)
+  # o ngoai danh muc doi thanh NA va ghi log, dem danh_muc_chuan_hoa theo dong
+  # gia tri danh muc phai viet hoa san (so sau khi upper)
+  danh_muc_hop_le:
+    ma_mon_ngoai_ngu: [N1, N2, N3, N4, N5, N6, N7]
+    he_chuong_trinh: [CT2006, CT2018]
+    ma_vung_6: [DBSH, TDMNPB, BTB_DHMT, TAY_NGUYEN, DNB, DBSCL]
+  cot_category: [he_chuong_trinh, he_ma_tinh, ma_vung_6, ma_mon_ngoai_ngu]
 
 du_lieu_mau:
   diem_thi: tests/du_lieu_mau/diem_thi_mau.csv
