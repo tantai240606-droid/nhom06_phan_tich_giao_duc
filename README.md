@@ -155,6 +155,7 @@ nhom06_phan_tich_giao_duc/
 
 Goi `phan_tich_giao_duc` gom **26 lop**: 20 lop nghiep vu va 6 lop ngoai le. Cot "Lop" ghi lop
 cha trong ngoac; moi ngoai le chu dong deu thuoc cay `LoiDuLieuError`.
+So do lop UML (ke thua, quan he chua): `tai_lieu/so_do_lop.png` (nguon Graphviz `tai_lieu/so_do_lop.dot`).
 
 | Lop (ke thua) | Tep | Trach nhiem |
 | --- | --- | --- |
