@@ -15,30 +15,35 @@ seed: 20262
 du_lieu_diem_thi:
   "2023":
     duong_dan: "data/raw/du_lieu_diem_thi_2023.csv"
+    drive_id: "1s3nIVpzqXg2sI3PUXyMDG5DSPU-H3Ql9"  # Kenh 1, tai_du_lieu.py
     he_chuong_trinh: "CT2006"
     he_ma_tinh: "63_tinh"
     kich_thuoc_byte: 93106279
     sha256: "aa72f644cc9853124905852d5037df2f278677b423d6f7e98abcd449f532ca34"
   "2024":
     duong_dan: "data/raw/du_lieu_diem_thi_2024.csv"
+    drive_id: "1AoIrVr7uQDfm-fuNIabpSTmDKL4WvKAi"  # Kenh 1, tai_du_lieu.py
     he_chuong_trinh: "CT2006"
     he_ma_tinh: "63_tinh"
     kich_thuoc_byte: 96795073
     sha256: "8bd378131f5cb12ac4cd327fd5c0a128a577c5436b92c8fcdc2cb84ec3f3c6bb"
   "2025_ct2006":
     duong_dan: "data/raw/du-lieu-diem-thi-2025-ct2006.csv"
+    drive_id: "11iHieBTiNwhsSnsFAHbCqQ0YdD8_ry7M"  # Kenh 1, tai_du_lieu.py
     he_chuong_trinh: "CT2006"
     he_ma_tinh: "63_tinh"
     kich_thuoc_byte: 1476040
     sha256: "fec1a930a064774e558f51327fa8647cf0a857f781fac41b8105b458960493fb"
   "2025_ct2018":
     duong_dan: "data/raw/du-lieu-diem-thi-2025-ct2018.csv"
+    drive_id: "1W5_0o05hZ9MF4oRB4h3SIdiM7-OUd--Q"  # Kenh 1, tai_du_lieu.py
     he_chuong_trinh: "CT2018"
     he_ma_tinh: "63_tinh"
     kich_thuoc_byte: 76591198
     sha256: "f40b57e69de5b68951719f2f01281047c716d8c5d2e9963eb909e5335b6010b3"
   "2026":
     duong_dan: "data/raw/du_lieu_diem_thi_2026.csv"
+    drive_id: "1frObpaY6NcjvB0kJwnttnBVWNV6LVttY"  # Kenh 1, tai_du_lieu.py
     he_chuong_trinh: "CT2018"
     # Cot Tinh 2026 gom 34 ma tinh moi phan tan trong khoang 1..96, mat so 0 dau; zfill(2) trung ma_tinh_34
     he_ma_tinh: "34_tinh"
@@ -47,6 +52,7 @@ du_lieu_diem_thi:
 
 lich_ky_thi:
   duong_dan: "data/external/lich_ky_thi.csv"
+  drive_id: "1CR-sbCIlEOLqi5a5tvWsgX64chHrlnez"  # Kenh 1, tai_du_lieu.py
   kich_thuoc_byte: 529
   sha256: "42e51ca904b2f08ac4c50834f1c1004eb9d4ede4e3d02799b1b55e39a0af231a"
 
@@ -92,6 +98,7 @@ nguon_nso:
   json_stat:
     thu_nhap:
       duong_dan: data/raw/nso_thu_nhap_tinh.json
+      drive_id: "1xNQVVh03KfCms7FLvmZZkjtCq04nA6Ul"  # Kenh 1, tai_du_lieu.py
       ma_bang: V14.28.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Y%20t%E1%BA%BF%2C%20v%C4%83n%20h%C3%B3a%20v%C3%A0%20MSDC/Y%20t%E1%BA%BF%2C%20v%C4%83n%20h%C3%B3a%20v%C3%A0%20MSDC/V14.28.px/"
       don_vi: nghin dong/nguoi/thang
@@ -103,6 +110,7 @@ nguon_nso:
       ten_cot_gia_tri: thu_nhap_bq_thang
     dan_so:
       duong_dan: data/raw/nso_dan_so_tinh.json
+      drive_id: "1Bp0JhnYQRf_G1_2OofBw9vldfQTp2E9a"  # Kenh 1, tai_du_lieu.py
       ma_bang: V02.03-07.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/D%C3%A2n%20s%E1%BB%91%20v%C3%A0%20lao%20%C4%91%E1%BB%99ng/V02.03-07.px/"
       don_vi: nghin nguoi
@@ -115,6 +123,7 @@ nguon_nso:
   excel_nien_giam:
     truong:
       duong_dan: data/raw/nso_giao_duc_thpt_truong_tinh.xlsx
+      drive_id: "1Y9GzCONRRgOwkrda_mC4b3PQzfJ-W9St"  # Kenh 1, tai_du_lieu.py
       ma_bang: V13.08.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.08.px/"
       don_vi: truong
@@ -125,6 +134,7 @@ nguon_nso:
       ten_cot_gia_tri: so_truong_thpt
     lop:
       duong_dan: data/raw/nso_giao_duc_thpt_lop_tinh.xlsx
+      drive_id: "1UlmFswDV1zpxd0JmXDjlwLN8NeFHX8wd"  # Kenh 1, tai_du_lieu.py
       ma_bang: V13.09.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.09.px/"
       don_vi: lop
@@ -135,6 +145,7 @@ nguon_nso:
       ten_cot_gia_tri: so_lop_thpt
     giao_vien:
       duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_tinh.xlsx
+      drive_id: "1HRBsBHjLoErqu72qvKFsJWuzxQDI3cFv"  # Kenh 1, tai_du_lieu.py
       ma_bang: V13.11.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.11.px/"
       don_vi: nguoi
@@ -145,6 +156,7 @@ nguon_nso:
       ten_cot_gia_tri: so_giao_vien_thpt
     hoc_sinh:
       duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_tinh.xlsx
+      drive_id: "1CLdbJEbqxEwD_NofGs9CgjDyat_FnkmM"  # Kenh 1, tai_du_lieu.py
       ma_bang: V13.14.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/Khoa%20hoc%20c%C3%B4ng%20ngh%E1%BB%87%2C%20Gi%C3%A1o%20d%E1%BB%A5c/V13.14.px/"
       don_vi: nguoi
@@ -156,6 +168,7 @@ nguon_nso:
   excel_nien_giam_34tinh:
     truong:
       duong_dan: data/raw/nso_giao_duc_thpt_truong_34tinh.xlsx
+      drive_id: "1F-15QlAsAypgjXaJuDSruAUtnkkwI_W4"  # Kenh 1, tai_du_lieu.py
       ma_bang: PL.V13.01.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.01.px/"
       don_vi: truong
@@ -167,6 +180,7 @@ nguon_nso:
       ten_cot_dia_phuong: ten_tinh_34   # bang 34 tinh dung ten tinh moi
     lop:
       duong_dan: data/raw/nso_giao_duc_thpt_lop_34tinh.xlsx
+      drive_id: "1_p1S3Hjqd4o6uCX4S8nFtqgQKzYAqXws"  # Kenh 1, tai_du_lieu.py
       ma_bang: PL.V13.02.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.02.px/"
       don_vi: lop
@@ -178,6 +192,7 @@ nguon_nso:
       ten_cot_dia_phuong: ten_tinh_34
     giao_vien:
       duong_dan: data/raw/nso_giao_duc_thpt_giao_vien_34tinh.xlsx
+      drive_id: "1fp68IIJrfJOESjRgZMgu6_EetJuLGimM"  # Kenh 1, tai_du_lieu.py
       ma_bang: PL.V13.03.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.03.px/"
       don_vi: nguoi
@@ -197,6 +212,7 @@ nguon_nso:
         tinh_trong_vung: ["Vĩnh Long", "Đồng Tháp", "An Giang", "Cần Thơ", "Cà Mau"]
     hoc_sinh:
       duong_dan: data/raw/nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx
+      drive_id: "16PsXaCGgkihnKqONW2szAPXjb1LUWlRe"  # Kenh 1, tai_du_lieu.py
       ma_bang: PL.V13.04.px
       url: "https://pxweb.nso.gov.vn/pxweb/vi/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PLV13Gi%C3%A1o%20d%E1%BB%A5c/PL.V13.04.px/"
       don_vi: nguoi
@@ -218,6 +234,7 @@ nguon_world_bank:
     VNM_2015_GAULx_6: DBSCL
   spid:
     duong_dan: data/raw/AM26_-_SPID_data.xlsx
+    drive_id: "1-CjZmNcxQ5jE5uxfgcUf5r1DrACG5-zs"  # Kenh 1, tai_du_lieu.py
     ma_bo_du_lieu: "0064796"
     url: "https://datacatalogfiles.worldbank.org/ddh-published/0064796/DR0092191/AM26%20-%20SPID%20data.xlsx"
     giay_phep: CC BY 4.0
@@ -235,6 +252,7 @@ nguon_world_bank:
       gini: he_so_gini_vung
   mpm:
     duong_dan: data/raw/Subnational_MPM.xlsx
+    drive_id: "1P2pfI7ctewPslFtGJaUD-Ze2CIeeIBvT"  # Kenh 1, tai_du_lieu.py
     ma_bo_du_lieu: "0064796"
     url: "https://datacatalogfiles.worldbank.org/ddh-published/0064796/DR0092190/AM26%20-%20Subnational%20MPM.xlsx"
     giay_phep: CC BY 4.0
@@ -254,6 +272,7 @@ nguon_world_bank:
 nguon_van_ban:
   nghi_quyet:
     duong_dan: data/external/nghi_quyet_sap_nhap_tinh.txt
+    drive_id: "1ky2UKGSS5vcccohpJFW0hsQGPpHB2qd6"  # Kenh 1, tai_du_lieu.py
     can_cu: "Nghi quyet 202/2025/QH15 (ghep tinh); Nghi quyet 60-NQ/TW (trung tam hanh chinh)"
     can_cu_vung: "6 vung World Bank 0064796, dia gioi truoc sap nhap"
     so_byte: 2815
