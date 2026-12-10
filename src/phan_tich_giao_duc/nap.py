@@ -1811,6 +1811,37 @@ class BoHopNhat:
         return ket_qua
 
 
+def _ep_ngay_thi_bang_le(bang: pd.DataFrame) -> pd.DataFrame:
+    """Ep cot ngay_thi cua bang le CSV ve datetime64[ns] nhu hop dong luoc do.
+
+    CSV khong luu kieu nen ngay_thi doc ra la chuoi; Parquet da giu san kieu. O rong,
+    chi co khoang trang hoac khong ep duoc thanh NaT (khong bao loi) de QuyTacKieuDuLieu
+    van dem cac o nay vao kieu_sai nhu khi nhan bang tu giai doan nap.
+
+    Tham so:
+        bang: Bang le vua doc tu CSV, co the khong co cot ngay_thi.
+
+    Tra ve:
+        Bang da ep ngay_thi sang datetime64[ns]; khong co cot thi tra ve nguyen bang.
+
+    Ngoai le:
+        Khong phat sinh ngoai le.
+    """
+    if "ngay_thi" not in bang.columns:
+        return bang
+    # Chuan bi chuoi giong QuyTacKieuDuLieu: bo khoang trang, o "" coi nhu thieu.
+    ngay_chuoi = bang["ngay_thi"].astype("string").str.strip().replace("", pd.NA)
+    ngay_ep = pd.to_datetime(ngay_chuoi, errors="coerce")
+    so_o_khong_ep_duoc = int((ngay_chuoi.notna() & ngay_ep.isna()).sum())
+    if so_o_khong_ep_duoc > 0:
+        logger.warning("nap_du_lieu: %d o ngay_thi khong ep duoc sang ngay, giu NaT",
+                       so_o_khong_ep_duoc)
+    bang["ngay_thi"] = ngay_ep.astype("datetime64[ns]")
+    logger.info("nap_du_lieu: ep ngay_thi sang datetime64[ns], %d o NaT",
+                int(bang["ngay_thi"].isna().sum()))
+    return bang
+
+
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Nap va hop nhat cac nguon, hoac doc mot tep bang le cung luoc do.
 
@@ -1849,6 +1880,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     elif duoi_tep == ".csv":
         # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
         bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
+        bang = _ep_ngay_thi_bang_le(bang)
     else:
         raise LoiDuLieuError(f"Khong ho tro duoi tep {duoi_tep}", ten_tep=duong_dan)
     if bang.empty:
