@@ -1,0 +1,152 @@
+// So do lop UML goi phan_tich_giao_duc: 26 lop = 20 nghiep vu + 6 ngoai le.
+// Dung cho bao cao muc 4 va slide 5. Xuat anh tu goc kho:
+//   dot -Tpng -Gdpi=200 tai_lieu/so_do_lop.dot -o tai_lieu/so_do_lop.png
+//   dot -Tpdf tai_lieu/so_do_lop.dot -o tai_lieu/so_do_lop.pdf
+// Ky hieu: mui tam giac rong = ke thua; hinh thoi dac = quan he chua (lop chua giu doi tuong
+// trong thuoc tinh va goi phuong thuc cua no; hinh thoi nam o lop chua); net dut = phu thuoc (dung/phat ngoai le).
+// Lop truu tuong in nghieng kem <<abstract>>.
+
+digraph so_do_lop {
+    graph [rankdir=BT, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.55,
+           newrank=true, label="So do lop goi phan_tich_giao_duc (26 lop: 20 nghiep vu + 6 ngoai le)",
+           labelloc=t, fontsize=16];
+    node  [shape=plaintext, fontname="Helvetica", fontsize=9];
+    edge  [fontname="Helvetica", fontsize=8];
+
+    // ---------- Tang co so (lop_co_so.py, cau_hinh.py) ----------
+    CauHinh [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FFF8E1">
+        <tr><td bgcolor="#FFE082"><b>CauHinh</b></td></tr>
+        <tr><td align="left">tu_yaml(duong_dan) : CauHinh<br align="left"/>lay(khoa, mac_dinh)<br align="left"/>giai_duong_dan(duong_dan)<br align="left"/>seed, thong_tin_nhom, du_lieu<br align="left"/></td></tr>
+      </table>>];
+
+    NguonDuLieu [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#90CAF9"><i>&lt;&lt;abstract&gt;&gt;</i><br/><b><i>NguonDuLieu</i></b></td></tr>
+        <tr><td align="left">duong_dan : Path<br align="left"/></td></tr>
+        <tr><td align="left">doc() : DataFrame  [Template Method]<br align="left"/><i>_doc_tho()</i><br align="left"/><i>chuan_hoa_so_bo(df)</i><br align="left"/>__repr__, __eq__<br align="left"/></td></tr>
+      </table>>];
+
+    QuyTacLamSach [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E8F5E9">
+        <tr><td bgcolor="#A5D6A7"><i>&lt;&lt;abstract&gt;&gt;</i><br/><b><i>QuyTacLamSach</i></b></td></tr>
+        <tr><td align="left"><i>loai_khuyet_tat</i> : str<br align="left"/><i>ap_dung(df)</i> : (DataFrame, int)<br align="left"/></td></tr>
+      </table>>];
+
+    // ---------- Nap (nap.py) ----------
+    BoKiemTraToanVen [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>BoKiemTraToanVen</b></td></tr>
+        <tr><td align="left"><u>tinh_sha256(duong_dan)</u><br align="left"/><u>kiem_tra_tep(duong_dan, sha256, kich_thuoc)</u><br align="left"/></td></tr>
+        <tr><td align="left"><i>goi tu chay.py va tai_du_lieu.py</i><br align="left"/></td></tr>
+      </table>>];
+
+    NguonDiemThiCsv [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonDiemThiCsv</b></td></tr>
+        <tr><td align="left">_doc_tho(), chuan_hoa_so_bo(df)<br align="left"/></td></tr>
+      </table>>];
+    NguonDiemThiCt2006 [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonDiemThiCt2006</b></td></tr>
+        <tr><td align="left">chuan_hoa_so_bo(df)<br align="left"/></td></tr>
+      </table>>];
+    NguonDiemThiCt2018 [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonDiemThiCt2018</b></td></tr>
+        <tr><td align="left">chuan_hoa_so_bo(df)<br align="left"/></td></tr>
+      </table>>];
+    NguonJsonStatNso [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonJsonStatNso</b></td></tr>
+        <tr><td align="left">bung_chieu_json(json) : DataFrame<br align="left"/></td></tr>
+      </table>>];
+    NguonExcelNienGiam [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonExcelNienGiam</b></td></tr>
+        <tr><td align="left">lam_phang_tieu_de(df) : DataFrame<br align="left"/></td></tr>
+      </table>>];
+    NguonExcelSpid [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonExcelSpid</b></td></tr>
+        <tr><td align="left">chuan_hoa_so_bo(df)<br align="left"/></td></tr>
+      </table>>];
+    NguonVanBanHanhChinh [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#BBDEFB"><b>NguonVanBanHanhChinh</b></td></tr>
+        <tr><td align="left"><u>KHUON_DONG : re.Pattern</u><br align="left"/></td></tr>
+      </table>>];
+
+    BoHopNhat [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
+        <tr><td bgcolor="#64B5F6"><b>BoHopNhat</b></td></tr>
+        <tr><td align="left">tu_cau_hinh(cau_hinh) : BoHopNhat<br align="left"/>hop_nhat() : DataFrame<br align="left"/>gan_tinh_vung(df, quy_chieu)<br align="left"/>gop_tinh_theo_trong_so(df, quy_chieu)<br align="left"/></td></tr>
+      </table>>];
+
+    // ---------- Lam sach (lam_sach.py) ----------
+    QuyTacKieuDuLieu      [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E8F5E9"><tr><td bgcolor="#C8E6C9"><b>QuyTacKieuDuLieu</b></td></tr><tr><td align="left">ap_dung(df) : kieu_sai<br align="left"/></td></tr></table>>];
+    QuyTacGiaTriThieu     [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E8F5E9"><tr><td bgcolor="#C8E6C9"><b>QuyTacGiaTriThieu</b></td></tr><tr><td align="left">ap_dung(df) : gia_tri_thieu<br align="left"/></td></tr></table>>];
+    QuyTacBanGhiTrung     [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E8F5E9"><tr><td bgcolor="#C8E6C9"><b>QuyTacBanGhiTrung</b></td></tr><tr><td align="left">ap_dung(df) : ban_ghi_trung<br align="left"/></td></tr></table>>];
+    QuyTacChuanHoaDanhMuc [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E8F5E9"><tr><td bgcolor="#C8E6C9"><b>QuyTacChuanHoaDanhMuc</b></td></tr><tr><td align="left">ap_dung(df) : danh_muc_chuan_hoa<br align="left"/></td></tr></table>>];
+
+    BoLamSach [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E8F5E9">
+        <tr><td bgcolor="#81C784"><b>BoLamSach</b></td></tr>
+        <tr><td align="left">tu_cau_hinh(cau_hinh) : BoLamSach<br align="left"/>chay(df) : (DataFrame, dict)<br align="left"/>__len__, __getitem__, __repr__<br align="left"/></td></tr>
+      </table>>];
+
+    // ---------- Phan tich, bieu do (phan_tich.py, bieu_do.py) ----------
+    BoChiSoBatBinhDang [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F3E5F5">
+        <tr><td bgcolor="#CE93D8"><b>BoChiSoBatBinhDang</b></td></tr>
+        <tr><td align="left"><u>khoang_cach_q4_q1(...)</u><br align="left"/><u>he_so_gini(...)</u><br align="left"/><u>ty_trong_chon_mon(...)</u><br align="left"/><u>tuong_quan_co_trong_so(...)</u><br align="left"/>... (10 cong thuc NumPy)<br align="left"/></td></tr>
+      </table>>];
+    BoPhanTich [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F3E5F5">
+        <tr><td bgcolor="#BA68C8"><b>BoPhanTich</b></td></tr>
+        <tr><td align="left">tong_hop(df, theo) : DataFrame<br align="left"/>tra_loi_cau_hoi(df) : dict<br align="left"/><u>kiem_tra_df(df)</u><br align="left"/></td></tr>
+      </table>>];
+    BoVeBieuDo [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FCE4EC">
+        <tr><td bgcolor="#F48FB1"><b>BoVeBieuDo</b></td></tr>
+        <tr><td align="left">dpi : int<br align="left"/>ve_tat_ca(df, thu_muc_ra) : list[Path]<br align="left"/></td></tr>
+      </table>>];
+
+    // ---------- Ngoai le (lop_co_so.py) ----------
+    subgraph cluster_ngoai_le {
+        label="Cay ngoai le (lop_co_so.py)"; style="rounded,dashed"; color="#B71C1C"; fontcolor="#B71C1C";
+        node [shape=box, style="rounded,filled", fillcolor="#FFEBEE", color="#C62828", fontsize=9];
+        Exception [label="Exception\n(Python)", fillcolor="#EEEEEE", color="#757575"];
+        LoiDuLieuError; LoiCauHinhError; DuLieuRongError; ThieuCotError; CotToanThieuError; LoiHopNhatKhoaError;
+    }
+
+    // ---------- Ke thua: mui tam giac rong, tu lop con len lop cha ----------
+    edge [arrowhead=empty, color="#1565C0"];
+    NguonDiemThiCsv -> NguonDuLieu; NguonJsonStatNso -> NguonDuLieu; NguonExcelNienGiam -> NguonDuLieu;
+    NguonExcelSpid -> NguonDuLieu; NguonVanBanHanhChinh -> NguonDuLieu;
+    NguonDiemThiCt2006 -> NguonDiemThiCsv; NguonDiemThiCt2018 -> NguonDiemThiCsv;
+    edge [color="#2E7D32"];
+    QuyTacKieuDuLieu -> QuyTacLamSach; QuyTacGiaTriThieu -> QuyTacLamSach;
+    QuyTacBanGhiTrung -> QuyTacLamSach; QuyTacChuanHoaDanhMuc -> QuyTacLamSach;
+    edge [color="#C62828"];
+    LoiDuLieuError -> Exception;
+    LoiCauHinhError -> LoiDuLieuError; DuLieuRongError -> LoiDuLieuError; ThieuCotError -> LoiDuLieuError;
+    CotToanThieuError -> LoiDuLieuError; LoiHopNhatKhoaError -> LoiDuLieuError;
+
+    // ---------- Quan he chua: hinh thoi dac o phia lop chua (dau mui ten) ----------
+    // Canh viet "lop bi chua -> lop chua"; nhan duoi canh ghi ten thuoc tinh va boi so.
+    edge [arrowhead=diamond, arrowtail=none, dir=forward, color="#424242", fontcolor="#424242"];
+    NguonDuLieu   -> BoHopNhat  [taillabel="cac_nguon 1..*", labeldistance=3.5, labelangle=25];
+    QuyTacLamSach -> BoLamSach  [taillabel="cac_quy_tac 1..*", labeldistance=3.5, labelangle=25];
+    BoChiSoBatBinhDang -> BoPhanTich [taillabel="bo_chi_so 1", labeldistance=3, labelangle=25];
+    BoPhanTich    -> BoVeBieuDo [taillabel="bo_phan_tich 1", labeldistance=3, labelangle=25];
+    CauHinh -> BoHopNhat;
+    CauHinh -> BoLamSach;
+    CauHinh -> BoPhanTich;
+    CauHinh -> BoVeBieuDo;
+
+    // ---------- Phu thuoc: net dut ----------
+    edge [arrowhead=vee, arrowtail=none, dir=forward, style=dashed, color="#757575", fontcolor="#757575"];
+    NguonDuLieu -> LoiDuLieuError [label="phat ra"];
+    BoHopNhat -> LoiHopNhatKhoaError [label="phat ra"];
+}

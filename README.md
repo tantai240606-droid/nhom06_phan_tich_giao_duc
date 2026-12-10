@@ -43,6 +43,31 @@ Moi quy tac duoi day doc tu `cau_hinh.yaml` (khoi `nguon_nso`, `nguon_world_bank
 - **Ghep bang:** `merge(how="left", validate="m:1")`; sau moi lan ghep kiem so dong khong doi, sai thi bao `LoiHopNhatKhoaError` neu ro bang va khoa.
 - **Loi nguon da biet:** bang PL.V13.03 (GV 34 tinh) lech dong khoi Dong bang song Cuu Long; ma sua trong bo nho theo khoi `sua_loi_nguon`, kiem tong 5 tinh bang tong vung, khong sua tep raw.
 
+#### Bang gan 6 vung
+
+Sau vung theo bo du lieu World Bank 0064796 (dia gioi truoc sap nhap, khop `geo_code`
+`VNM_2015_GAULx_1..6` trong khoi `nguon_world_bank.ma_vung_theo_geo_code`). Moi tinh moi duoc gan
+vao vung chua trung tam hanh chinh cua no (Nghi quyet 60-NQ/TW); tat ca thi sinh va tinh cu cua
+tinh moi lay vung nay. Bang dung de chia nhom vung cho ca 4 nam thi.
+
+| `ma_vung_6` | Vung | So tinh moi | So tinh cu | Tinh moi (34 tinh) |
+| --- | --- | --- | --- | --- |
+| `DBSH` | Dong bang song Hong | 5 | 9 | Ha Noi, Quang Ninh, Hai Phong, Hung Yen, Ninh Binh |
+| `TDMNPB` | Trung du va mien nui phia Bac | 10 | 16 | Cao Bang, Tuyen Quang, Dien Bien, Lai Chau, Son La, Lao Cai, Thai Nguyen, Lang Son, Bac Ninh, Phu Tho |
+| `BTB_DHMT` | Bac Trung Bo va Duyen hai mien Trung | 9 | 14 | Thanh Hoa, Nghe An, Ha Tinh, Quang Tri, Hue, Da Nang, Quang Ngai, Gia Lai, Khanh Hoa |
+| `TAY_NGUYEN` | Tay Nguyen | 2 | 5 | Dak Lak, Lam Dong |
+| `DNB` | Dong Nam Bo | 2 | 5 | Dong Nai, TP. Ho Chi Minh |
+| `DBSCL` | Dong bang song Cuu Long | 6 | 14 | Tay Ninh, Dong Thap, Vinh Long, An Giang, Can Tho, Ca Mau |
+| | **Tong** | **34** | **63** | |
+
+**7 tinh cu doi vung** so voi vung World Bank goc vi tinh moi chua chung co trung tam hanh chinh
+o vung khac: Vinh Phuc (DBSH -> TDMNPB, vao Phu Tho), Bac Ninh cu (DBSH -> TDMNPB, Bac Ninh moi
+dat trung tam o Bac Giang cu), Kon Tum (Tay Nguyen -> BTB_DHMT, vao Quang Ngai), Gia Lai cu
+(Tay Nguyen -> BTB_DHMT, Gia Lai moi dat trung tam o Binh Dinh cu), Phu Yen (BTB_DHMT -> Tay
+Nguyen, vao Dak Lak), Binh Thuan (BTB_DHMT -> Tay Nguyen, vao Lam Dong), Tay Ninh cu (DNB ->
+DBSCL, Tay Ninh moi dat trung tam o Long An cu). Chi so ngheo da chieu cua vung (MPM 2022) van
+do tren dia gioi cu, nen voi 7 tinh nay muc ngheo vung chi la xap xi; ghi o muc Gioi han cua bao cao.
+
 ## Cach chay
 
 1. **Tai kho ma nguon va tao moi truong ao:**
@@ -56,7 +81,14 @@ pip install -r requirements.txt
 ```
 
 2. **Chuan bi du lieu tho vao `data/raw/` va `data/external/`:**
-   - **Kenh 1 (khuyen nghi - ban sao luu tinh khop SHA-256):** Tai thu muc `data/` (`raw/` va `external/`) tu Google Drive cua Nhom 06 tai [link Google Drive du lieu & ket qua nop bai](https://drive.google.com/drive/folders/1f0RUdvf57Y9DAdbXhk-eDybUIZNWxeTL?usp=drive_link) dat vao `nhom06_phan_tich_giao_duc/data/`. Thu muc Drive nop bai chi giu lai dung 2 thu muc sach la `data/` (de chay lai ma nguon) va `ket_qua/` (de doi chieu); cac thu muc trao doi noi bo duoc xoa truoc khi nop.
+   - **Kenh 1 (khuyen nghi - ban sao luu tinh khop SHA-256):** chay mot lenh tu goc kho:
+
+     ```bash
+     python tai_du_lieu.py              # tai 19 tep con thieu, kiem byte + SHA-256 tung tep
+     python tai_du_lieu.py --ghi-de     # tai lai ca tep da co
+     ```
+
+     Script tai tung tep theo `drive_id` khai trong `cau_hinh.yaml` tu [thu muc Google Drive cua Nhom 06](https://drive.google.com/drive/folders/1f0RUdvf57Y9DAdbXhk-eDybUIZNWxeTL?usp=drive_link), ghi ra ten tam, chi doi ten thanh tep that khi khop SHA-256; thieu hoac lech tep nao thi liet ke ten va tra ma thoat 1. Mot lan tai du khoang 4-5 phut (~370 MB). Neu Drive bao vuot han muc tai, dung Kenh 2. Thu muc Drive nop bai chi giu `data/` va `ket_qua/`; thu muc trao doi noi bo duoc xoa truoc khi nop.
    - **Kenh 2 (tai lai tu cong goc):** Xem huong dan chi tiet tung tep (kem commit hash Git LFS va cac buoc tich chon tren NSO PX-Web) trong `data/raw/CACH_LAY_DU_LIEU.md` cua goi `.zip` nop bai.
 
 3. **Chay kiem thu offline (khong can `data/`, khong can mang):**
@@ -85,6 +117,7 @@ nhom06_phan_tich_giao_duc/
 |-- cau_hinh.yaml
 |-- pytest.ini                # pythonpath = src, testpaths = tests
 |-- chay.py
+|-- tai_du_lieu.py            # tai data/ tu Google Drive (Kenh 1), kiem SHA-256
 |-- .gitignore
 |-- data/
 |   |-- raw/                  # 17 tep du lieu goc (CHI DOC)
@@ -120,14 +153,42 @@ nhom06_phan_tich_giao_duc/
 
 ## Danh sach lop
 
-| Lop / ham | Tep | Ke thua | Khoi tao / chu ky chinh | Trach nhiem | Phu trach |
-| --- | --- | --- | --- | --- | --- |
-| `NguonJsonStatNso` | `nap.py` | `NguonDuLieu` | `(duong_dan, chieu_dia_phuong, chieu_nam, ten_cot_gia_tri, loc_chieu=None, quy_tac_ten=None)` | Doc JSON-stat 1.x cua NSO, bo byte NUL cuoi tep, bung cac chieu thanh bang dai (`bung_chieu_json`) | Vu |
-| `NguonExcelNienGiam` | `nap.py` | `NguonDuLieu` | `(duong_dan, dong_tieu_de, ten_cot_gia_tri, cap_hoc_giu, ten_cot_dia_phuong="ten_tinh_nso", quy_tac_ten=None, sua_loi_nguon=None)` | Doc Excel nien giam tieu de 2 tang thanh bang phang (`lam_phang_tieu_de`), sua loi lech dong theo YAML | Vu |
-| `NguonExcelSpid` | `nap.py` | `NguonDuLieu` | `(duong_dan, sheet, cot_chi_so, loc_dong, ma_vung_theo_geo_code, cot_vung, cot_nam, nam_chon="moi_nhat", tu_dien=None)` | Doc sheet Data cua SPID/MPM, doi chieu sheet Dictionary, giu chi so can dung theo 6 vung | Vu |
-| `NguonVanBanHanhChinh` | `nap.py` | `NguonDuLieu` | `(duong_dan)`; hang lop `KHUON_DONG` | Trich bang quy chieu 63 tinh cu -> 34 tinh moi -> 6 vung bang Regex co nhom ten | Vu |
-| `BoHopNhat` | `nap.py` | - | `(cau_hinh, cac_nguon)`; `hop_nhat()`, `gan_tinh_vung(df, quy_chieu)`, `gop_tinh_theo_trong_so(df, quy_chieu)` | Quy diem thi va chi tieu tinh ve 34 tinh, gop co trong so, ghep S2/S3/S4, kiem so dong | Vu |
-| `nap_du_lieu` | `nap.py` | - | `(duong_dan) -> pd.DataFrame` | Vo mong: tao cac nguon va `BoHopNhat`, tra ve bang hop nhat | Vu |
+Goi `phan_tich_giao_duc` gom **26 lop**: 20 lop nghiep vu va 6 lop ngoai le. Cot "Lop" ghi lop
+cha trong ngoac; moi ngoai le chu dong deu thuoc cay `LoiDuLieuError`.
+So do lop UML (ke thua, quan he chua): `tai_lieu/so_do_lop.png` (nguon Graphviz `tai_lieu/so_do_lop.dot`).
+
+| Lop (ke thua) | Tep | Trach nhiem |
+| --- | --- | --- |
+| `CauHinh` | `cau_hinh.py` | Doc `cau_hinh.yaml`, cung cap tham so, thong tin nhom va giai duong dan tuong doi theo goc du an |
+| `NguonDuLieu` (`ABC`) | `lop_co_so.py` | Lop truu tuong cho moi nguon; `doc()` la Template Method goi `_doc_tho()` roi `chuan_hoa_so_bo()` |
+| `QuyTacLamSach` (`ABC`) | `lop_co_so.py` | Lop truu tuong cho mot quy tac lam sach (`ap_dung` tra ve bang moi va so khuyet tat, `loai_khuyet_tat`) |
+| `BoKiemTraToanVen` | `nap.py` | Kiem ton tai, kich thuoc byte va SHA-256 cua tep nguon o che do chi doc |
+| `NguonDiemThiCsv` (`NguonDuLieu`) | `nap.py` | Nap CSV diem thi dang chuoi pyarrow, bo BOM, gan lich thi |
+| `NguonDiemThiCt2006` (`NguonDiemThiCsv`) | `nap.py` | Diem thi he CT GDPT 2006 (9 mon cu, gan `pd.NA` cho 4 mon moi) |
+| `NguonDiemThiCt2018` (`NguonDiemThiCsv`) | `nap.py` | Diem thi he CT GDPT 2018 (12 cot mon moi) |
+| `NguonJsonStatNso` (`NguonDuLieu`) | `nap.py` | Doc JSON-stat 1.x cua NSO, bo byte NUL cuoi tep, bung cac chieu thanh bang dai |
+| `NguonExcelNienGiam` (`NguonDuLieu`) | `nap.py` | Doc Excel nien giam tieu de 2 tang thanh bang phang, sua loi lech dong theo YAML |
+| `NguonExcelSpid` (`NguonDuLieu`) | `nap.py` | Doc sheet Data cua SPID/MPM, doi chieu sheet Dictionary, giu chi so theo 6 vung |
+| `NguonVanBanHanhChinh` (`NguonDuLieu`) | `nap.py` | Trich bang quy chieu 63 tinh cu -> 34 tinh moi -> 6 vung bang Regex co nhom ten |
+| `BoHopNhat` | `nap.py` | Quy diem thi va chi tieu tinh ve 34 tinh, gop co trong so, ghep S2/S3/S4, kiem so dong |
+| `QuyTacKieuDuLieu` (`QuyTacLamSach`) | `lam_sach.py` | Chuan hoa SBD 8 ky tu, `ngay_thi` sang datetime, diem sang float32; dem `kieu_sai` |
+| `QuyTacGiaTriThieu` (`QuyTacLamSach`) | `lam_sach.py` | Dem va bo dong thieu ca diem Toan lan Ngu van; dem `gia_tri_thieu` |
+| `QuyTacBanGhiTrung` (`QuyTacLamSach`) | `lam_sach.py` | Dem va bo ban ghi trung theo khoa trong YAML, giu ban dau; dem `ban_ghi_trung` |
+| `QuyTacChuanHoaDanhMuc` (`QuyTacLamSach`) | `lam_sach.py` | Chuan hoa ma ngoai ngu `N1..N7`, ep cot phan loai sang `category`; dem `danh_muc_chuan_hoa` |
+| `BoLamSach` | `lam_sach.py` | Chay tuan tu cac `QuyTacLamSach`, gom so khuyet tat theo 4 khoa, khong sua `df` dau vao |
+| `BoChiSoBatBinhDang` | `phan_tich.py` | Cong thuc vector hoa NumPy cho 4 nhom chi so thong ke mo ta |
+| `BoPhanTich` | `phan_tich.py` | Kiem tra `df`, gom nhom va goi `BoChiSoBatBinhDang` theo tham so cau hinh |
+| `BoVeBieuDo` | `bieu_do.py` | Ve va luu 4 bieu do PNG tu so lieu cua `BoPhanTich` chua ben trong |
+| `LoiDuLieuError` (`Exception`) | `lop_co_so.py` | Ngoai le goc cho moi loi du lieu va cau hinh |
+| `LoiCauHinhError` (`LoiDuLieuError`) | `lop_co_so.py` | `cau_hinh.yaml` thieu, sai cu phap hoac thieu khoa |
+| `DuLieuRongError` (`LoiDuLieuError`) | `lop_co_so.py` | Bang dau vao rong hoac khong con dong hop le |
+| `ThieuCotError` (`LoiDuLieuError`) | `lop_co_so.py` | Thieu cot bat buoc theo hop dong luoc do |
+| `CotToanThieuError` (`LoiDuLieuError`) | `lop_co_so.py` | Cot bat buoc chi chua toan gia tri thieu |
+| `LoiHopNhatKhoaError` (`LoiDuLieuError`) | `lop_co_so.py` | Khoa ghep bi trung lap hoac lam doi so dong sau khi ghep |
+
+Sau hai lop truu tuong va cac lop con la diem mo rong: them mot nguon moi chi can mot lop con
+`NguonDuLieu` va mot khoi YAML; them mot quy tac lam sach chi can mot lop con `QuyTacLamSach`
+gan vao danh sach cua `BoLamSach`.
 
 ## Quyet dinh lam sach du lieu
 ## Ket qua chinh

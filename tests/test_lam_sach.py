@@ -8,8 +8,9 @@ import pandas as pd
 import pytest
 import yaml
 
-from phan_tich_giao_duc import lam_sach
+from phan_tich_giao_duc import lam_sach, thong_ke_lam_sach
 from phan_tich_giao_duc.lam_sach import (
+    CAC_KHOA_THONG_KE,
     QuyTacBanGhiTrung,
     QuyTacGiaTriThieu,
     QuyTacKieuDuLieu,
@@ -18,6 +19,7 @@ from phan_tich_giao_duc.lop_co_so import (
     CotToanThieuError,
     DuLieuRongError,
     LoiCauHinhError,
+    LoiDuLieuError,
     ThieuCotError,
 )
 
@@ -305,3 +307,63 @@ def test_lam_sach_goi_hai_lan_bat_bien(df_hop_nhat_mau: pd.DataFrame) -> None:
 
     pd.testing.assert_frame_equal(df_hop_nhat_mau, df_goc)
     pd.testing.assert_frame_equal(lan_1, lan_2)
+
+
+def test_lam_sach_bang_rong(df_hop_nhat_mau: pd.DataFrame) -> None:
+    """Hop dong cua lam_sach: bang du cot nhung 0 dong bao DuLieuRongError.
+
+    BoLamSach.chay chan ngay o buoc kiem df.empty, truoc khi chay quy tac nao.
+    """
+    with pytest.raises(DuLieuRongError):
+        lam_sach(df_hop_nhat_mau.iloc[0:0])
+
+
+def test_lam_sach_thieu_cot_bat_buoc(df_hop_nhat_mau: pd.DataFrame) -> None:
+    """Hop dong cua lam_sach: bang mat cot ma_mon_ngoai_ngu bao ThieuCotError dung ten cot.
+
+    Thieu cot khac o trong: o ngoai ngu trong la hop le (mon tu chon), con cot bien mat
+    la loi cau truc dau vao nen QuyTacChuanHoaDanhMuc khong chuan hoa duoc. Loi phai di
+    xuyen 3 quy tac dau ma khong bi nuot, chung minh quy tac 4 nam trong chuoi.
+    """
+    with pytest.raises(ThieuCotError) as loi:
+        lam_sach(df_hop_nhat_mau.drop(columns="ma_mon_ngoai_ngu"))
+    assert loi.value.ten_cot == "ma_mon_ngoai_ngu"
+
+
+def test_lam_sach_cot_toan_thieu(df_hop_nhat_mau: pd.DataFrame) -> None:
+    """Hop dong cua lam_sach: cot diem_toan toan trong bao CotToanThieuError dung ten cot."""
+    with pytest.raises(CotToanThieuError) as loi:
+        lam_sach(df_hop_nhat_mau.assign(diem_toan=None))
+    assert loi.value.ten_cot == "diem_toan"
+
+
+def test_thong_ke_lam_sach_khop_tinh_tay_mau(
+    df_hop_nhat_mau: pd.DataFrame,
+    dap_an: dict,
+) -> None:
+    """18 dong -> 15 dong; 4 khoa dung thu tu, kieu int, khop dap_an_hop_nhat.
+
+    Tinh tay tren df_hop_nhat_mau.csv:
+        gia_tri_thieu = 1      : 62000003 thieu ca Toan (" ") lan Ngu van
+        ban_ghi_trung = 2      : 01000001 x2 va 02000001 x2 -> bo 2 ban sau
+        kieu_sai = 3           : "7,5", "11.5" va SBD "1000303" thieu so 0 dau
+        danh_muc_chuan_hoa = 1 : ma_mon_ngoai_ngu "n1 " -> "N1"
+    """
+    truoc_goc = df_hop_nhat_mau.copy()
+    sau = lam_sach(df_hop_nhat_mau)
+
+    thong_ke = thong_ke_lam_sach(df_hop_nhat_mau, sau)
+
+    assert len(sau) == dap_an["so_dong_sau"]
+    assert list(thong_ke) == list(CAC_KHOA_THONG_KE)
+    assert thong_ke == {khoa: dap_an[khoa] for khoa in CAC_KHOA_THONG_KE}
+    assert all(type(gia_tri) is int for gia_tri in thong_ke.values())
+    pd.testing.assert_frame_equal(df_hop_nhat_mau, truoc_goc)
+
+
+def test_thong_ke_lam_sach_bang_sau_khong_khop(df_hop_nhat_mau: pd.DataFrame) -> None:
+    """Bang sau lech so dong voi ket qua lam sach cua truoc bao LoiDuLieuError."""
+    sau = lam_sach(df_hop_nhat_mau)
+
+    with pytest.raises(LoiDuLieuError):
+        thong_ke_lam_sach(df_hop_nhat_mau, sau.iloc[:-1])

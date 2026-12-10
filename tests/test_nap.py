@@ -300,6 +300,20 @@ def test_nap_du_lieu_tep_bang_le_cung_luoc_do() -> None:
     assert tuple(df.columns) == COT_HOP_DONG_29
 
 
+def test_nap_du_lieu_tep_bang_le_ep_ngay_thi(tmp_path: Path) -> None:
+    """Bang le CSV: ngay_thi thanh datetime64[ns]; o trong va o sai thanh NaT, khong bao loi."""
+    tep_csv = tmp_path / "bang_le.csv"
+    tep_csv.write_text(
+        "sbd,ngay_thi\n01000001,2025-06-26\n01000002, \n01000003,khong_phai_ngay\n",
+        encoding="utf-8",
+    )
+    df = nap_du_lieu(tep_csv)
+    # Tinh tay: dong 1 ep duoc; dong 2 (khoang trang) va dong 3 (chu) -> 2 o NaT.
+    assert pd.api.types.is_datetime64_ns_dtype(df["ngay_thi"])
+    assert df.loc[0, "ngay_thi"] == pd.Timestamp("2025-06-26")
+    assert int(df["ngay_thi"].isna().sum()) == 2
+
+
 def test_nap_du_lieu_duong_dan_khong_ton_tai(tmp_path: Path) -> None:
     """Truyen duong dan khong ton tai cho nap_du_lieu phai phat LoiDuLieuError."""
     duong_dan_thieu = tmp_path / "khong_ton_tai.csv"
