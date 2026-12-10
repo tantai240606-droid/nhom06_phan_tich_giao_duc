@@ -3,18 +3,31 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import math
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
-_CAC_KHOA_THONG_KE_LAM_SACH = (
-    "gia_tri_thieu",
-    "ban_ghi_trung",
-    "kieu_sai",
-    "danh_muc_chuan_hoa",
+# Theo Muc 5.4 de bai: thu tu 13 khoa ngoai cung cua ket_qua/tom_tat.json.
+THU_TU_KHOA_TOM_TAT = (
+    "nhom",
+    "thanh_vien",
+    "cau_hoi",
+    "nguon_du_lieu",
+    "so_dong_tho",
+    "so_dong_sach",
+    "thong_ke_lam_sach",
+    "ket_qua",
+    "hinh",
+    "bang",
+    "seed",
+    "phien_ban_python",
+    "thoi_gian_chay_giay",
 )
 _MAC_DINH_BANG_CSV = {
     "b1_khoang_cach_tu_phan_vi": "ket_qua/bang/b1_khoang_cach_diem_theo_nhom_thu_nhap.csv",
@@ -189,20 +202,67 @@ def chay_giai_doan_nap(
     return duong_dan_ra
 
 
-def _tinh_thong_ke_lam_sach_noi_bo(
-    bo_lam_sach: Any,
-    df_tho: Any,
-    df_sach: Any,
-    so_loi_tung_buoc: dict[str, int],
-) -> dict[str, int]:
-    """Tam tinh 4 khoa thong ke lam sach cho den khi thong_ke_lam_sach duoc gop."""
-    if hasattr(bo_lam_sach, "thong_ke"):
-        ket_qua = bo_lam_sach.thong_ke(df_tho, df_sach)
-        return {khoa: int(ket_qua.get(khoa, 0)) for khoa in _CAC_KHOA_THONG_KE_LAM_SACH}
-    return {
-        khoa: int(so_loi_tung_buoc.get(khoa, 0))
-        for khoa in _CAC_KHOA_THONG_KE_LAM_SACH
+def _ve_kieu_json(gia_tri: object) -> object:
+    """Doi gia tri NumPy/pandas ve kieu JSON hop le (NaN -> None)."""
+    import numpy as np
+    import pandas as pd
+
+    if gia_tri is None or gia_tri is pd.NA:
+        return None
+    if isinstance(gia_tri, (bool, np.bool_)):
+        return bool(gia_tri)
+    if isinstance(gia_tri, (np.integer,)):
+        return int(gia_tri)
+    if isinstance(gia_tri, (float, np.floating)):
+        return None if math.isnan(gia_tri) else float(gia_tri)
+    return gia_tri
+
+
+def ghi_tom_tat(
+    duong_dan: Path,
+    tom_tat: dict[str, object],
+    thu_tu_khoa: Sequence[str] = THU_TU_KHOA_TOM_TAT,
+) -> None:
+    """Ghi tom_tat.json UTF-8 theo dung thu tu 13 khoa cua Muc 5.4.
+
+    Tham so:
+        duong_dan: duong dan tep JSON dau ra (thuong la ket_qua/tom_tat.json).
+        tom_tat: tu dien chua du 13 khoa tom tat theo quy uoc Muc 5.4.
+        thu_tu_khoa: thu tu 13 khoa bat buoc o tang ngoai cung cua tep JSON.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiDuLieuError: khi thieu khoa bat buoc hoac ket_qua khong phai tu dien.
+    """
+    from phan_tich_giao_duc.lop_co_so import LoiDuLieuError
+
+    thieu = [khoa for khoa in thu_tu_khoa if khoa not in tom_tat]
+    if thieu:
+        raise LoiDuLieuError(f"tom_tat thieu khoa {thieu}", ten_tep=duong_dan)
+
+    ket_qua_tho = tom_tat["ket_qua"]
+    if not isinstance(ket_qua_tho, dict):
+        raise LoiDuLieuError("Khoa 'ket_qua' trong tom_tat phai la tu dien.", ten_tep=duong_dan)
+
+    tom_tat_chuan = dict(tom_tat)
+    tom_tat_chuan["ket_qua"] = {
+        str(k): _ve_kieu_json(v) for k, v in ket_qua_tho.items()
     }
+    if isinstance(tom_tat_chuan.get("thong_ke_lam_sach"), dict):
+        tk = tom_tat_chuan["thong_ke_lam_sach"]
+        tom_tat_chuan["thong_ke_lam_sach"] = {
+            str(k): _ve_kieu_json(v) for k, v in tk.items()  # type: ignore[union-attr]
+        }
+    for khoa_so in ("so_dong_tho", "so_dong_sach", "seed", "thoi_gian_chay_giay"):
+        if khoa_so in tom_tat_chuan:
+            tom_tat_chuan[khoa_so] = _ve_kieu_json(tom_tat_chuan[khoa_so])
+
+    noi_dung = {khoa: tom_tat_chuan[khoa] for khoa in thu_tu_khoa}
+    duong_dan.parent.mkdir(parents=True, exist_ok=True)
+    with duong_dan.open("w", encoding="utf-8") as tep:
+        json.dump(noi_dung, tep, ensure_ascii=False, indent=2, allow_nan=False)
 
 
 def chay_giai_doan_lam_sach(
@@ -224,7 +284,7 @@ def chay_giai_doan_lam_sach(
     """
     import pandas as pd
 
-    from phan_tich_giao_duc.lam_sach import BoLamSach
+    from phan_tich_giao_duc.lam_sach import BoLamSach, thong_ke_lam_sach
     from phan_tich_giao_duc.lop_co_so import DuLieuRongError, LoiDuLieuError
 
     thoi_diem_bat_dau = time.perf_counter()
@@ -246,30 +306,22 @@ def chay_giai_doan_lam_sach(
     bo = BoLamSach.tu_cau_hinh(cau_hinh)
     tong_quy_tac = len(bo)
     df_hien_tai = df_tho.copy()
-    so_loi_tung_buoc: dict[str, int] = {}
     for chi_so in range(tong_quy_tac):
         quy_tac = bo[chi_so]
         so_dong_truoc = len(df_hien_tai)
         df_hien_tai, dem = quy_tac.ap_dung(df_hien_tai)
-        khoa = quy_tac.loai_khuyet_tat
-        so_loi_tung_buoc[khoa] = so_loi_tung_buoc.get(khoa, 0) + int(dem)
         logger.info(
             "[%d/%d] %s: %d khuyet tat '%s' (%d -> %d dong)",
             chi_so + 1,
             tong_quy_tac,
             type(quy_tac).__name__,
             dem,
-            khoa,
+            quy_tac.loai_khuyet_tat,
             so_dong_truoc,
             len(df_hien_tai),
         )
 
-    thong_ke = _tinh_thong_ke_lam_sach_noi_bo(
-        bo,
-        df_tho,
-        df_hien_tai,
-        so_loi_tung_buoc,
-    )
+    thong_ke = thong_ke_lam_sach(df_tho, df_hien_tai)
     duong_dan_ra = cau_hinh.giai_duong_dan(
         pipeline.get("du_lieu_sach", "data/processed/du_lieu_sach.parquet"),
     )
@@ -294,23 +346,6 @@ def chay_giai_doan_lam_sach(
     }
 
 
-def _lay_bon_bang_phan_tich(bo_phan_tich: Any, df_sach: Any) -> dict[str, Any]:
-    """Goi phuong thuc tra ve 4 bang b1..b4 cua BoPhanTich sau khi TV4 gop PR1."""
-    for ten_phuong_thuc in (
-        "tao_cac_bang_tong_hop",
-        "cac_bang_tong_hop",
-        "tao_bon_bang",
-        "xuat_cac_bang",
-        "bang_tong_hop",
-    ):
-        phuong_thuc = getattr(bo_phan_tich, ten_phuong_thuc, None)
-        if callable(phuong_thuc):
-            return dict(phuong_thuc(df_sach))
-    raise NotImplementedError(
-        "Phuong thuc xuat 4 bang cua BoPhanTich se duoc noi sau PR1 cua TV4 - Nghi.",
-    )
-
-
 def chay_giai_doan_phan_tich(
     cau_hinh: Any,
     logger: logging.Logger,
@@ -327,7 +362,6 @@ def chay_giai_doan_phan_tich(
     Ngoai le:
         LoiDuLieuError: khi thieu tep dau vao hoac du lieu khong hop le.
         DuLieuRongError: khi bang du lieu sach rong.
-        NotImplementedError: khi PR1 cua TV4 chua duoc gop vao main.
     """
     import pandas as pd
 
@@ -352,7 +386,7 @@ def chay_giai_doan_phan_tich(
 
     bo_phan_tich = BoPhanTich(cau_hinh)
     ket_qua = bo_phan_tich.tra_loi_cau_hoi(df_sach)
-    cac_bang = _lay_bon_bang_phan_tich(bo_phan_tich, df_sach)
+    cac_bang = bo_phan_tich.tao_bang_ket_qua(df_sach)
 
     dau_ra = cau_hinh.lay("dau_ra") or {}
     bang_cau_hinh = dau_ra.get("bang_csv") or _MAC_DINH_BANG_CSV
