@@ -113,6 +113,11 @@ lam_sach:
                 diem_tin_hoc, diem_cong_nghe_cong_nghiep, diem_cong_nghe_nong_nghiep]
   xu_ly_gia_tri_thieu: "bo_dong"
   khoa_ban_ghi_trung: [nam_thi, sbd]
+  danh_muc_hop_le:
+    ma_mon_ngoai_ngu: [N1, N2, N3, N4, N5, N6, N7]
+    he_chuong_trinh: [CT2006, CT2018]
+    ma_vung_6: [DBSH, TDMNPB, BTB_DHMT, TAY_NGUYEN, DNB, DBSCL]
+  cot_category: [he_chuong_trinh, he_ma_tinh, ma_vung_6, ma_mon_ngoai_ngu]
 
 luoc_do_df:
   cot_dinh_danh: [sbd, 
