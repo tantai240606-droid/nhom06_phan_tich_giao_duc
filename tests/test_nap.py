@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -389,3 +392,130 @@ def test_nap_du_lieu_cau_hinh_sai_mien(tmp_path: Path) -> None:
     tep_tuyet_doi.write_text(yaml.safe_dump(cau_hinh_tuyet_doi), encoding="utf-8")
     with pytest.raises(LoiCauHinhError):
         CauHinh.tu_yaml(tep_tuyet_doi)
+
+
+def test_nap_du_lieu_cli_tat_ca_offline(tmp_path: Path) -> None:
+    """Chay chay.py --giai-doan tat-ca offline trong tmp_path: 4 [xong] va du 13 khoa."""
+    thu_muc_mau = tmp_path / "du_lieu_mau"
+    shutil.copytree(THU_MUC_MAU, thu_muc_mau)
+
+    # Bo sung tep mau 2023, 2024 (CT2006) va 2026 (CT2018) de du 4 nam cho phan-tich.
+    csv_2023 = (
+        "SBD,Nam,Tinh,Toan,NguVan,VatLy,HoaHoc,SinhHoc,LichSu,DiaLy,GDCD,"
+        "NgoaiNgu,MaMonNgoaiNgu\n"
+        "01000301,23,1,8.1,7.4,8.0,7.5,7.0,,,,8.0,N1\n"
+        "02000301,23,2,8.4,7.1,8.1,7.7,7.3,,,,8.5,N1\n"
+        "14000301,23,14,5.4,6.1,,,,6.4,6.1,7.0,,\n"
+        "62000301,23,62,4.7,5.3,,,,5.7,6.1,6.4,,\n"
+    )
+    csv_2024 = (
+        "SBD,Nam,Tinh,Toan,NguVan,VatLy,HoaHoc,SinhHoc,LichSu,DiaLy,GDCD,"
+        "NgoaiNgu,MaMonNgoaiNgu\n"
+        "01001001,24,1,8.0,7.5,8.0,7.5,7.0,,,,8.2,N1\n"
+        "02001001,24,2,8.5,7.0,8.2,7.8,7.4,,,,8.6,N1\n"
+        "14001001,24,14,5.5,6.0,,,,6.5,6.0,7.0,,\n"
+        "62001001,24,62,4.8,5.2,,,,5.8,6.2,6.5,,\n"
+    )
+    csv_2026 = (
+        "SBD,Nam,Tinh,SBD_New,Toan,NguVan,VatLy,HoaHoc,SinhHoc,LichSu,DiaLy,"
+        "KinhTePhapLuat,TinHoc,CongNgheCongNghiep,CongNgheNongNghiep,"
+        "NgoaiNgu,MaMonNgoaiNgu\n"
+        "01002001,26,1,1,8.3,7.6,8.1,7.8,,,,,,,,,\n"
+        "79002001,26,79,1,8.7,7.2,,,,,,8.4,,,,9.0,N1\n"
+        "14002001,26,14,1,5.6,6.1,,,,6.6,6.2,,,,,,\n"
+        "11002001,26,11,1,4.9,5.4,,,,,,,6.1,,,,\n"
+    )
+    (thu_muc_mau / "diem_thi_2023_mau.csv").write_text(csv_2023, encoding="utf-8")
+    (thu_muc_mau / "diem_thi_2024_mau.csv").write_text(csv_2024, encoding="utf-8")
+    (thu_muc_mau / "diem_thi_2026_mau.csv").write_text(csv_2026, encoding="utf-8")
+
+    ch_mau_path = thu_muc_mau / "cau_hinh_mau.yaml"
+    cau_hinh_mau = yaml.safe_load(ch_mau_path.read_text(encoding="utf-8"))
+    cau_hinh_that = yaml.safe_load(TEP_CAU_HINH_DU_AN.read_text(encoding="utf-8"))
+
+    cau_hinh_mau["du_lieu_diem_thi"]["2023"] = {
+        "duong_dan": "diem_thi_2023_mau.csv",
+        "he_chuong_trinh": "CT2006",
+        "he_ma_tinh": "63_tinh",
+    }
+    cau_hinh_mau["du_lieu_diem_thi"]["2024"] = {
+        "duong_dan": "diem_thi_2024_mau.csv",
+        "he_chuong_trinh": "CT2006",
+        "he_ma_tinh": "63_tinh",
+    }
+    cau_hinh_mau["du_lieu_diem_thi"]["2026"] = {
+        "duong_dan": "diem_thi_2026_mau.csv",
+        "he_chuong_trinh": "CT2018",
+        "he_ma_tinh": "34_tinh",
+    }
+    cau_hinh_mau["duong_dan_pipeline"] = {
+        "du_lieu_hop_nhat": "ra/hop_nhat.parquet",
+        "du_lieu_sach": "ra/sach.parquet",
+        "tom_tat_json": "ra/tom_tat.json",
+        "nhat_ky_log": "ra/nhat_ky.log",
+    }
+    cau_hinh_mau["phan_tich"] = cau_hinh_that["phan_tich"]
+    cau_hinh_mau["dau_ra"] = {
+        "bang_csv": {
+            "b1_khoang_cach_tu_phan_vi": "ra/bang/b1.csv",
+            "b2_phan_cuc_noi_vung": "ra/bang/b2.csv",
+            "b3_co_cau_chon_mon": "ra/bang/b3.csv",
+            "b4_chi_tieu_tinh_va_tuong_quan": "ra/bang/b4.csv",
+        },
+        "bieu_do_png": {
+            f"h{i}": f"ra/hinh/h{i}_mau.png" for i in range(1, 5)
+        },
+        "dpi": 160,
+        "co_mau_ve_phan_phoi": 200000,
+    }
+    ch_mau_path.write_text(
+        yaml.safe_dump(cau_hinh_mau, allow_unicode=True),
+        encoding="utf-8",
+    )
+
+    chay_py = TEP_CAU_HINH_DU_AN.parent / "chay.py"
+    tien_trinh = subprocess.run(
+        [
+            sys.executable,
+            str(chay_py),
+            "--giai-doan",
+            "tat-ca",
+            "--cau-hinh",
+            str(ch_mau_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert tien_trinh.returncode == 0, tien_trinh.stderr
+    assert tien_trinh.stdout.strip().splitlines() == [
+        "[xong] nap",
+        "[xong] lam-sach",
+        "[xong] phan-tich",
+        "[xong] bieu-do",
+    ]
+
+    tep_json = thu_muc_mau / "ra/tom_tat.json"
+    assert tep_json.is_file()
+    noi_dung = json.loads(tep_json.read_text(encoding="utf-8"))
+    assert list(noi_dung.keys()) == [
+        "nhom",
+        "thanh_vien",
+        "cau_hoi",
+        "nguon_du_lieu",
+        "so_dong_tho",
+        "so_dong_sach",
+        "thong_ke_lam_sach",
+        "ket_qua",
+        "hinh",
+        "bang",
+        "seed",
+        "phien_ban_python",
+        "thoi_gian_chay_giay",
+    ]
+    assert len(noi_dung["ket_qua"]) == 19
+    assert len(noi_dung["bang"]) == 4
+    assert len(noi_dung["hinh"]) == 4
+    for i in range(1, 5):
+        assert (thu_muc_mau / f"ra/bang/b{i}.csv").is_file()
+        assert (thu_muc_mau / f"ra/hinh/h{i}_mau.png").is_file()
