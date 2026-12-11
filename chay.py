@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import math
+import platform
 import sys
 import time
 from collections.abc import Sequence
@@ -13,6 +14,15 @@ from pathlib import Path
 from typing import Any
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
+_CAU_HOI_PHAN_TICH = (
+    "Tren he quy chieu thong nhat 34 tinh/thanh truoc va sau Chuong trinh GDPT 2018 "
+    "(giai doan 2023-2024 so voi 2025-2026), khoang cach diem trung binh hai mon chung "
+    "bat buoc (Toan, Ngu van) va co cau chon cac nhom mon tu chon (Ngoai ngu, KHTN, "
+    "KHXH, Tin hoc - Cong nghe) chenh lech bao nhieu giua nhom tinh co thu nhap cao "
+    "nhat (Q4) voi thap nhat (Q1) cung nhu giua 6 vung ngheo da chieu, dong thoi muc "
+    "tuong quan giua thu nhap binh quan, ty le hoc sinh/giao vien THPT voi ket qua thi "
+    "thay doi ra sao?"
+)
 # Theo Muc 5.4 de bai: thu tu 13 khoa ngoai cung cua ket_qua/tom_tat.json.
 THU_TU_KHOA_TOM_TAT = (
     "nhom",
@@ -418,6 +428,172 @@ def chay_giai_doan_phan_tich(
     return {"ket_qua": ket_qua, "bang": ds_bang}
 
 
+def _thu_thap_nguon_du_lieu(du_lieu: dict[str, Any]) -> list[dict[str, str]]:
+    """Trich danh sach tep nguon S1-S4 va EXT tu cau hinh de ghi tom_tat.json."""
+    ket_qua: list[dict[str, str]] = []
+
+    def _duyet(nut: object, tien_to: str) -> None:
+        if isinstance(nut, dict):
+            duong_dan = nut.get("duong_dan")
+            if isinstance(duong_dan, str) and duong_dan.strip():
+                if nut.get("dung_trong_nap") is False:
+                    return
+                duoi = Path(duong_dan).suffix.lstrip(".").lower() or "khac"
+                ket_qua.append(
+                    {"ten": tien_to, "loai": duoi, "duong_dan": duong_dan}
+                )
+                return
+            for khoa, gia_tri in nut.items():
+                ten_con = f"{tien_to}.{khoa}" if tien_to else str(khoa)
+                _duyet(gia_tri, ten_con)
+        elif isinstance(nut, list):
+            for chi_so, gia_tri in enumerate(nut):
+                _duyet(gia_tri, f"{tien_to}[{chi_so}]")
+
+    for khoi in (
+        "du_lieu_diem_thi",
+        "lich_ky_thi",
+        "nguon_nso",
+        "nguon_world_bank",
+        "nguon_van_ban",
+    ):
+        if khoi in du_lieu:
+            _duyet(du_lieu[khoi], khoi)
+    return ket_qua
+
+
+def _duong_dan_tuong_doi_goc(duong_dan: Path, goc_du_an: Path) -> str:
+    """Chuyen Path thanh chuoi POSIX tuong doi theo goc_du_an neu nam ben trong."""
+    try:
+        return duong_dan.resolve().relative_to(goc_du_an.resolve()).as_posix()
+    except ValueError:
+        return duong_dan.as_posix()
+
+
+def chay_giai_doan_bieu_do(
+    cau_hinh: Any,
+    logger: logging.Logger,
+) -> dict[str, Any]:
+    """Thuc thi giai doan bieu-do: doc parquet sach va ve 4 hinh PNG h1..h4.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh da kiem tra hop le.
+        logger: doi tuong Logger ghi chi tiet vao ket_qua/nhat_ky.log.
+
+    Tra ve:
+        Tu dien gom khoa hinh chua danh sach 4 duong dan PNG da ghi.
+
+    Ngoai le:
+        LoiDuLieuError: khi thieu tep dau vao hoac cau hinh dau_ra sai.
+        DuLieuRongError: khi bang du lieu sach rong.
+    """
+    import pandas as pd
+
+    from phan_tich_giao_duc.bieu_do import BoVeBieuDo
+    from phan_tich_giao_duc.lop_co_so import DuLieuRongError, LoiDuLieuError
+
+    thoi_diem_bat_dau = time.perf_counter()
+    pipeline = cau_hinh.lay("duong_dan_pipeline") or {}
+    duong_dan_vao = cau_hinh.giai_duong_dan(
+        pipeline.get("du_lieu_sach", "data/processed/du_lieu_sach.parquet"),
+    )
+    if not duong_dan_vao.is_file():
+        raise LoiDuLieuError(
+            f"Chua co tep dau vao giai doan bieu-do: {duong_dan_vao}",
+            ten_tep=duong_dan_vao,
+        )
+
+    logger.info("Bat dau giai doan bieu-do tu tep: %s", duong_dan_vao)
+    df_sach = pd.read_parquet(duong_dan_vao)
+    if df_sach.empty:
+        raise DuLieuRongError("Bang du lieu sach dang rong, khong the ve bieu do.")
+
+    dau_ra = cau_hinh.lay("dau_ra") or {}
+    bieu_do_cfg = dau_ra.get("bieu_do_png") or {}
+    thu_muc_mac_dinh = "ket_qua/hinh"
+    if isinstance(bieu_do_cfg, dict) and bieu_do_cfg:
+        duong_dan_dau = Path(str(next(iter(bieu_do_cfg.values()))))
+        if str(duong_dan_dau.parent) not in ("", "."):
+            thu_muc_mac_dinh = duong_dan_dau.parent.as_posix()
+    thu_muc_ra = cau_hinh.giai_duong_dan(thu_muc_mac_dinh)
+
+    bo_ve = BoVeBieuDo(cau_hinh=cau_hinh)
+    cac_hinh = bo_ve.ve_tat_ca(df_sach, thu_muc_ra)
+    ds_hinh = [_duong_dan_tuong_doi_goc(p, cau_hinh.goc_du_an) for p in cac_hinh]
+
+    thoi_gian = time.perf_counter() - thoi_diem_bat_dau
+    logger.info(
+        "Hoan tat giai doan bieu-do: %d tep PNG -> %s (%.2fs)",
+        len(ds_hinh),
+        thu_muc_ra,
+        thoi_gian,
+    )
+    print("[xong] bieu-do")
+    return {"hinh": ds_hinh}
+
+
+def chay_giai_doan_tat_ca(
+    cau_hinh: Any,
+    duong_dan_cau_hinh: Path,
+    logger: logging.Logger,
+) -> dict[str, object]:
+    """Chay noi tiep 4 giai doan nap -> lam-sach -> phan-tich -> bieu-do va ghi tom_tat.json.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh da kiem tra hop le.
+        duong_dan_cau_hinh: duong dan toi tep cau hinh YAML truyen cho nap_du_lieu.
+        logger: doi tuong Logger ghi chi tiet vao ket_qua/nhat_ky.log.
+
+    Tra ve:
+        Tu dien tom_tat gom dung 13 khoa ngoai cung theo Muc 5.4.
+
+    Ngoai le:
+        LoiDuLieuError: khi bat ky giai doan nao hoac viec ghi tom_tat.json that bai.
+    """
+    thoi_diem_bat_dau = time.perf_counter()
+    logger.info("Bat dau toan trinh tat-ca voi cau hinh: %s", duong_dan_cau_hinh)
+
+    chay_giai_doan_nap(cau_hinh, duong_dan_cau_hinh, logger)
+    kq_lam_sach = chay_giai_doan_lam_sach(cau_hinh, logger)
+    kq_phan_tich = chay_giai_doan_phan_tich(cau_hinh, logger)
+    kq_bieu_do = chay_giai_doan_bieu_do(cau_hinh, logger)
+
+    thong_tin = cau_hinh.thong_tin_nhom
+    thanh_vien = [
+        f"{tv['ho_ten']} ({tv['mssv']})" if isinstance(tv, dict) else str(tv)
+        for tv in thong_tin["thanh_vien_mssv"]
+    ]
+    thoi_gian_tong = round(time.perf_counter() - thoi_diem_bat_dau, 3)
+
+    tom_tat: dict[str, object] = {
+        "nhom": str(thong_tin["so_nhom"]),
+        "thanh_vien": thanh_vien,
+        "cau_hoi": _CAU_HOI_PHAN_TICH,
+        "nguon_du_lieu": _thu_thap_nguon_du_lieu(cau_hinh.du_lieu),
+        "so_dong_tho": kq_lam_sach["so_dong_tho"],
+        "so_dong_sach": kq_lam_sach["so_dong_sach"],
+        "thong_ke_lam_sach": kq_lam_sach["thong_ke_lam_sach"],
+        "ket_qua": kq_phan_tich["ket_qua"],
+        "hinh": kq_bieu_do["hinh"],
+        "bang": kq_phan_tich["bang"],
+        "seed": int(cau_hinh.seed),
+        "phien_ban_python": platform.python_version(),
+        "thoi_gian_chay_giay": thoi_gian_tong,
+    }
+
+    pipeline = cau_hinh.lay("duong_dan_pipeline") or {}
+    duong_dan_tom_tat = cau_hinh.giai_duong_dan(
+        pipeline.get("tom_tat_json", "ket_qua/tom_tat.json"),
+    )
+    ghi_tom_tat(duong_dan_tom_tat, tom_tat, THU_TU_KHOA_TOM_TAT)
+    logger.info(
+        "Hoan tat toan trinh tat-ca trong %.3fs -> %s",
+        thoi_gian_tong,
+        duong_dan_tom_tat,
+    )
+    return tom_tat
+
+
 def main(argv: list[str] | None = None) -> int:
     """Diem vao chinh cua giao dien dong lenh chay.py.
 
@@ -434,7 +610,7 @@ def main(argv: list[str] | None = None) -> int:
     goc_kho = _dam_bao_duong_dan_src()
 
     from phan_tich_giao_duc.cau_hinh import CauHinh
-    from phan_tich_giao_duc.lop_co_so import LoiDuLieuError
+    from phan_tich_giao_duc.lop_co_so import LoiCauHinhError, LoiDuLieuError
 
     logger: logging.Logger | None = None
     try:
@@ -460,10 +636,14 @@ def main(argv: list[str] | None = None) -> int:
         if tham_so.giai_doan == "phan-tich":
             chay_giai_doan_phan_tich(cau_hinh, logger)
             return 0
+        if tham_so.giai_doan == "bieu-do":
+            chay_giai_doan_bieu_do(cau_hinh, logger)
+            return 0
+        if tham_so.giai_doan == "tat-ca":
+            chay_giai_doan_tat_ca(cau_hinh, duong_dan_ch, logger)
+            return 0
 
-        raise NotImplementedError(
-            f"Giai doan '{tham_so.giai_doan}' se duoc noi o c2 Dot 3.",
-        )
+        raise LoiCauHinhError(f"Giai doan khong hop le: '{tham_so.giai_doan}'.")
     except LoiDuLieuError as loi:
         if logger is not None:
             logger.error("Loi du lieu/cau hinh: %s", loi)
