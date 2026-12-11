@@ -192,4 +192,37 @@ gan vao danh sach cua `BoLamSach`.
 
 ## Quyet dinh lam sach du lieu
 ## Ket qua chinh
+
+So lieu duoc sinh truc tiep tu toan trinh `python chay.py --giai-doan tat-ca` va khop 100% voi `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b4.csv` va `ket_qua/hinh/h1..h4.png`:
+
+- **Quy mo du lieu:** `4,445,754` dong tho (`so_dong_tho`) -> `4,440,663` dong sach (`so_dong_sach`), loai `5,091` dong thieu ca Toan lan Ngu van (`gia_tri_thieu: 5091`, `ban_ghi_trung: 0`, `kieu_sai: 0`, `danh_muc_chuan_hoa: 0`).
+- **Nhom 1 — Khoang cach diem mon chung (Toan, Ngu van) giua Q4 va Q1:**
+  - `gap_diem_chung_q4_q1_truoc_2018`: **`0.8554`** diem (2023-2024)
+  - `gap_diem_chung_q4_q1_sau_2018`: **`0.7946`** diem (2025-2026, he CT2018)
+  - `delta_gap_diem_chung`: **`-0.0608`** diem (thu hep nhe sau CT2018)
+  - `toc_do_thay_doi_gap_diem_moi_nam`: **`-0.0308`** diem/nam
+- **Nhom 2 — Do phan tan noi bo sau CT2018 (2025-2026):**
+  - `khoang_p90_p10_diem_chung_sau_2018`: **`3.5000`** diem
+  - `iqr_diem_ngoai_ngu_tu_chon_sau_2018`: **`2.2500`** diem
+- **Nhom 3 — Co cau chon mon & muc do da dang (Q4 - Q1 trong giai doan sau CT2018):**
+  - `chenh_lech_ty_le_chon_ngoai_ngu_q4_q1`: **`+0.2015`** (`+20.15` diem %)
+  - `chenh_lech_ty_le_chon_khtn_q4_q1`: **`+0.1017`** (`+10.17` diem %)
+  - `chenh_lech_ty_le_chon_khxh_q4_q1`: **`-0.1477`** (`-14.77` diem %)
+  - `chenh_lech_ty_le_chon_tin_cn_q4_q1`: **`-0.0340`** (`-3.40` diem %)
+  - `chi_so_da_dang_chon_mon_q4`: **`0.8338`** | `chi_so_da_dang_chon_mon_q1`: **`0.8219`** ($D_p = 1 - \text{HHI}$ tren 9 mon tu chon)
+  - *Luu y dien giai:* Truoc 2025 thi sinh chon mot bai to hop (KHTN/KHXH gan nhu loai tru nhau), con tu 2025 chon 2 mon bat ky nen khong so muc ty le tuyet doi giua hai giai doan; chi so chinh la chenh lech Q4 - Q1 trong cung quy che.
+- **Nhom 4 — Vung ngheo da chieu & tuong quan kinh te - giao duc:**
+  - `chenh_lech_diem_vung_ngheo_thap_cao`: **`0.7872`** diem (vung ngheo thap nhat tru vung ngheo cao nhat)
+  - `tuong_quan_thu_nhap_diem_truoc_2018`: **`0.6375`** | `tuong_quan_thu_nhap_diem_sau_2018`: **`0.6655`**
+  - `tuong_quan_hs_gv_diem_truoc_2018`: **`0.3935`** | `tuong_quan_hs_gv_diem_sau_2018`: **`0.3765`**
+  - `do_doc_thu_nhap_diem_truoc_2018`: **`0.2004`** diem/(trieu d/thang) | `do_doc_thu_nhap_diem_sau_2018`: **`0.1872`** diem/(trieu d/thang)
+
 ## Moi truong
+
+- **He dieu hanh:** `macOS 27.2.1` (`arm64`)
+- **Phien ban Python:** `Python 3.14.3` (moi truong ao `.venv`, phu thuoc ghim `==` trong `requirements.txt`)
+- **Kiem thu offline (`pytest -q`):** `48 passed` (khong doc `data/`, khong can mang)
+- **Hieu nang chay toan trinh that (`python chay.py --giai-doan tat-ca` tren `4,445,754` dong):**
+  - Thoi gian xu ly ghi trong `ket_qua/tom_tat.json`: **`36.914` giay** (`nap`: `6.27s`, `lam-sach`: `19.95s`, `phan-tich`: `5.66s`, `bieu-do`: `5.02s`)
+  - Thoi gian dong ho do bang `/usr/bin/time -l`: **`38.00` giay** (dat muc tieu `< 90s` va yeu cau `< 5 phut`)
+  - RAM dinh (`maximum resident set size` tu `/usr/bin/time -l`): **`3,683,008,512` bytes** (~`3.43 GiB`)
