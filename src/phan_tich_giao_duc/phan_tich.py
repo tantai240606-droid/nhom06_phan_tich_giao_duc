@@ -1,71 +1,32 @@
-"""Mo-dun tinh 4 nhom chi so thong ke mo ta ve bat binh dang ket qua thi THPT 2023-2026.
+"""Mo-dun tinh 4 nhom chi so bat binh dang ket qua thi THPT 2023-2026.
 
-Hop dong luoc do df dau vao:
-    tong_hop, tra_loi_cau_hoi chi tinh tu cac cot co san trong df, khong mo tep nao
-    trong data/. Danh sach cot bat buoc khai bao o khoa luoc_do_df cua cau_hinh.yaml;
-    thieu cot nao thi phat ThieuCotError, df rong thi phat DuLieuRongError.
+Hop dong df: chi tinh tu cot co san trong df, khong mo tep trong data/. Cot bat buoc
+khai bao o luoc_do_df (cau_hinh.yaml), chi tiet tung cot o tai_lieu/tu_dien_du_lieu.md.
+Thieu cot -> ThieuCotError; df rong -> DuLieuRongError.
 
-    Cot dinh danh:
-        sbd (string 8 chu so, giu so 0 dau), nam_thi (Int16, 2023..2026),
-        ngay_thi (datetime64[ns]), so_ngay_tu_ky_goc (Int32),
-        he_chuong_trinh (CT2006 | CT2018), he_ma_tinh (63_tinh | 34_tinh),
-        ma_tinh (ma goc 2 ky tu: ma_thi_63 o 2023-2025, ma_tinh_34 o 2026),
-        ma_tinh_34 (khoa so sanh chung ca 4 nam), ten_tinh_34,
-        ma_vung_6 (6 vung KT-XH), ma_mon_ngoai_ngu (N1..N7 hoac <NA>).
-    Cot diem (float32, doan [0, 10], <NA> neu khong du thi):
-        diem_toan, diem_ngu_van, diem_vat_ly, diem_hoa_hoc, diem_sinh_hoc,
-        diem_lich_su, diem_dia_ly, diem_gdcd (chi CT2006), diem_gdkt_pl,
-        diem_ngoai_ngu (tu chon tu 2025), diem_tin_hoc, diem_cong_nghe_cong_nghiep,
-        diem_cong_nghe_nong_nghiep (4 cot cuoi chi CT2018).
-        O trong o cot tu chon la thi sinh khong dang ky mon, khong phai khuyet tat.
-    Cot chi tieu tinh/vung (float64):
-        thu_nhap_bq_thang (nghin dong/thang), dan_so_nghin_nguoi, ty_le_hs_gv_thpt
-        (<NA> ky 2023) da quy ve cap ma_tinh_34; ty_le_ngheo_da_chieu_vung,
-        thieu_hut_nhap_hoc_vung o cap ma_vung_6.
+Quy uoc chung:
+    - Giai doan doc tu phan_tich.giai_doan_truoc/_sau; giai doan sau chi giu
+      he_chuong_trinh_giai_doan_sau (bo tep 2025-ct2006).
+    - diem_mon_chung = (diem_toan + diem_ngu_van) / 2, chi thi sinh du 2 mon.
+    - nhom_thu_nhap Q1..Qk: pd.qcut mot lan tren 34 tinh theo thu nhap ky co so
+      (nam_co_so_chia_nhom), giu nguyen ca 4 nam. Moi ty le nam trong [0, 1].
 
-Quy uoc chung cho moi chi so:
-    - Giai doan truoc: phan_tich.giai_doan_truoc; giai doan sau: phan_tich.giai_doan_sau,
-      chi giu he_chuong_trinh == phan_tich.he_chuong_trinh_giai_doan_sau (bo 2025-ct2006).
-    - diem_mon_chung = (diem_toan + diem_ngu_van) / 2, chi tinh thi sinh co du 2 mon.
-    - nhom_thu_nhap (Q1..Qk voi k = so_nhom_phan_vi_thu_nhap, mac dinh Q4 cao nhat):
-      pd.qcut(..., labels=False, duplicates="drop") mot lan tren 34 tinh theo trung
-      binh thu_nhap_bq_thang cac nam phan_tich.nam_co_so_chia_nhom, giu nguyen 4 nam.
-    - Moi ty le nam trong [0, 1]; chenh lech ty le cung tinh tren thang [0, 1].
-
-Bang dau ra (BoPhanTich.tao_bang_ket_qua tra dict b1..b4; chay.py ghi CSV o dau_ra.bang_csv,
-cot giai_doan = truoc_2018 | sau_2018 o moi bang):
-    b1 - mot dong moi (nam_thi, nhom_thu_nhap):
-        nam_thi, ngay_thi, giai_doan, nhom_thu_nhap, so_tinh, so_thi_sinh,
-        diem_tb_toan, diem_tb_ngu_van, diem_tb_mon_chung, gap_cao_thap_nam.
-    b2 - mot dong moi (giai_doan, pham_vi), pham_vi = "toan_quoc" hoac ma_vung_6:
-        giai_doan, pham_vi, so_thi_sinh, diem_tb_mon_chung, p10, p25, p50, p75, p90,
-        iqr, khoang_p90_p10, he_so_gini, iqr_diem_ngoai_ngu,
-        ty_le_ngheo_da_chieu_vung, thieu_hut_nhap_hoc_vung (<NA> o dong toan_quoc).
-    b3 - mot dong moi (giai_doan, nhom_thu_nhap):
-        giai_doan, nhom_thu_nhap, so_thi_sinh, ty_le_du_thi_ngoai_ngu,
-        ty_le_du_thi_khtn, ty_le_du_thi_khxh, ty_le_du_thi_tin_hoc_cong_nghe,
-        tong_luot_dang_ky_9_mon, hhi_9_mon, chi_so_da_dang_d_p
-        (hhi va D_p chi tinh o giai doan sau vi 9 mon tu chon CT2018 co tu 2025).
-    b4 - mot dong moi (nam_thi, ma_tinh_34):
-        nam_thi, ma_tinh_34, ten_tinh_34, ma_vung_6, nhom_thu_nhap, so_thi_sinh,
+Bang b1..b4 (tao_bang_ket_qua tra ve, chay.py ghi CSV; moi bang co cot giai_doan):
+    b1 (nam_thi, nhom_thu_nhap): ngay_thi, so_tinh, so_thi_sinh, diem_tb_toan,
+        diem_tb_ngu_van, diem_tb_mon_chung, gap_cao_thap_nam.
+    b2 (pham_vi = toan_quoc | ma_vung_6): so_thi_sinh, diem_tb_mon_chung, p10..p90, iqr,
+        khoang_p90_p10, he_so_gini, iqr_diem_ngoai_ngu, ty_le_ngheo_da_chieu_vung,
+        thieu_hut_nhap_hoc_vung (<NA> o dong toan_quoc).
+    b3 (nhom_thu_nhap, them dong hieu "Q4-Q1"): so_thi_sinh, ty_le_du_thi_<linh vuc>,
+        tong_luot_dang_ky_9_mon, hhi_9_mon, chi_so_da_dang_d_p (2 cot cuoi chi giai doan sau).
+    b4 (nam_thi, ma_tinh_34): ten_tinh_34, ma_vung_6, nhom_thu_nhap, so_thi_sinh,
         diem_tb_mon_chung, thu_nhap_trieu_dong_thang, dan_so_nghin_nguoi,
         ty_le_hs_gv_thpt, z_thu_nhap, z_hs_gv, sei (<NA> ky 2023).
 
-Khoa "ket_qua" trong tom_tat.json (thu tu o phan_tich.khoa_ket_qua_tom_tat):
-    Nhom 1 - gap_diem_chung_q4_q1_truoc_2018, gap_diem_chung_q4_q1_sau_2018
-        (Gap giai doan = trung binh Gap_t cac nam, moi nam trong so bang nhau),
-        delta_gap_diem_chung (sau - truoc), toc_do_thay_doi_gap_diem_moi_nam
-        (delta / (khoang cach diem giua ngay_thi hai giai doan / 365.25)).
-    Nhom 2 - khoang_p90_p10_diem_chung_sau_2018, iqr_diem_ngoai_ngu_tu_chon_sau_2018.
-    Nhom 3 - chenh_lech_ty_le_chon_ngoai_ngu_q4_q1, chenh_lech_ty_le_chon_khtn_q4_q1,
-        chenh_lech_ty_le_chon_khxh_q4_q1, chenh_lech_ty_le_chon_tin_cn_q4_q1
-        (nhom cao nhat - Q1, giai doan sau), chi_so_da_dang_chon_mon_q4,
-        chi_so_da_dang_chon_mon_q1.
-    Nhom 4 - chenh_lech_diem_vung_ngheo_thap_cao (diem_tb_mon_chung vung ngheo da
-        chieu thap nhat - cao nhat, giai doan sau), tuong_quan_thu_nhap_diem_truoc_2018,
-        tuong_quan_thu_nhap_diem_sau_2018, tuong_quan_hs_gv_diem_truoc_2018 (ky 2024),
-        tuong_quan_hs_gv_diem_sau_2018, do_doc_thu_nhap_diem_truoc_2018,
-        do_doc_thu_nhap_diem_sau_2018; r_w va beta_1 tinh tren b4, trong so so_thi_sinh.
+Khoi ket_qua cua tom_tat.json: 19 khoa theo phan_tich.khoa_ket_qua_tom_tat (YAML chu
+thich tung khoa). Nhom 1: Gap Q4 - Q1, delta va toc do/nam; Nhom 2: P90 - P10, IQR
+Ngoai ngu; Nhom 3: chenh lech ty le chon Q4 - Q1 trong giai doan sau, D_p; Nhom 4: chenh
+lech vung ngheo, r_w va beta_1 (tinh tren b4, trong so so_thi_sinh).
 """
 
 from __future__ import annotations
@@ -585,9 +546,8 @@ class BoPhanTich:
     def thong_ke_chuan_bi(self) -> dict[str, Any]:
         """Tra ve ban sao so lieu minh bach cua lan goi gan nhat moi buoc chuan bi du lieu.
 
-        Gom cac khoa: diem_mon_chung (so thi sinh du/thieu mon), nhom_thu_nhap (so tinh,
-        so nhom thuc te, so dong khong co nhom), pham_vi_giai_doan (so dong moi giai doan,
-        so dong ngoai pham vi, so thi sinh tu do)/
+        Khoa: diem_mon_chung, nhom_thu_nhap, pham_vi_giai_doan, tong_hop, tra_loi_cau_hoi.
+
         Tham so:
             Khong co.
 
@@ -707,12 +667,9 @@ class BoPhanTich:
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Tong hop so thi sinh va thong ke mo ta diem mon chung theo danh sach cot chi dinh.
 
-        Moi nhom (groupby(theo, observed=True)) cho mot dong gom: so_thi_sinh (so dong),
-        so_du_mon_chung, so_thieu_mot_mon (co diem it nhat 1 mon chung nhung khong du),
-        so_thieu_toan_bo, diem_tb_mon_chung (chi thi sinh du cac mon chung) va
-        diem_tb_<mon> cua tung mon chung (thi sinh co diem mon do). Dong co khoa nhom
-        thieu (<NA>) khong vao nhom nao; so dong nay ghi o thong_ke_chuan_bi["tong_hop"].
-        Khong sua df dau vao, khong ghi tep.
+        Moi nhom mot dong: so_thi_sinh, so_du_mon_chung, so_thieu_mot_mon, so_thieu_toan_bo,
+        diem_tb_mon_chung (chi thi sinh du mon) va diem_tb_<mon>. Dong co khoa nhom <NA>
+        khong vao nhom nao (dem o thong_ke_chuan_bi). Khong sua df, khong ghi tep.
 
         Tham so:
             df: bang du lieu da lam sach, tu chua (co cac cot phan_tich.cot_mon_chung).
@@ -799,10 +756,8 @@ class BoPhanTich:
     def tra_loi_cau_hoi(self, df: pd.DataFrame) -> dict[str, object]:
         """Tinh bo chi so tra loi cau hoi phan tich voi khoa lay tu cac_chi_so_chinh.
 
-        Ten va thu tu khoa doc tu phan_tich.khoa_ket_qua_tom_tat (khong go cung trong ham).
-        Moi nhom chi so tra mot tu dien "moi so tinh duoc"; ham chi chon dung cac khoa YAML
-        yeu cau. Gia tri la int/float Python; NaN (khong du du lieu) duoc ghi log ly do.
-        Khong sua df, khong doc hay ghi tep.
+        Khoa va thu tu doc tu YAML (khong go cung); moi nhom chi so tra "moi so tinh duoc",
+        ham chi chon khoa YAML yeu cau. Gia tri int/float Python. Khong sua df, khong I/O.
 
         Tham so:
             df: bang du lieu da lam sach, tu chua (co cot ngay_thi kieu datetime64[ns]).
@@ -905,9 +860,7 @@ class BoPhanTich:
     def tinh_diem_mon_chung(self, df: pd.DataFrame) -> pd.Series:
         """Tinh diem mon chung = trung binh cac cot phan_tich.cot_mon_chung (Toan, Ngu van).
 
-        Chi tinh tren dong du diem tat ca mon chung; dong thieu it nhat mot mon nhan NaN.
-        So thi sinh du mon, thieu mot phan va thieu toan bo duoc luu vao
-        thong_ke_chuan_bi["diem_mon_chung"] de minh bach bao cao. Khong sua df dau vao.
+        Dong thieu it nhat mot mon nhan NaN; so du/thieu mon luu o thong_ke_chuan_bi.
 
         Tham so:
             df: bang du lieu da lam sach co cac cot diem mon chung.
@@ -998,10 +951,8 @@ class BoPhanTich:
     def gan_nhom_thu_nhap_co_dinh(self, df: pd.DataFrame) -> pd.Series:
         """Chia 34 tinh thanh Q1..Qk bang pd.qcut mot lan theo ky co so, gan co dinh 4 nam.
 
-        Thu nhap moi tinh = trung binh thu_nhap_bq_thang cac nam phan_tich.nam_co_so_chia_nhom,
-        moi (ma_tinh_34, nam_thi) chi lay mot gia tri de moi nam co trong so bang nhau.
-        Neu duplicates="drop" lam giam so bin (mau nho), nhan rut gon con Q1..Qm. So tinh,
-        so nhom thuc te va so dong khong co nhom duoc luu vao thong_ke_chuan_bi["nhom_thu_nhap"].
+        Thu nhap tinh = trung binh cac nam ky co so (moi (tinh, nam) lay 1 gia tri). Neu
+        duplicates="drop" lam giam so bin thi nhan rut con Q1..Qm (co log canh bao).
 
         Tham so:
             df: bang du lieu co ma_tinh_34, nam_thi va thu_nhap_bq_thang.
@@ -1166,10 +1117,8 @@ class BoPhanTich:
     def _tinh_nhom_chi_so_1(self, df: pd.DataFrame) -> dict[str, float]:
         """Goi khoang_cach_q4_q1 cho tung nam roi truyen hai mang Gap_t vao hieu_so_khoang_cach.
 
-        Giai doan sau chi giu he_chuong_trinh == phan_tich.he_chuong_trinh_giai_doan_sau
-        (bo tep 2025-ct2006). Moi giai doan cho mot mang Gap_t, moi phan tu la mot nam.
-        Khoang cach ngay tinh giua hai diem giua thoi gian cua ngay thi dai dien tung nam;
-        nhom thu nhap cao nhat tu dong lay nhan Qk lon nhat (Q4, Q5...) so voi Q1.
+        Moi giai doan mot mang Gap_t (moi phan tu mot nam, giai doan sau chi CT2018); nhom
+        cao nhat tu lay nhan Qk lon nhat so voi Q1.
 
         Tham so:
             df: bang du lieu da co cot nam_thi, he_chuong_trinh, ngay_thi, nhom_thu_nhap
