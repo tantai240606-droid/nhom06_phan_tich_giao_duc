@@ -294,7 +294,7 @@ def chay_giai_doan_lam_sach(
     """
     import pandas as pd
 
-    from phan_tich_giao_duc.lam_sach import BoLamSach, thong_ke_lam_sach
+    from phan_tich_giao_duc.lam_sach import CAC_KHOA_THONG_KE, BoLamSach
     from phan_tich_giao_duc.lop_co_so import DuLieuRongError, LoiDuLieuError
 
     thoi_diem_bat_dau = time.perf_counter()
@@ -316,22 +316,27 @@ def chay_giai_doan_lam_sach(
     bo = BoLamSach.tu_cau_hinh(cau_hinh)
     tong_quy_tac = len(bo)
     df_hien_tai = df_tho.copy()
+    so_loi: dict[str, int] = {}
     for chi_so in range(tong_quy_tac):
         quy_tac = bo[chi_so]
         so_dong_truoc = len(df_hien_tai)
         df_hien_tai, dem = quy_tac.ap_dung(df_hien_tai)
+        khoa = quy_tac.loai_khuyet_tat
+        so_loi[khoa] = so_loi.get(khoa, 0) + int(dem)
         logger.info(
             "[%d/%d] %s: %d khuyet tat '%s' (%d -> %d dong)",
             chi_so + 1,
             tong_quy_tac,
             type(quy_tac).__name__,
             dem,
-            quy_tac.loai_khuyet_tat,
+            khoa,
             so_dong_truoc,
             len(df_hien_tai),
         )
 
-    thong_ke = thong_ke_lam_sach(df_tho, df_hien_tai)
+    if df_hien_tai.empty:
+        raise DuLieuRongError("Bang du lieu sau lam sach dang rong.")
+    thong_ke = {khoa: int(so_loi.get(khoa, 0)) for khoa in CAC_KHOA_THONG_KE}
     duong_dan_ra = cau_hinh.giai_duong_dan(
         pipeline.get("du_lieu_sach", "data/processed/du_lieu_sach.parquet"),
     )
