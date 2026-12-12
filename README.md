@@ -202,24 +202,24 @@ vao `thong_ke_lam_sach`. Moi tham so xu ly doc tu khoi `lam_sach` va `sua_loi_ng
 **Khuyet tat dem trong `thong_ke_lam_sach`** (bang diem thi, 4.445.754 -> 4.440.663 dong; chay theo
 thu tu duoi day):
 
-| Khuyet tat (khoa) | So luong (du lieu that) | Cach xu ly | Ly do |
-| --- | --- | --- | --- |
-| Sai kieu (`kieu_sai`, dem theo o) | 0 | `sbd` dua ve 8 ky tu (`zfill`); diem ep sang `float32`, o khong ep duoc so hoac ngoai [0, 10] doi thanh NaN va duoc dem; `sbd`, `ngay_thi` trong hoac chi co khoang trang cung tinh `kieu_sai` | `nap` giu diem dang chuoi de con dau vet o sai. Tren du lieu that moi `sbd` du 8 ky tu va moi o diem deu la so hop le |
-| Thieu ca Toan lan Ngu van (`gia_tri_thieu`, dem theo dong) | 5.091 dong (2023: 4.615; 2024: 91; 2025 CT2006: 150; 2025 CT2018: 163; 2026: 72) | Bo dong (`xu_ly_gia_tri_thieu: bo_dong`); o diem chi co khoang trang coi la trong | Khong tinh duoc diem mon chung. Dong thieu mot trong hai mon van giu de phan tich co cau chon mon |
-| Ban ghi trung (`ban_ghi_trung`, dem theo dong) | 0 | Khoa `[nam_thi, sbd]`, giu ban ghi dau, khong xet dong `sbd` NaN | SBD co the lap lai giua cac nam; `duplicated()` coi NaN bang nhau nen se xoa nham |
-| Danh muc chua chuan (`danh_muc_chuan_hoa`, dem theo dong) | 0 | `strip` + `upper` cho `ma_mon_ngoai_ngu` (N1..N7), `he_chuong_trinh`, `ma_vung_6`; gia tri ngoai danh muc doi thanh NA kem `logger.warning`; ep 4 cot phan loai sang `category` | Khong doan duoc gia tri dung. Danh muc co dinh trong YAML giu categories giong nhau moi nam va giam RAM tren 4,44 trieu dong |
+| Khuyet tat (khoa; so luong tren du lieu that) | Cach xu ly | Ly do |
+| --- | --- | --- |
+| Sai kieu (`kieu_sai`, dem theo o). **So luong:** 0 | `sbd` dua ve 8 ky tu (`zfill`); diem ep sang `float32`, o khong ep duoc so hoac ngoai [0, 10] doi thanh NaN va duoc dem; `sbd`, `ngay_thi` trong hoac chi co khoang trang cung tinh `kieu_sai` | `nap` giu diem dang chuoi de con dau vet o sai. Tren du lieu that moi `sbd` du 8 ky tu va moi o diem deu la so hop le |
+| Thieu ca Toan lan Ngu van (`gia_tri_thieu`, dem theo dong). **So luong:** 5.091 dong (2023: 4.615; 2024: 91; 2025 CT2006: 150; 2025 CT2018: 163; 2026: 72) | Bo dong (`xu_ly_gia_tri_thieu: bo_dong`); o diem chi co khoang trang coi la trong | Khong tinh duoc diem mon chung. Dong thieu mot trong hai mon van giu de phan tich co cau chon mon |
+| Ban ghi trung (`ban_ghi_trung`, dem theo dong). **So luong:** 0 | Khoa `[nam_thi, sbd]`, giu ban ghi dau, khong xet dong `sbd` NaN | SBD co the lap lai giua cac nam; `duplicated()` coi NaN bang nhau nen se xoa nham |
+| Danh muc chua chuan (`danh_muc_chuan_hoa`, dem theo dong). **So luong:** 0 | `strip` + `upper` cho `ma_mon_ngoai_ngu` (N1..N7), `he_chuong_trinh`, `ma_vung_6`; gia tri ngoai danh muc doi thanh NA kem `logger.warning`; ep 4 cot phan loai sang `category` | Khong doan duoc gia tri dung. Danh muc co dinh trong YAML giu categories giong nhau moi nam va giam RAM tren 4,44 trieu dong |
 
 **Khuyet tat sua o `nap`** (khong cong vao `thong_ke_lam_sach`; so luong lay tu `nhat_ky.log`):
 
-| Khuyet tat | So luong (du lieu that) | Cach xu ly | Ly do |
-| --- | --- | --- | --- |
-| Bang GV THPT 34 tinh (PL.V13.03) lech dong khoi DBSCL: dong vung ghi `..`, tong vung 21.515 nam o dong Vinh Long, 3 tinh nhan so cua tinh lien tren | 4 o tinh duoc thay | Sua tren ban sao trong bo nho theo `sua_loi_nguon`: Vinh Long, Dong Thap, An Giang lay so ghi o dong duoi; kiem tong 5 tinh bang tong vung, lech thi bo qua va de NaN | Sau khi sua, HS/GV ca 5 tinh nam trong 17,5-21,6, sat muc chung cua vung (19,73). Hieu nguoc (Ca Mau mat so) thi Can Tho ra 27,9 va Ca Mau 14,4, lech bat thuong |
-| So GV cua Can Tho bi mat (nam trong 4 o tren) | 1 o | Suy ra theo phan du: 21.515 - (5.213 + 4.658 + 5.158 + 2.673) = 3.813 | Day la **so suy ra**, khong phai so NSO cong bo; ghi vao muc Gioi han cua bao cao |
-| Ten tinh NSO khong dong nhat (`Ð` U+00D0 thay `Đ`, khoang trang kep, tien to `TP. `, Hue / Thua Thien-Hue) | 39 nhan (dan so 17, thu nhap 7, GV 63 tinh 8, HS 63 tinh 7) | Chuan hoa NFC, thay ky tu, gop khoang trang, bo tien to, alias Hue | Khong chuan hoa thi 7-14 tinh mat so lieu khi ghep ma khong bao loi |
-| Dong lich su "Ha Tay" trong tep dan so toan o trong | 8 o (2018-2025) | Loai khoi bang 63 tinh (sau loc: 504 dong, 0 o NaN) | Ha Tay da sap nhap vao Ha Noi tu 2008 |
-| Nhan nam khong thuan so ("So bo 2025") | 1 nhan | Tach lay nam 2025 | Can nam dang so de ghep voi `nam_thi` |
-| Ma tinh 2026 mat so 0 dau (cot `Tinh` la `1`, `4`, `8`) | 150.524 dong | `zfill(2)` roi noi thang vao `ma_tinh_34` | Nam 2026 cot `Tinh` doi sang he 34 tinh; khong bu so 0 thi khong khop bang quy chieu |
-| HS/GV THPT nam 2022 khong co trong NSO | 1.017.445 dong ky 2023 de NaN | De NaN kem `logger.warning`, khong noi suy | HS/GV dung moc 30/9 nam N-1; ky 2023 khong dua vao chi so tuong quan HS/GV |
+| Khuyet tat (so luong tren du lieu that) | Cach xu ly | Ly do |
+| --- | --- | --- |
+| Bang GV THPT 34 tinh (PL.V13.03) lech dong khoi DBSCL: dong vung ghi `..`, tong vung 21.515 nam o dong Vinh Long, 3 tinh nhan so cua tinh lien tren. **So luong:** 4 o tinh duoc thay | Sua tren ban sao trong bo nho theo `sua_loi_nguon`: Vinh Long, Dong Thap, An Giang lay so ghi o dong duoi; kiem tong 5 tinh bang tong vung, lech thi bo qua va de NaN | Sau khi sua, HS/GV ca 5 tinh nam trong 17,5-21,6, sat muc chung cua vung (19,73). Hieu nguoc (Ca Mau mat so) thi Can Tho ra 27,9 va Ca Mau 14,4, lech bat thuong |
+| So GV cua Can Tho bi mat (nam trong 4 o tren). **So luong:** 1 o | Suy ra theo phan du: 21.515 - (5.213 + 4.658 + 5.158 + 2.673) = 3.813 | Day la **so suy ra**, khong phai so NSO cong bo; ghi vao muc Gioi han cua bao cao |
+| Ten tinh NSO khong dong nhat (`Ð` U+00D0 thay `Đ`, khoang trang kep, tien to `TP. `, Hue / Thua Thien-Hue). **So luong:** 39 nhan (dan so 17, thu nhap 7, GV 63 tinh 8, HS 63 tinh 7) | Chuan hoa NFC, thay ky tu, gop khoang trang, bo tien to, alias Hue | Khong chuan hoa thi 7-14 tinh mat so lieu khi ghep ma khong bao loi |
+| Dong lich su "Ha Tay" trong tep dan so toan o trong. **So luong:** 8 o (2018-2025) | Loai khoi bang 63 tinh (sau loc: 504 dong, 0 o NaN) | Ha Tay da sap nhap vao Ha Noi tu 2008 |
+| Nhan nam khong thuan so ("So bo 2025"). **So luong:** 1 nhan | Tach lay nam 2025 | Can nam dang so de ghep voi `nam_thi` |
+| Ma tinh 2026 mat so 0 dau (cot `Tinh` la `1`, `4`, `8`). **So luong:** 150.524 dong | `zfill(2)` roi noi thang vao `ma_tinh_34` | Nam 2026 cot `Tinh` doi sang he 34 tinh; khong bu so 0 thi khong khop bang quy chieu |
+| HS/GV THPT nam 2022 khong co trong NSO. **So luong:** 1.017.445 dong ky 2023 de NaN | De NaN kem `logger.warning`, khong noi suy | HS/GV dung moc 30/9 nam N-1; ky 2023 khong dua vao chi so tuong quan HS/GV |
 
 **Truong hop de trong hop le, khong tinh khuyet tat:**
 
