@@ -519,3 +519,33 @@ def test_nap_du_lieu_cli_tat_ca_offline(tmp_path: Path) -> None:
     for i in range(1, 5):
         assert (thu_muc_mau / f"ra/bang/b{i}.csv").is_file()
         assert (thu_muc_mau / f"ra/hinh/h{i}_mau.png").is_file()
+
+
+def test_nap_du_lieu_cli_lam_sach_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
+    """chay.py --giai-doan lam-sach dung dung tham so tu --cau-hinh tuy chinh."""
+    cau_hinh_mau = yaml.safe_load((THU_MUC_MAU / "cau_hinh_mau.yaml").read_text(encoding="utf-8"))
+    cau_hinh_mau["lam_sach"]["xu_ly_gia_tri_thieu"] = "giu_dong"
+    cau_hinh_mau["duong_dan_pipeline"] = {
+        "du_lieu_hop_nhat": "hop_nhat.parquet",
+        "du_lieu_sach": "sach.parquet",
+        "nhat_ky_log": "nhat_ky.log",
+    }
+    df_mau = pd.read_csv(THU_MUC_MAU / "df_hop_nhat_mau.csv", dtype=str)
+    df_mau.to_parquet(tmp_path / "hop_nhat.parquet", index=False)
+
+    ch_path = tmp_path / "cau_hinh_tuy_chinh.yaml"
+    ch_path.write_text(yaml.safe_dump(cau_hinh_mau, allow_unicode=True), encoding="utf-8")
+
+    chay_py = TEP_CAU_HINH_DU_AN.parent / "chay.py"
+    tien_trinh = subprocess.run(
+        [sys.executable, str(chay_py), "--giai-doan", "lam-sach", "--cau-hinh", str(ch_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert tien_trinh.returncode == 0, tien_trinh.stderr
+    assert tien_trinh.stdout.strip() == "[xong] lam-sach"
+    df_sach = pd.read_parquet(tmp_path / "sach.parquet")
+    assert len(df_sach) == 16
+    nhat_ky = (tmp_path / "nhat_ky.log").read_text(encoding="utf-8")
+    assert "'gia_tri_thieu': 1" in nhat_ky
