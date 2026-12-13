@@ -221,6 +221,29 @@ def test_nap_du_lieu_gop_thieu_tinh_cu_ra_nan(
     assert ket_qua.loc["01", "thu_nhap_bq_thang"] == pytest.approx(7600.0)
 
 
+def test_nap_du_lieu_doi_trong_so_sang_so_thi_sinh(tmp_path: Path) -> None:
+    """Chi doi trong_so trong YAML sang so_thi_sinh thi thu nhap gop theo so thi sinh."""
+    thu_muc = tmp_path / "du_lieu_mau"
+    shutil.copytree(THU_MUC_MAU, thu_muc)
+    tep_yaml = thu_muc / "cau_hinh_mau.yaml"
+    noi_dung = yaml.safe_load(tep_yaml.read_text(encoding="utf-8"))
+    noi_dung["hop_nhat"]["trong_so"] = "so_thi_sinh"
+    tep_yaml.write_text(yaml.safe_dump(noi_dung, allow_unicode=True), encoding="utf-8")
+    # Bang diem: 1 thi sinh TP.HCM cu (02), 3 thi sinh Binh Duong (44).
+    tep_diem = thu_muc / "diem_thi_mau.csv"
+    diem = pd.read_csv(tep_diem, dtype=str, keep_default_na=False)
+    diem = pd.concat([diem.iloc[[0]]] * 4, ignore_index=True)
+    diem["Tinh"] = ["2", "44", "44", "44"]
+    diem["SBD"] = ["02000001", "44000001", "44000002", "44000003"]
+    diem.to_csv(tep_diem, index=False)
+
+    df = nap_du_lieu(thu_muc)
+
+    # Tinh tay: (1*8700 + 3*7100) / (1 + 3) = 30 000 / 4 = 7500 (trong so dan so la 8300).
+    assert df["ma_tinh_34"].tolist() == ["79"] * 4
+    assert df["thu_nhap_bq_thang"].to_numpy() == pytest.approx([7500.0] * 4)
+
+
 def test_nap_du_lieu_hop_nhat_du_nguon_mau() -> None:
     """Hop nhat du 5 nguon mau: giu so dong diem thi, du cot luoc do, gop dung TP.HCM."""
     cau_hinh_mau = CauHinh.tu_yaml(THU_MUC_MAU / "cau_hinh_mau.yaml")
@@ -315,6 +338,25 @@ def test_nap_du_lieu_tep_bang_le_ep_ngay_thi(tmp_path: Path) -> None:
     assert pd.api.types.is_datetime64_ns_dtype(df["ngay_thi"])
     assert df.loc[0, "ngay_thi"] == pd.Timestamp("2025-06-26")
     assert int(df["ngay_thi"].isna().sum()) == 2
+
+
+@pytest.mark.parametrize(
+    ("ten_tep", "noi_dung", "loi_ky_vong"),
+    [
+        ("rong.csv", b"", DuLieuRongError),
+        ("sai_ma_hoa.csv", b"sbd,\xff\n01000001,1\n", LoiDuLieuError),
+        ("hong.parquet", b"abc", LoiDuLieuError),
+    ],
+)
+def test_nap_du_lieu_tep_bang_le_hong(
+    tmp_path: Path, ten_tep: str, noi_dung: bytes, loi_ky_vong: type[LoiDuLieuError]
+) -> None:
+    """Tep bang le rong hoac hong bao loi thuoc cay LoiDuLieuError, kem ten tep."""
+    tep = tmp_path / ten_tep
+    tep.write_bytes(noi_dung)
+
+    with pytest.raises(loi_ky_vong, match=ten_tep):
+        nap_du_lieu(tep)
 
 
 def test_nap_du_lieu_duong_dan_khong_ton_tai(tmp_path: Path) -> None:

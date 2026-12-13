@@ -1398,6 +1398,8 @@ class BoHopNhat:
         "CT2006": NguonDiemThiCt2006,
         "CT2018": NguonDiemThiCt2018,
     }
+    # Gia tri dac biet cua hop_nhat.trong_so: dem tu bang diem thi, khong co trong bang NSO.
+    COT_SO_THI_SINH = "so_thi_sinh"
 
     @classmethod
     def nap_tu_duong_dan(cls, duong_dan: str | Path) -> pd.DataFrame:
@@ -1410,8 +1412,8 @@ class BoHopNhat:
             Bang du lieu theo hop dong luoc do chung.
 
         Ngoai le:
-            LoiDuLieuError: duong dan khong ton tai hoac khong duoc ho tro.
-            DuLieuRongError: tep bang le khong co dong nao.
+            LoiDuLieuError: duong dan khong ton tai, khong duoc ho tro hoac tep bang le hong.
+            DuLieuRongError: tep bang le rong 0 byte hoac khong co dong nao.
         """
         duong_dan = Path(duong_dan)
         if not duong_dan.exists():
@@ -1433,14 +1435,21 @@ class BoHopNhat:
         if duoi_tep in (".yaml", ".yml"):
             logger.info("nap_du_lieu: hop nhat cac nguon theo %s", duong_dan.name)
             return cls.tu_cau_hinh(CauHinh.tu_yaml(duong_dan)).hop_nhat()
-        if duoi_tep == ".parquet":
-            bang = pd.read_parquet(duong_dan)
-        elif duoi_tep == ".csv":
-            # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
-            bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
-            bang = _ep_ngay_thi_bang_le(bang)
-        else:
+        if duoi_tep not in (".csv", ".parquet"):
             raise LoiDuLieuError(f"Khong ho tro duoi tep {duoi_tep}", ten_tep=duong_dan)
+        # Tep hong: doi loi cua pandas/pyarrow sang cay LoiDuLieuError, giu loi goc o "from".
+        try:
+            if duoi_tep == ".parquet":
+                bang = pd.read_parquet(duong_dan)
+            else:
+                # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
+                bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
+        except pd.errors.EmptyDataError as loi:
+            raise DuLieuRongError("Tep bang le rong, khong co cot nao", ten_tep=duong_dan) from loi
+        except _LOI_DOC_CSV as loi:
+            raise LoiDuLieuError(f"Khong doc duoc tep bang le: {loi}", ten_tep=duong_dan) from loi
+        if duoi_tep == ".csv":
+            bang = _ep_ngay_thi_bang_le(bang)
         if bang.empty:
             raise DuLieuRongError("Tep bang le khong co dong nao", ten_tep=duong_dan)
         logger.info("nap_du_lieu: doc bang le %s: %d dong x %d cot", duong_dan.name, len(bang),
@@ -1549,7 +1558,7 @@ class BoHopNhat:
         df = self.gan_tinh_vung(df, quy_chieu)
 
         # Buoc 3: thu nhap, dan so quy ve tinh moi, ghep theo nam kinh te cua ky thi.
-        bang_kinh_te = self._bang_kinh_te_tinh_moi(quy_chieu)
+        bang_kinh_te = self._bang_kinh_te_tinh_moi(quy_chieu, df)
         if bang_kinh_te is not None:
             df = self._ghep_theo_nam_tham_chieu(df, bang_kinh_te,
                                                 self._cau_hinh.lay("nam_tham_chieu_kinh_te"),
@@ -1745,15 +1754,52 @@ class BoHopNhat:
                                           ten_cot=",".join(khoa)) from loi
         return ket_qua
 
-    def _bang_kinh_te_tinh_moi(self, quy_chieu: pd.DataFrame) -> pd.DataFrame | None:
-        """Doc cac bang JSON-stat (thu nhap, dan so), noi lai roi gop ve 34 tinh."""
+    def _bang_kinh_te_tinh_moi(
+        self, quy_chieu: pd.DataFrame, df_diem: pd.DataFrame
+    ) -> pd.DataFrame | None:
+        """Doc cac bang JSON-stat (thu nhap, dan so), noi lai roi gop ve 34 tinh.
+
+        Neu trong_so la so_thi_sinh thi dem tu df_diem va them cot do truoc khi gop.
+        """
         nguon_json = self._nguon_theo_lop(NguonJsonStatNso)
         cac_bang = [self._doc_nguon(nguon) for nguon in nguon_json]
         if not cac_bang:
             logger.warning("hop_nhat: khong co nguon JSON-stat, bo qua thu nhap/dan so")
             return None
         bang_tinh_cu = self._noi_ngang(cac_bang, ["ten_tinh_nso", "nam"], ten_bang="json_stat")
+        if self._lay_cau_hinh_hop_nhat("trong_so") == self.COT_SO_THI_SINH:
+            bang_tinh_cu = self._them_so_thi_sinh(bang_tinh_cu, df_diem, quy_chieu)
         return self.gop_tinh_theo_trong_so(bang_tinh_cu, quy_chieu)
+
+    def _them_so_thi_sinh(self, bang_tinh_cu: pd.DataFrame, df_diem: pd.DataFrame,
+                          quy_chieu: pd.DataFrame) -> pd.DataFrame:
+        """Them cot so_thi_sinh (so dong diem thi theo tinh cu, nam) lam trong so khi gop.
+
+        Chi dem ky thi ghi ma 63 tinh cu; ky dung ma 34 tinh (2026) khong tach duoc tinh cu.
+        Bang tra ve chi con cac nam dem duoc, nam khac khong co trong so.
+        """
+        # Buoc 1: chi giu dong diem thi dung he ma tinh cu.
+        cot_ma_theo_he = self._lay_cau_hinh_hop_nhat("cot_ma_theo_he")
+        he_tinh_cu = [he for he, cot_ma in cot_ma_theo_he.items() if cot_ma == "ma_thi_63"]
+        la_tinh_cu = df_diem["he_ma_tinh"].isin(he_tinh_cu)
+        if not la_tinh_cu.any():
+            raise LoiCauHinhError("trong_so la so_thi_sinh nhung khong ky thi nao dung ma tinh cu")
+
+        # Buoc 2: dem so dong theo (ma tinh cu, nam), doi ma sang ten tinh de khop bang NSO.
+        khoa = pd.DataFrame({
+            "ma_thi_63": df_diem.loc[la_tinh_cu, "ma_tinh"].astype("string").str.zfill(2),
+            "nam": df_diem.loc[la_tinh_cu, "nam_thi"].astype("Int16"),
+        })
+        so_dem = khoa.groupby(["ma_thi_63", "nam"]).size().rename(self.COT_SO_THI_SINH)
+        so_dem = so_dem.reset_index().merge(quy_chieu[["ma_thi_63", "ten_tinh_nso"]],
+                                            on="ma_thi_63", how="inner", validate="m:1")
+
+        # Buoc 3: ghep vao bang chi so tinh cu cua cac nam dem duoc.
+        cac_nam = sorted(so_dem["nam"].unique().tolist())
+        logger.info("hop_nhat: trong so = so thi sinh, dem duoc cac nam %s", cac_nam)
+        bang = bang_tinh_cu[bang_tinh_cu["nam"].isin(cac_nam)]
+        return self._ghep_trai(bang, so_dem.drop(columns="ma_thi_63"), ["ten_tinh_nso", "nam"],
+                               ten_bang="so_thi_sinh")
 
     def _bang_ty_le_tinh_moi(self, quy_chieu: pd.DataFrame) -> pd.DataFrame | None:
         """Lay so HS, GV cap 34 tinh (63 tinh thi gop, 34 tinh doc thang) roi tinh ty le.
