@@ -17,9 +17,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.colors import LinearSegmentedColormap, to_hex
 from matplotlib.figure import Figure
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
-from matplotlib.ticker import PercentFormatter
+from matplotlib.ticker import FuncFormatter, PercentFormatter
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DuLieuRongError, LoiCauHinhError, LoiDuLieuError
@@ -70,6 +68,15 @@ TEN_MON = {
     "ngoai_ngu": "Ngoại ngữ",
     "tin_hoc": "Tin học",
     "cong_nghe": "Công nghệ",
+}
+# Ten hien thi 6 vung (khoa = ma_vung_6 trong cau_hinh.yaml); ma la thi hien nguyen ma.
+TEN_VUNG = {
+    "DBSH": "ĐBSH",
+    "TDMNPB": "TD&MN phía Bắc",
+    "BTB_DHMT": "BTB & DHMT",
+    "TAY_NGUYEN": "Tây Nguyên",
+    "DNB": "Đông Nam Bộ",
+    "DBSCL": "ĐBSCL",
 }
 _MAU_NHAN_NHOM = re.compile(r"^Q\d+$")
 
@@ -408,14 +415,13 @@ class BoVeBieuDo:
         truc.set_ylabel("Điểm môn chung = (Toán + Ngữ văn) / 2")
         mo_ta = {cac_nhom[0]: " (thu nhập thấp nhất)", cac_nhom[-1]: " (thu nhập cao nhất)"}
         chu_giai: list[Any] = [
-            Patch(facecolor=bang_mau[j], label=nhan + mo_ta.get(nhan, ""))
+            self._o_chu_giai(truc, bang_mau[j], nhan + mo_ta.get(nhan, ""))
             for j, nhan in enumerate(cac_nhom)
         ]
-        chu_giai.append(
-            Line2D(
-                [], [], marker="D", linestyle="", markerfacecolor=MAU_NEN,
-                markeredgecolor=MAU_CHU, label="Trung bình toàn bộ dữ liệu",
-            )
+        # plot([], []) tra list 1 duong rong: chi de lay ky hieu cho chu giai.
+        chu_giai += truc.plot(
+            [], [], marker="D", linestyle="", markerfacecolor=MAU_NEN,
+            markeredgecolor=MAU_CHU, label="Trung bình toàn bộ dữ liệu",
         )
         truc.legend(handles=chu_giai, loc="lower left", frameon=False, ncols=3, fontsize=9)
         self._trang_tri_truc(truc)
@@ -494,12 +500,12 @@ class BoVeBieuDo:
         truc_trai.set_title(f"Tỷ lệ dự thi theo lĩnh vực: {cao} so với {thap}", color=MAU_CHU)
         truc_trai.legend(
             handles=[
-                Patch(facecolor=mau_thap, label=f"{thap} – {NHAN_GIAI_DOAN[NHAN_SAU]}"),
-                Patch(facecolor=mau_cao, label=f"{cao} – {NHAN_GIAI_DOAN[NHAN_SAU]}"),
-                Patch(facecolor=mau_thap, hatch="///", edgecolor=MAU_NEN,
-                      label=f"{thap} – {NHAN_GIAI_DOAN[NHAN_TRUOC]}"),
-                Patch(facecolor=mau_cao, hatch="///", edgecolor=MAU_NEN,
-                      label=f"{cao} – {NHAN_GIAI_DOAN[NHAN_TRUOC]}"),
+                self._o_chu_giai(
+                    truc_trai, mau, f"{nhan} – {NHAN_GIAI_DOAN[giai_doan]}",
+                    gach_cheo=giai_doan == NHAN_TRUOC,
+                )
+                for giai_doan in (NHAN_SAU, NHAN_TRUOC)
+                for nhan, mau in ((thap, mau_thap), (cao, mau_cao))
             ],
             # Dat duoi truc: cot ty le co the cham 100% nen trong truc khong con cho trong.
             loc="upper center", bbox_to_anchor=(0.5, -0.07), ncols=2, frameon=False,
@@ -629,10 +635,11 @@ class BoVeBieuDo:
     def _ve_h4_khoang_cach_tinh_va_vung(
         self, so_lieu: dict[str, Any], duong_dan: Path
     ) -> Path:
-        """Ve Gap Q4 - Q1 cap tinh tung nam va doi chieu diem chung 6 vung ngheo World Bank.
+        """Ve Gap Q4 - Q1 cap tinh tung nam va doi chieu diem chung cac vung ngheo World Bank.
 
-        Trai: cot Gap tung nam (tu 0), vach dut = Gap TB giai doan (khoa gap_*).
-        Phai: diem TB 6 vung theo ty le ngheo (truc y cat, co ghi chu tren nhan truc).
+        Trai: cot Gap tung nam (tu 0), vach dut = Gap TB giai doan (khoa gap_*); gia tri TB
+        ghi trong chu giai duoi truc nen khong de len cot. Phai: diem TB tung vung theo ty le
+        ngheo, doan xam noi 2 giai doan cua cung vung (truc y cat, co ghi chu tren nhan truc).
 
         Tham so:
             so_lieu: ket qua _chuan_bi_so_lieu (dung b1, b2).
@@ -646,7 +653,7 @@ class BoVeBieuDo:
         """
         b1: pd.DataFrame = so_lieu["b1"]
         b2: pd.DataFrame = so_lieu["b2"]
-        hinh, (truc_trai, truc_phai) = self._tao_hinh((13.0, 6.0), so_cot=2)
+        hinh, (truc_trai, truc_phai) = self._tao_hinh((13.0, 6.6), so_cot=2)
 
         # --- Trai: Gap cao - thap tung nam ---
         cac_nhom = self._sap_nhom(b1["nhom_thu_nhap"])
@@ -654,77 +661,102 @@ class BoVeBieuDo:
         x = np.arange(len(gap))
         gia_tri = gap["gap_cao_thap_nam"].to_numpy(dtype=np.float64)
         truc_trai.bar(
-            x, gia_tri, width=0.6, edgecolor=MAU_NEN, linewidth=1.0,
+            x, np.nan_to_num(gia_tri), width=0.6, edgecolor=MAU_NEN, linewidth=1.0,
             color=[MAU_GIAI_DOAN.get(g, MAU_KHAC) for g in gap["giai_doan"]],
         )
         for x_cot, y_cot in zip(x, gia_tri):
-            truc_trai.text(
-                x_cot, y_cot, f"{y_cot:.2f}".replace(".", ","), ha="center",
-                va="bottom" if y_cot >= 0 else "top", fontsize=9, color=MAU_CHU,
+            duong = bool(np.isnan(y_cot) or y_cot >= 0)
+            # Nhan cach dinh cot 3 pt va co nen trang, nam tren vach TB (zorder 4 > 3):
+            # vach dut co di qua thi bi nhan che, chu khong de len chu.
+            truc_trai.annotate(
+                self._so_phay(y_cot), (x_cot, 0.0 if np.isnan(y_cot) else y_cot),
+                xytext=(0, 3 if duong else -3), textcoords="offset points", ha="center",
+                va="bottom" if duong else "top", fontsize=9, zorder=4,
+                color=MAU_CHU_PHU if np.isnan(y_cot) else MAU_CHU,
+                bbox={"facecolor": MAU_NEN, "edgecolor": "none", "pad": 1},
             )
+        chu_giai: list[Any] = [
+            self._o_chu_giai(truc_trai, MAU_GIAI_DOAN[g], NHAN_GIAI_DOAN[g])
+            for g in (NHAN_TRUOC, NHAN_SAU)
+        ]
         for giai_doan in (NHAN_TRUOC, NHAN_SAU):
             vi_tri = np.flatnonzero(gap["giai_doan"].to_numpy() == giai_doan)
-            if vi_tri.size:
-                tb = float(np.nanmean(gia_tri[vi_tri]))
-                truc_trai.hlines(
-                    tb, vi_tri.min() - 0.4, vi_tri.max() + 0.4, colors=MAU_CHU,
-                    linestyles="--", linewidth=1.2, zorder=3,
-                )
-                # Nhan TB dat o dau trai vach, phia tren: tranh de nhan gia tri tren dinh cot.
-                truc_trai.text(
-                    vi_tri.min() - 0.4, tb, f"TB {tb:.2f}".replace(".", ","), ha="left",
-                    va="bottom", fontsize=8, color=MAU_CHU,
-                    bbox={"facecolor": MAU_NEN, "edgecolor": "none", "pad": 1},
-                )
+            gap_gd = gia_tri[vi_tri]
+            if not np.isfinite(gap_gd).any():
+                continue
+            # nanmean khop dropna cua hieu_so_khoang_cach -> vach TB trung khoa gap_*.
+            tb = float(np.nanmean(gap_gd))
+            truc_trai.hlines(
+                tb, vi_tri.min() - 0.4, vi_tri.max() + 0.4, colors=MAU_CHU,
+                linestyles="--", linewidth=1.2, zorder=3,
+            )
+            chu_giai += truc_trai.plot(
+                [], [], color=MAU_CHU, linestyle="--",
+                label=f"Gap TB {NHAN_GIAI_DOAN[giai_doan]}: {self._so_phay(tb)}",
+            )
+        # Chua 12% khoang trong tren (va duoi neu co Gap am) cho nhan so; truc van tu 0.
+        huu_han = gia_tri[np.isfinite(gia_tri)]
+        tren = max(float(huu_han.max()) if huu_han.size else 0.0, 0.0)
+        duoi = min(float(huu_han.min()) if huu_han.size else 0.0, 0.0)
+        le = 0.12 * ((tren - duoi) or 1.0)
+        truc_trai.set_ylim(duoi - (le if duoi < 0 else 0.0), tren + le)
         truc_trai.axhline(0, color=MAU_TRUC, linewidth=1.0)
         truc_trai.set_xticks(x, [str(int(n)) for n in gap["nam_thi"]])
         truc_trai.set_xlabel("Năm thi")
         truc_trai.set_ylabel(f"Gap = điểm TB {cac_nhom[-1]} − {cac_nhom[0]} (điểm)")
         truc_trai.set_title("Khoảng cách điểm môn chung giữa nhóm tỉnh", color=MAU_CHU)
+        # Chu giai duoi truc (nhu h2): o trong truc se de len cot khi Gap cac nam sat nhau.
         truc_trai.legend(
-            handles=[
-                Patch(facecolor=MAU_GIAI_DOAN[g], label=NHAN_GIAI_DOAN[g])
-                for g in (NHAN_TRUOC, NHAN_SAU)
-            ]
-            + [Line2D([], [], color=MAU_CHU, linestyle="--", label="Gap TB giai đoạn")],
-            loc="upper left", frameon=False, fontsize=8,
+            handles=chu_giai, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncols=2,
+            frameon=False, fontsize=8,
         )
+        self._truc_dau_phay(truc_trai)
         self._trang_tri_truc(truc_trai)
 
-        # --- Phai: diem TB 6 vung doi chieu ty le ngheo da chieu ---
-        vung = b2[b2["pham_vi"] != "toan_quoc"]
+        # --- Phai: diem TB tung vung doi chieu ty le ngheo da chieu ---
+        vung = b2[b2["pham_vi"] != "toan_quoc"].assign(
+            x=lambda b: pd.to_numeric(b["ty_le_ngheo_da_chieu_vung"], errors="coerce") * 100,
+            y=lambda b: pd.to_numeric(b["diem_tb_mon_chung"], errors="coerce"),
+        )
+        so_vung = int(vung["pham_vi"].nunique())
         for giai_doan, ky_hieu in ((NHAN_TRUOC, "o"), (NHAN_SAU, "s")):
             bang = vung[vung["giai_doan"] == giai_doan]
-            x_v = pd.to_numeric(bang["ty_le_ngheo_da_chieu_vung"], errors="coerce") * 100
-            y_v = pd.to_numeric(bang["diem_tb_mon_chung"], errors="coerce")
             truc_phai.scatter(
-                x_v, y_v, s=60, marker=ky_hieu, color=MAU_GIAI_DOAN[giai_doan],
+                bang["x"], bang["y"], s=60, marker=ky_hieu, color=MAU_GIAI_DOAN[giai_doan],
                 edgecolors=MAU_NEN, linewidths=0.8, zorder=3, label=NHAN_GIAI_DOAN[giai_doan],
             )
-            if giai_doan == NHAN_SAU:
-                giua = float(np.nanmean(x_v)) if x_v.notna().any() else 0.0
-                for ten_vung, x_d, y_d in zip(bang["pham_vi"], x_v, y_v):
-                    if np.isfinite(x_d) and np.isfinite(y_d):
-                        # Diem ben phai ghi nhan sang trai de khong tran mep hinh.
-                        ben_phai = x_d > giua
-                        truc_phai.annotate(
-                            str(ten_vung), (x_d, y_d), xytext=(-6 if ben_phai else 6, 4),
-                            textcoords="offset points", ha="right" if ben_phai else "left",
-                            fontsize=8, color=MAU_CHU,
-                        )
+        giua = float(vung["x"].mean()) if vung["x"].notna().any() else 0.0
+        for ma_vung, cap in vung.dropna(subset=["x", "y"]).groupby("pham_vi", sort=True):
+            # Doan xam noi 2 giai doan cua cung vung: biet cham nao cung vung voi cham nao.
+            if len(cap) >= 2:
+                truc_phai.plot(cap["x"], cap["y"], color=MAU_TRUC, linewidth=1.2, zorder=2)
+            # Nhan dat tai diem giai doan sau; vung chi co giai doan truoc thi dat tai do.
+            uu_tien = cap[cap["giai_doan"] == NHAN_SAU]
+            diem = (uu_tien if not uu_tien.empty else cap).iloc[0]
+            ben_phai = diem["x"] > giua  # diem ben phai ghi nhan sang trai, khong tran mep
+            truc_phai.annotate(
+                TEN_VUNG.get(str(ma_vung), str(ma_vung)), (diem["x"], diem["y"]),
+                xytext=(-6 if ben_phai else 6, 4), textcoords="offset points",
+                ha="right" if ben_phai else "left", fontsize=8, color=MAU_CHU,
+            )
         truc_phai.set_xlabel("Tỷ lệ nghèo đa chiều của vùng (%, World Bank)")
         truc_phai.set_ylabel("Điểm TB môn chung của vùng (trục y cắt, không bắt đầu từ 0)")
-        truc_phai.set_title("6 vùng kinh tế – xã hội: điểm và tỷ lệ nghèo", color=MAU_CHU)
+        truc_phai.set_title(
+            f"{so_vung} vùng kinh tế – xã hội: điểm và tỷ lệ nghèo", color=MAU_CHU
+        )
         truc_phai.legend(loc="upper right", frameon=False, fontsize=8)
+        self._truc_dau_phay(truc_phai, ca_truc_x=True)
         self._trang_tri_truc(truc_phai, luoi_x=True)
 
         hinh.suptitle(
-            "h4. Bất bình đẳng điểm giữa nhóm tỉnh theo năm và giữa 6 vùng", color=MAU_CHU
+            f"h4. Bất bình đẳng điểm giữa nhóm tỉnh theo năm và giữa {so_vung} vùng",
+            color=MAU_CHU,
         )
         self._ghi_chu_hinh(
             hinh,
             "Gap năm = điểm TB nhóm tỉnh thu nhập cao nhất − thấp nhất; Gap giai đoạn = TB "
-            "các năm. Giai đoạn sau chỉ gồm thí sinh CT2018. Nhãn vùng ghi tại điểm 2025–2026.",
+            "các năm. Giai đoạn sau chỉ gồm thí sinh CT2018. Đoạn xám nối 2 giai đoạn của "
+            "cùng vùng; nhãn vùng ghi tại điểm 2025–2026. NA: không có số liệu.",
         )
         return self._luu_hinh(hinh, duong_dan)
 
@@ -780,6 +812,70 @@ class BoVeBieuDo:
             Khong phat sinh ngoai le.
         """
         return f"{int(so):,}".replace(",", ".")
+
+    @staticmethod
+    def _so_phay(gia_tri: float, so_le: int | None = 2) -> str:
+        """Dinh dang so thuc kieu Viet Nam: dau phay thap phan, dau tru that (U+2212).
+
+        Tham so:
+            gia_tri: so can dinh dang.
+            so_le: so chu so thap phan co dinh; None de bo so 0 thua (dung cho vach chia).
+
+        Tra ve:
+            Chuoi, vd -0.25 -> "−0,25"; 2.5 voi so_le=None -> "2,5"; NaN -> "NA".
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        if not np.isfinite(gia_tri):
+            return "NA"
+        if so_le is None:
+            # round + 0.0: bo sai so dau phay dong (5.6e-17 -> 0) va doi -0.0 thanh 0.0.
+            chuoi = f"{round(float(gia_tri), 6) + 0.0:g}"
+        else:
+            chuoi = f"{float(gia_tri):.{so_le}f}"
+        return chuoi.replace(".", ",").replace("-", "−")
+
+    @staticmethod
+    def _truc_dau_phay(truc: Axes, ca_truc_x: bool = False) -> None:
+        """Doi nhan vach chia truc y (va x neu can) sang dau phay thap phan, cung kieu nhan so.
+
+        Tham so:
+            truc: truc can doi dinh dang.
+            ca_truc_x: True de doi ca truc x (truc so); de False khi truc x la nhan nam.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        dinh_dang = FuncFormatter(lambda gia_tri, _vi_tri: BoVeBieuDo._so_phay(gia_tri, None))
+        truc.yaxis.set_major_formatter(dinh_dang)
+        if ca_truc_x:
+            truc.xaxis.set_major_formatter(dinh_dang)
+
+    @staticmethod
+    def _o_chu_giai(truc: Axes, mau: str, nhan: str, gach_cheo: bool = False) -> Any:
+        """Tao o mau cho chu giai bang mot cot NaN: khong hien tren hinh, khong doi truc.
+
+        Khong dung bar([], []): no tao 0 thanh nen chu giai mat mau va gach cheo (ve mau
+        mac dinh cua matplotlib, khong bao loi). Cot NaN van la 1 thanh mang du kieu ve.
+
+        Tham so:
+            truc: truc chua chu giai.
+            mau: ma mau cua o.
+            nhan: chu ghi canh o.
+            gach_cheo: True de gach cheo mau nen (giai doan truoc o h2).
+
+        Tra ve:
+            Nhom cot (BarContainer) de dua vao legend(handles=...).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        kieu = {"hatch": "///", "edgecolor": MAU_NEN} if gach_cheo else {}
+        return truc.bar([np.nan], [np.nan], color=mau, label=nhan, **kieu)
 
     @staticmethod
     def _ke_vach_giai_doan(truc: Axes, b1: pd.DataFrame, cac_nam: list[int]) -> None:
