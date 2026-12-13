@@ -80,7 +80,7 @@ digraph so_do_lop {
     BoHopNhat [label=<
       <table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#E3F2FD">
         <tr><td bgcolor="#64B5F6"><b>BoHopNhat</b></td></tr>
-        <tr><td align="left">tu_cau_hinh(cau_hinh) : BoHopNhat<br align="left"/>hop_nhat() : DataFrame<br align="left"/>gan_tinh_vung(df, quy_chieu)<br align="left"/>gop_tinh_theo_trong_so(df, quy_chieu)<br align="left"/></td></tr>
+        <tr><td align="left">nap_tu_duong_dan(duong_dan) : DataFrame<br align="left"/>tu_cau_hinh(cau_hinh) : BoHopNhat<br align="left"/>hop_nhat() : DataFrame<br align="left"/>gan_tinh_vung(df, quy_chieu)<br align="left"/>gop_tinh_theo_trong_so(df, quy_chieu)<br align="left"/></td></tr>
       </table>>];
 
     // ---------- Lam sach (lam_sach.py) ----------

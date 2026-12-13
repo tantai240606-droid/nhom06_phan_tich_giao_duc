@@ -1400,6 +1400,54 @@ class BoHopNhat:
     }
 
     @classmethod
+    def nap_tu_duong_dan(cls, duong_dan: str | Path) -> pd.DataFrame:
+        """Nap va hop nhat cac nguon, hoac doc mot tep bang le cung luoc do.
+
+        Tham so:
+            duong_dan: tep cau hinh YAML, thu muc du an hoac tep bang le.
+
+        Tra ve:
+            Bang du lieu theo hop dong luoc do chung.
+
+        Ngoai le:
+            LoiDuLieuError: duong dan khong ton tai hoac khong duoc ho tro.
+            DuLieuRongError: tep bang le khong co dong nao.
+        """
+        duong_dan = Path(duong_dan)
+        if not duong_dan.exists():
+            raise LoiDuLieuError("Duong dan nap_du_lieu khong ton tai", ten_tep=duong_dan)
+
+        # Thu muc: tim tep cau hinh ben trong (cau_hinh.yaml uu tien, hoac dung 1 tep cau_hinh*).
+        if duong_dan.is_dir():
+            cac_tep = sorted(duong_dan.glob("cau_hinh*.yaml"))
+            tep_mac_dinh = duong_dan / "cau_hinh.yaml"
+            if tep_mac_dinh in cac_tep:
+                duong_dan = tep_mac_dinh
+            elif len(cac_tep) == 1:
+                duong_dan = cac_tep[0]
+            else:
+                raise LoiDuLieuError(f"Thu muc can dung 1 tep cau_hinh*.yaml, co {len(cac_tep)}",
+                                     ten_tep=duong_dan)
+
+        duoi_tep = duong_dan.suffix.lower()
+        if duoi_tep in (".yaml", ".yml"):
+            logger.info("nap_du_lieu: hop nhat cac nguon theo %s", duong_dan.name)
+            return cls.tu_cau_hinh(CauHinh.tu_yaml(duong_dan)).hop_nhat()
+        if duoi_tep == ".parquet":
+            bang = pd.read_parquet(duong_dan)
+        elif duoi_tep == ".csv":
+            # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
+            bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
+            bang = _ep_ngay_thi_bang_le(bang)
+        else:
+            raise LoiDuLieuError(f"Khong ho tro duoi tep {duoi_tep}", ten_tep=duong_dan)
+        if bang.empty:
+            raise DuLieuRongError("Tep bang le khong co dong nao", ten_tep=duong_dan)
+        logger.info("nap_du_lieu: doc bang le %s: %d dong x %d cot", duong_dan.name, len(bang),
+                    bang.shape[1])
+        return bang
+
+    @classmethod
     def tu_cau_hinh(cls, cau_hinh: CauHinh) -> "BoHopNhat":
         """Tao du cac doi tuong nguon tu cau hinh roi khoi tao BoHopNhat.
 
@@ -1843,7 +1891,7 @@ def _ep_ngay_thi_bang_le(bang: pd.DataFrame) -> pd.DataFrame:
 
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
-    """Nap va hop nhat cac nguon, hoac doc mot tep bang le cung luoc do.
+    """Nap va hop nhat cac nguon, hoac doc mot tep bang le cung luoc do (vo mong goi BoHopNhat).
 
     Tham so:
         duong_dan: tep cau hinh YAML, thu muc du an hoac tep bang le.
@@ -1855,36 +1903,4 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
         LoiDuLieuError: duong dan khong ton tai hoac khong duoc ho tro.
         DuLieuRongError: tep bang le khong co dong nao.
     """
-    duong_dan = Path(duong_dan)
-    if not duong_dan.exists():
-        raise LoiDuLieuError("Duong dan nap_du_lieu khong ton tai", ten_tep=duong_dan)
-
-    # Thu muc: tim tep cau hinh ben trong (cau_hinh.yaml uu tien, hoac dung 1 tep cau_hinh*).
-    if duong_dan.is_dir():
-        cac_tep = sorted(duong_dan.glob("cau_hinh*.yaml"))
-        tep_mac_dinh = duong_dan / "cau_hinh.yaml"
-        if tep_mac_dinh in cac_tep:
-            duong_dan = tep_mac_dinh
-        elif len(cac_tep) == 1:
-            duong_dan = cac_tep[0]
-        else:
-            raise LoiDuLieuError(f"Thu muc can dung 1 tep cau_hinh*.yaml, co {len(cac_tep)}",
-                                 ten_tep=duong_dan)
-
-    duoi_tep = duong_dan.suffix.lower()
-    if duoi_tep in (".yaml", ".yml"):
-        logger.info("nap_du_lieu: hop nhat cac nguon theo %s", duong_dan.name)
-        return BoHopNhat.tu_cau_hinh(CauHinh.tu_yaml(duong_dan)).hop_nhat()
-    if duoi_tep == ".parquet":
-        bang = pd.read_parquet(duong_dan)
-    elif duoi_tep == ".csv":
-        # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
-        bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
-        bang = _ep_ngay_thi_bang_le(bang)
-    else:
-        raise LoiDuLieuError(f"Khong ho tro duoi tep {duoi_tep}", ten_tep=duong_dan)
-    if bang.empty:
-        raise DuLieuRongError("Tep bang le khong co dong nao", ten_tep=duong_dan)
-    logger.info("nap_du_lieu: doc bang le %s: %d dong x %d cot", duong_dan.name, len(bang),
-                bang.shape[1])
-    return bang
+    return BoHopNhat.nap_tu_duong_dan(duong_dan)
