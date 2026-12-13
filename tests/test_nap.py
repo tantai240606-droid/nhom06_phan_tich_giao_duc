@@ -317,6 +317,25 @@ def test_nap_du_lieu_tep_bang_le_ep_ngay_thi(tmp_path: Path) -> None:
     assert int(df["ngay_thi"].isna().sum()) == 2
 
 
+@pytest.mark.parametrize(
+    ("ten_tep", "noi_dung", "loi_ky_vong"),
+    [
+        ("rong.csv", b"", DuLieuRongError),
+        ("sai_ma_hoa.csv", b"sbd,\xff\n01000001,1\n", LoiDuLieuError),
+        ("hong.parquet", b"abc", LoiDuLieuError),
+    ],
+)
+def test_nap_du_lieu_tep_bang_le_hong(
+    tmp_path: Path, ten_tep: str, noi_dung: bytes, loi_ky_vong: type[LoiDuLieuError]
+) -> None:
+    """Tep bang le rong hoac hong bao loi thuoc cay LoiDuLieuError, kem ten tep."""
+    tep = tmp_path / ten_tep
+    tep.write_bytes(noi_dung)
+
+    with pytest.raises(loi_ky_vong, match=ten_tep):
+        nap_du_lieu(tep)
+
+
 def test_nap_du_lieu_duong_dan_khong_ton_tai(tmp_path: Path) -> None:
     """Truyen duong dan khong ton tai cho nap_du_lieu phai phat LoiDuLieuError."""
     duong_dan_thieu = tmp_path / "khong_ton_tai.csv"

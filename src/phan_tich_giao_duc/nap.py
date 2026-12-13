@@ -1410,8 +1410,8 @@ class BoHopNhat:
             Bang du lieu theo hop dong luoc do chung.
 
         Ngoai le:
-            LoiDuLieuError: duong dan khong ton tai hoac khong duoc ho tro.
-            DuLieuRongError: tep bang le khong co dong nao.
+            LoiDuLieuError: duong dan khong ton tai, khong duoc ho tro hoac tep bang le hong.
+            DuLieuRongError: tep bang le rong 0 byte hoac khong co dong nao.
         """
         duong_dan = Path(duong_dan)
         if not duong_dan.exists():
@@ -1433,14 +1433,21 @@ class BoHopNhat:
         if duoi_tep in (".yaml", ".yml"):
             logger.info("nap_du_lieu: hop nhat cac nguon theo %s", duong_dan.name)
             return cls.tu_cau_hinh(CauHinh.tu_yaml(duong_dan)).hop_nhat()
-        if duoi_tep == ".parquet":
-            bang = pd.read_parquet(duong_dan)
-        elif duoi_tep == ".csv":
-            # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
-            bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
-            bang = _ep_ngay_thi_bang_le(bang)
-        else:
+        if duoi_tep not in (".csv", ".parquet"):
             raise LoiDuLieuError(f"Khong ho tro duoi tep {duoi_tep}", ten_tep=duong_dan)
+        # Tep hong: doi loi cua pandas/pyarrow sang cay LoiDuLieuError, giu loi goc o "from".
+        try:
+            if duoi_tep == ".parquet":
+                bang = pd.read_parquet(duong_dan)
+            else:
+                # Cot ma giu dang chuoi de khong mat so 0 dau (sbd "01000001", ma_tinh "01").
+                bang = pd.read_csv(duong_dan, dtype={cot: "string" for cot in COT_MA_GIU_CHUOI})
+        except pd.errors.EmptyDataError as loi:
+            raise DuLieuRongError("Tep bang le rong, khong co cot nao", ten_tep=duong_dan) from loi
+        except _LOI_DOC_CSV as loi:
+            raise LoiDuLieuError(f"Khong doc duoc tep bang le: {loi}", ten_tep=duong_dan) from loi
+        if duoi_tep == ".csv":
+            bang = _ep_ngay_thi_bang_le(bang)
         if bang.empty:
             raise DuLieuRongError("Tep bang le khong co dong nao", ten_tep=duong_dan)
         logger.info("nap_du_lieu: doc bang le %s: %d dong x %d cot", duong_dan.name, len(bang),
