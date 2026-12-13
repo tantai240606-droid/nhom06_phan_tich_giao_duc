@@ -36,7 +36,7 @@ Duong dan, kich thuoc byte va SHA-256 cua tung tep nam trong `cau_hinh.yaml`.
 Moi quy tac duoi day doc tu `cau_hinh.yaml` (khoi `nguon_nso`, `nguon_world_bank`, `nguon_van_ban`, `hop_nhat`, `nam_tham_chieu_kinh_te`), khong ghi cung trong ma.
 
 - **Gan tinh, vung cho thi sinh:** giu nguyen `(he_ma_tinh, ma_tinh)` goc va them `ma_tinh_34`, `ten_tinh_34`, `ma_vung_6`. He `63_tinh` tra theo cot `ma_thi_63`, he `34_tinh` tra theo cot `ma_tinh_34` cua tep TXT (`hop_nhat.cot_ma_theo_he`). Ma khong tim thay duoc dem, ghi canh bao va giu dong voi NaN.
-- **Thu nhap tinh moi:** trung binh co trong so $\bar Y_k = \sum P_i Y_i / \sum P_i$, voi $P$ la cot `hop_nhat.trong_so` (mac dinh `dan_so_nghin_nguoi`). Doi trong so chi can sua dong nay.
+- **Thu nhap tinh moi:** trung binh co trong so $\bar Y_k = \sum P_i Y_i / \sum P_i$, voi $P$ la cot `hop_nhat.trong_so` (mac dinh `dan_so_nghin_nguoi`). Doi sang `so_thi_sinh` (so dong diem thi cua tinh cu trong nam do, ky 2026 dung trong so 2025) chi can sua dong nay.
 - **Ty le HS/GV THPT:** cong tong HS va tong GV cua cac tinh cu roi moi chia (ty so cua tong), khong lay trung binh cac ty so.
 - **Tinh cu thieu so lieu:** neu mot tinh cu trong nhom gop bi thieu hoac NaN, gia tri tinh moi la NaN kem `logger.warning`, khong lay trung binh tren phan con lai.
 - **Nam tham chieu:** thu nhap, dan so ghep dung nam thi (ky 2026 dung 2025); HS/GV dung moc 30/9 nam N-1 (ky 2023 NaN vi thieu 2022; ky 2026 dung bang 34 tinh).
@@ -264,7 +264,7 @@ So lieu duoc sinh truc tiep tu toan trinh `python chay.py --giai-doan tat-ca` va
 
 - **He dieu hanh:** `macOS 27.2.1` (`arm64`)
 - **Phien ban Python:** `Python 3.14.3` (moi truong ao `.venv`, phu thuoc ghim `==` trong `requirements.txt`)
-- **Kiem thu offline (`pytest -q`):** `49 passed` (khong doc `data/`, khong can mang)
+- **Kiem thu offline (`pytest -q`):** `53 passed` (khong doc `data/`, khong can mang)
 - **Hieu nang chay toan trinh that (`python chay.py --giai-doan tat-ca` tren `4,445,754` dong):**
   - Thoi gian xu ly ghi trong `ket_qua/tom_tat.json`: **`25.629` giay** (`nap`: `5.86s`, `lam-sach`: `9.86s`, `phan-tich`: `5.10s`, `bieu-do`: `4.79s`)
   - Thoi gian dong ho do bang `/usr/bin/time -l`: **`26.88` giay** (dat muc tieu `< 90s` va yeu cau `< 5 phut`)

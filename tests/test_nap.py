@@ -221,6 +221,29 @@ def test_nap_du_lieu_gop_thieu_tinh_cu_ra_nan(
     assert ket_qua.loc["01", "thu_nhap_bq_thang"] == pytest.approx(7600.0)
 
 
+def test_nap_du_lieu_doi_trong_so_sang_so_thi_sinh(tmp_path: Path) -> None:
+    """Chi doi trong_so trong YAML sang so_thi_sinh thi thu nhap gop theo so thi sinh."""
+    thu_muc = tmp_path / "du_lieu_mau"
+    shutil.copytree(THU_MUC_MAU, thu_muc)
+    tep_yaml = thu_muc / "cau_hinh_mau.yaml"
+    noi_dung = yaml.safe_load(tep_yaml.read_text(encoding="utf-8"))
+    noi_dung["hop_nhat"]["trong_so"] = "so_thi_sinh"
+    tep_yaml.write_text(yaml.safe_dump(noi_dung, allow_unicode=True), encoding="utf-8")
+    # Bang diem: 1 thi sinh TP.HCM cu (02), 3 thi sinh Binh Duong (44).
+    tep_diem = thu_muc / "diem_thi_mau.csv"
+    diem = pd.read_csv(tep_diem, dtype=str, keep_default_na=False)
+    diem = pd.concat([diem.iloc[[0]]] * 4, ignore_index=True)
+    diem["Tinh"] = ["2", "44", "44", "44"]
+    diem["SBD"] = ["02000001", "44000001", "44000002", "44000003"]
+    diem.to_csv(tep_diem, index=False)
+
+    df = nap_du_lieu(thu_muc)
+
+    # Tinh tay: (1*8700 + 3*7100) / (1 + 3) = 30 000 / 4 = 7500 (trong so dan so la 8300).
+    assert df["ma_tinh_34"].tolist() == ["79"] * 4
+    assert df["thu_nhap_bq_thang"].to_numpy() == pytest.approx([7500.0] * 4)
+
+
 def test_nap_du_lieu_hop_nhat_du_nguon_mau() -> None:
     """Hop nhat du 5 nguon mau: giu so dong diem thi, du cot luoc do, gop dung TP.HCM."""
     cau_hinh_mau = CauHinh.tu_yaml(THU_MUC_MAU / "cau_hinh_mau.yaml")

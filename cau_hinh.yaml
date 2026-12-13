@@ -282,7 +282,7 @@ nguon_van_ban:
 hop_nhat:
   # he_ma_tinh cua diem thi -> cot ma tuong ung trong tep nghi_quyet_sap_nhap_tinh.txt
   cot_ma_theo_he: {"63_tinh": ma_thi_63, "34_tinh": ma_tinh_34}
-  trong_so: dan_so_nghin_nguoi           # doi sang so thi sinh: chi sua dong nay
+  trong_so: dan_so_nghin_nguoi           # hoac so_thi_sinh (dem tu diem thi): chi sua dong nay
   cot_trung_binh_trong_so: [thu_nhap_bq_thang]   # Y_moi = sum(P*Y) / sum(P)
   cot_cong_don: [dan_so_nghin_nguoi, so_hoc_sinh_thpt, so_giao_vien_thpt]  # cong tong
   # Ty so cua tong, tinh SAU khi gop tinh: ten cot ra -> [tu so, mau so]
