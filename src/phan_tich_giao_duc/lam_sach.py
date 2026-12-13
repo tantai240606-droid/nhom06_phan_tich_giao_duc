@@ -538,15 +538,44 @@ class BoLamSach:
         return cls(cau_hinh, cac_quy_tac)
 
     def __len__(self) -> int:
-        """Tra ve so quy tac trong bo (chay.py in tien do [i+1/len(bo)])"""
+        """Tra ve so quy tac trong bo (chay.py in tien do [i+1/len(bo)])
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            So quy tac dang chua trong bo (int)
+
+        Ngoai le:
+            Khong phat sinh ngoai le
+        """
         return len(self._cac_quy_tac)
 
     def __getitem__(self, chi_so: int) -> QuyTacLamSach:
-        """Tra ve quy tac tai vi tri chi_so"""
+        """Tra ve quy tac tai vi tri chi_so (chay.py duyet bo[i] de ghi tien do)
+
+        Tham so:
+            chi_so: vi tri quy tac, dem tu 0 theo thu tu chay
+
+        Tra ve:
+            Doi tuong QuyTacLamSach tai vi tri chi_so
+
+        Ngoai le:
+            IndexError: khi chi_so nam ngoai [-len(bo), len(bo) - 1]
+        """
         return self._cac_quy_tac[chi_so]
 
     def __repr__(self) -> str:
         """Tra ve chuoi bieu dien bo lam sach kem cac quy tac
+
+        Tham so:
+            Khong nhan tham so ngoai self.
+
+        Tra ve:
+            Chuoi dang "BoLamSach([QuyTac..., ...])" theo thu tu chay
+
+        Ngoai le:
+            Khong phat sinh ngoai le
         """
         return f"BoLamSach([{', '.join(repr(q) for q in self._cac_quy_tac)}])"
 
