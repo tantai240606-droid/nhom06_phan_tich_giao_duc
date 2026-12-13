@@ -565,7 +565,7 @@ def chay_giai_doan_tat_ca(
 
     thong_tin = cau_hinh.thong_tin_nhom
     thanh_vien = [
-        f"{tv['ho_ten']} ({tv['mssv']})" if isinstance(tv, dict) else str(tv)
+        str(tv["mssv"]) if isinstance(tv, dict) else str(tv)
         for tv in thong_tin["thanh_vien_mssv"]
     ]
     thoi_gian_tong = round(time.perf_counter() - thoi_diem_bat_dau, 3)
