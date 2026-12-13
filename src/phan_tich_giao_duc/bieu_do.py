@@ -617,8 +617,11 @@ class BoVeBieuDo:
                         zorder=2,
                     )
             truc.set_xlabel(nhan_x)
-            truc.legend(loc="lower right", frameon=False, fontsize=8)
+            truc.legend(loc="upper left", frameon=False, fontsize=8)
             self._trang_tri_truc(truc, luoi_x=True)
+        # Chua them 12% chieu cao phia tren de chu giai khong de len diem (2 o chung truc y).
+        y_duoi, y_tren = cac_truc[0].get_ylim()
+        cac_truc[0].set_ylim(y_duoi, y_tren + 0.12 * (y_tren - y_duoi))
         cac_truc[0].set_ylabel("Điểm TB môn chung của tỉnh (trục y cắt, không bắt đầu từ 0)")
         cac_truc[0].set_title("Thu nhập và điểm", color=MAU_CHU)
         cac_truc[1].set_title("Tỷ lệ HS/GV và điểm", color=MAU_CHU)
