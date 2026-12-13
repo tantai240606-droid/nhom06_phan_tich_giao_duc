@@ -264,8 +264,8 @@ So lieu duoc sinh truc tiep tu toan trinh `python chay.py --giai-doan tat-ca` va
 
 - **He dieu hanh:** `macOS 27.2.1` (`arm64`)
 - **Phien ban Python:** `Python 3.14.3` (moi truong ao `.venv`, phu thuoc ghim `==` trong `requirements.txt`)
-- **Kiem thu offline (`pytest -q`):** `48 passed` (khong doc `data/`, khong can mang)
+- **Kiem thu offline (`pytest -q`):** `49 passed` (khong doc `data/`, khong can mang)
 - **Hieu nang chay toan trinh that (`python chay.py --giai-doan tat-ca` tren `4,445,754` dong):**
-  - Thoi gian xu ly ghi trong `ket_qua/tom_tat.json`: **`36.914` giay** (`nap`: `6.27s`, `lam-sach`: `19.95s`, `phan-tich`: `5.66s`, `bieu-do`: `5.02s`)
-  - Thoi gian dong ho do bang `/usr/bin/time -l`: **`38.00` giay** (dat muc tieu `< 90s` va yeu cau `< 5 phut`)
-  - RAM dinh (`maximum resident set size` tu `/usr/bin/time -l`): **`3,683,008,512` bytes** (~`3.43 GiB`)
+  - Thoi gian xu ly ghi trong `ket_qua/tom_tat.json`: **`25.629` giay** (`nap`: `5.86s`, `lam-sach`: `9.86s`, `phan-tich`: `5.10s`, `bieu-do`: `4.79s`)
+  - Thoi gian dong ho do bang `/usr/bin/time -l`: **`26.88` giay** (dat muc tieu `< 90s` va yeu cau `< 5 phut`)
+  - RAM dinh (`maximum resident set size` tu `/usr/bin/time -l`): **`3,671,408,640` bytes** (~`3.42 GiB`)
