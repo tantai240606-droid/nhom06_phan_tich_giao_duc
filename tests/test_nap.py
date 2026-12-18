@@ -616,3 +616,161 @@ def test_nap_du_lieu_cli_bo_qua_nguon_khong_nap_va_inf_json() -> None:
     assert chay._ve_kieu_json(float("-inf")) is None
     assert chay._ve_kieu_json(float("nan")) is None
     assert chay._ve_kieu_json(1.5) == 1.5
+
+
+# --- TEST CA BIEN SAU NGHIEM THU 18/12 ---
+def _tep_diem_thi_2_dong(tmp_path: Path, tinh: str, ma_ngoai_ngu: str) -> Path:
+    """Chep 2 dong dau cua diem_thi_mau.csv, doi o Tinh va MaMonNgoaiNgu cua dong dau."""
+    bang = pd.read_csv(THU_MUC_MAU / "diem_thi_mau.csv", dtype=str, keep_default_na=False,
+                       encoding="utf-8-sig").head(2)
+    bang.loc[0, "Tinh"] = tinh
+    bang.loc[0, "MaMonNgoaiNgu"] = ma_ngoai_ngu
+    tep = tmp_path / "diem_thi.csv"
+    bang.to_csv(tep, index=False)
+    return tep
+
+
+def test_nap_du_lieu_csv_tinh_rong_giu_na(tmp_path: Path) -> None:
+    """O Tinh rong giu NA, khong zfill thanh '00' (ma tinh khong ton tai)."""
+    from phan_tich_giao_duc.nap import NguonDiemThiCt2018
+
+    tep = _tep_diem_thi_2_dong(tmp_path, tinh="", ma_ngoai_ngu="N1")
+    df = NguonDiemThiCt2018(tep, "2025_ct2018", THU_MUC_MAU / "lich_ky_thi_mau.csv").doc()
+
+    # Dong 1 rong -> NA; dong 2 la "1" -> "01".
+    assert pd.isna(df["ma_tinh"].iloc[0])
+    assert df["ma_tinh"].iloc[1] == "01"
+
+
+def test_nap_du_lieu_csv_giu_nguyen_ma_ngoai_ngu(tmp_path: Path) -> None:
+    """Buoc nap khong strip/viet hoa ma ngoai ngu de BoLamSach dem danh_muc_chuan_hoa."""
+    from phan_tich_giao_duc.nap import NguonDiemThiCt2018
+
+    tep = _tep_diem_thi_2_dong(tmp_path, tinh="1", ma_ngoai_ngu="n1 ")
+    df = NguonDiemThiCt2018(tep, "2025_ct2018", THU_MUC_MAU / "lich_ky_thi_mau.csv").doc()
+
+    assert df["ma_mon_ngoai_ngu"].iloc[0] == "n1 "
+
+
+def test_nap_du_lieu_lich_ky_thi_ngay_sai_dinh_dang(tmp_path: Path) -> None:
+    """Ngay thi trong lich sai dinh dang -> LoiDuLieuError, khong de loi pandas tran ra."""
+    from phan_tich_giao_duc.nap import NguonDiemThiCt2018
+
+    lich = pd.read_csv(THU_MUC_MAU / "lich_ky_thi_mau.csv", dtype=str)
+    lich.loc[0, "ngay_thi_chinh_thuc"] = "28/06/2023 sang"
+    tep_lich = tmp_path / "lich.csv"
+    lich.to_csv(tep_lich, index=False)
+    tep = _tep_diem_thi_2_dong(tmp_path, tinh="1", ma_ngoai_ngu="N1")
+
+    with pytest.raises(LoiDuLieuError, match="ngay_thi_chinh_thuc"):
+        NguonDiemThiCt2018(tep, "2025_ct2018", tep_lich).doc()
+
+
+def test_nap_du_lieu_json_stat_so_nhan_lech_size(tmp_path: Path) -> None:
+    """So nhan mot chieu khac size khai bao -> LoiDuLieuError, khong ghep lech im lang."""
+    khoi = {"dataset": {
+        "dimension": {
+            "id": ["Địa phương", "Năm"],
+            "size": [2, 1],               # khai 2 dia phuong nhung co 3 nhan
+            "Địa phương": {"category": {"index": {"0": 0, "1": 1, "2": 2},
+                                        "label": {"0": "Hà Nội", "1": "Huế", "2": "Sơn La"}}},
+            "Năm": {"category": {"index": {"0": 0}, "label": {"0": "2024"}}},
+        },
+        "value": [7000, 5000],
+    }}
+    tep = tmp_path / "lech.json"
+    tep.write_text(json.dumps(khoi, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(LoiDuLieuError, match="size"):
+        NguonJsonStatNso(tep, "Địa phương", "Năm", "thu_nhap").doc()
+
+
+def test_nap_du_lieu_world_bank_khong_con_nam_hop_le(tmp_path: Path) -> None:
+    """Cot nam toan '..' sau khi loc -> DuLieuRongError thay vi ValueError cua max()."""
+    from phan_tich_giao_duc.nap import NguonExcelSpid
+
+    so_tinh = Workbook()
+    trang = so_tinh.active
+    trang.title = "Data"
+    trang.append(["code", "geo_code", "year", "mdpoor_i1"])
+    trang.append(["VNM", "VNM_2015_GAULx_1", "..", 0.01])
+    tep = tmp_path / "wb.xlsx"
+    so_tinh.save(tep)
+    nguon = NguonExcelSpid(tep, "Data", {"mdpoor_i1": "ty_le_ngheo_da_chieu_vung"},
+                           {"code": "VNM"}, {"VNM_2015_GAULx_1": "DBSH"}, "geo_code", "year")
+
+    with pytest.raises(DuLieuRongError):
+        nguon.doc()
+
+
+def test_nap_du_lieu_gop_bo_qua_ten_tinh_na(
+    bo_hop_nhat_mau: tuple[BoHopNhat, pd.DataFrame],
+) -> None:
+    """Dong thieu ten_tinh_nso cung ten tinh la khong lam gop tinh bao TypeError."""
+    bo_hop_nhat, quy_chieu = bo_hop_nhat_mau
+    chi_so = pd.DataFrame({
+        "ten_tinh_nso": ["Hà Nội", pd.NA, "Tỉnh Lạ"],
+        "nam": [2025, 2025, 2025],
+        "dan_so_nghin_nguoi": [8000.0, 1.0, 1.0],
+        "thu_nhap_bq_thang": [7600.0, 1.0, 1.0],
+    })
+
+    ket_qua = bo_hop_nhat.gop_tinh_theo_trong_so(chi_so, quy_chieu).set_index("ma_tinh_34")
+
+    # Ha Noi giu nguyen 7600; 2 dong la bi bo qua (co canh bao trong log).
+    assert ket_qua.loc["01", "thu_nhap_bq_thang"] == pytest.approx(7600.0)
+
+
+def test_nap_du_lieu_tu_cau_hinh_thieu_khoa_con(tmp_path: Path) -> None:
+    """Khoi YAML thieu khoa con (chieu_nam) -> LoiCauHinhError, khong phai KeyError."""
+    noi_dung = yaml.safe_load((THU_MUC_MAU / "cau_hinh_mau.yaml").read_text(encoding="utf-8"))
+    del noi_dung["nguon_nso"]["json_stat"]["thu_nhap"]["chieu_nam"]
+    tep = tmp_path / "cau_hinh.yaml"
+    tep.write_text(yaml.safe_dump(noi_dung, allow_unicode=True), encoding="utf-8")
+
+    with pytest.raises(LoiCauHinhError, match="chieu_nam"):
+        BoHopNhat.tu_cau_hinh(CauHinh.tu_yaml(tep))
+
+
+def test_nap_du_lieu_cau_hinh_duong_dan_tuyet_doi_nguon_phu(tmp_path: Path) -> None:
+    """Duong dan tuyet doi o nguon_nso cung bi kiem_tra_hop_le tu choi, ca khi goi CauHinh()."""
+    noi_dung = yaml.safe_load((THU_MUC_MAU / "cau_hinh_mau.yaml").read_text(encoding="utf-8"))
+    noi_dung["nguon_nso"]["json_stat"]["thu_nhap"]["duong_dan"] = str(tmp_path / "a.json")
+    tep = tmp_path / "cau_hinh.yaml"
+    tep.write_text(yaml.safe_dump(noi_dung, allow_unicode=True), encoding="utf-8")
+
+    with pytest.raises(LoiCauHinhError, match="tuong doi"):
+        CauHinh(tep)
+
+
+def test_nap_du_lieu_log_khong_ghi_duong_dan_tuyet_doi(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Log doc nguon chi ghi ten lop va ten tep, khong lo duong dan may ca nhan."""
+    tep = tmp_path / "quy_chieu.txt"
+    tep.write_text(QUY_CHIEU_MAU, encoding="utf-8")
+    bo = BoHopNhat(CauHinh.tu_yaml(TEP_CAU_HINH_DU_AN), cac_nguon={})
+
+    with caplog.at_level("INFO", logger="phan_tich_giao_duc.nap"):
+        bo._doc_nguon(NguonVanBanHanhChinh(tep))
+
+    assert "NguonVanBanHanhChinh (quy_chieu.txt)" in caplog.text
+    assert str(tmp_path) not in caplog.text
+
+
+def test_nap_du_lieu_cli_nguon_du_lieu_chi_gom_tep_nap() -> None:
+    """nguon_du_lieu trong tom_tat.json chi liet ke 14 tep thuc nap, bo Truong/Lop/SPID."""
+    goc_kho = str(TEP_CAU_HINH_DU_AN.parent)
+    if goc_kho not in sys.path:
+        sys.path.insert(0, goc_kho)
+    import chay
+
+    cau_hinh_that = CauHinh.tu_yaml(TEP_CAU_HINH_DU_AN)
+    nguon = chay._thu_thap_nguon_du_lieu(
+        cau_hinh_that.du_lieu, chay._cot_can_cho_ty_le(cau_hinh_that)
+    )
+    duong_dan = [muc["duong_dan"] for muc in nguon]
+
+    # Cung 14 tep voi buoc kiem SHA-256 (test ngay tren).
+    assert len(duong_dan) == 14
+    assert not any("truong" in d or "_lop_" in d or "SPID" in d for d in duong_dan)

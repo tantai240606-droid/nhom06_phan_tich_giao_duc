@@ -73,3 +73,17 @@ def test_ve_bieu_do_bang_rong(df_sach_mau: pd.DataFrame, tmp_path: Path) -> None
     # Kiem df truoc khi tao thu muc: loi thi khong de lai thu muc rac.
     assert not thu_muc_ra.exists()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_ve_bieu_do_nhan_giai_doan_theo_cau_hinh_va_du_lieu(
+    df_sach_mau: pd.DataFrame,
+) -> None:
+    """Nhan giai doan tren hinh sinh tu cau hinh (nam, CT2018) va du lieu (he truoc)."""
+    so_lieu = BoVeBieuDo()._chuan_bi_so_lieu(df_sach_mau)
+
+    assert so_lieu["nhan_giai_doan"] == {
+        "truoc_2018": "2023–2024 (CT2006)",
+        "sau_2018": "2025–2026 (CT2018)",
+    }
+    assert so_lieu["nam_co_so"] == "2023–2024"
+    assert so_lieu["nam_dau_sau"] == 2025

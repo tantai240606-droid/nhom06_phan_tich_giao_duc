@@ -13,7 +13,12 @@ import pytest
 
 from phan_tich_giao_duc import tong_hop, tra_loi_cau_hoi
 from phan_tich_giao_duc.cau_hinh import CauHinh
-from phan_tich_giao_duc.lop_co_so import DuLieuRongError, ThieuCotError
+from phan_tich_giao_duc.lop_co_so import (
+    CotToanThieuError,
+    DuLieuRongError,
+    LoiHopNhatKhoaError,
+    ThieuCotError,
+)
 
 THU_MUC_MAU = Path(__file__).parent / "du_lieu_mau"
 
@@ -145,3 +150,21 @@ def test_tra_loi_cau_hoi_nam_chuoi_ngay_ct2006_va_na_vung(
     bang = BoPhanTich(CauHinh.tu_yaml()).tao_bang_ket_qua(df_na_vung)["b2"]
     dong_dbsh = bang[bang["pham_vi"] == "DBSH"]["ty_le_ngheo_da_chieu_vung"]
     assert dong_dbsh.isna().all()
+
+
+def test_tra_loi_cau_hoi_cot_mon_chung_toan_thieu(df_sach_mau: pd.DataFrame) -> None:
+    """Cot diem_toan toan NA -> CotToanThieuError (khong tinh Gap tren cot rong)."""
+    df_loi = df_sach_mau.assign(diem_toan=pd.NA)
+    with pytest.raises(CotToanThieuError):
+        tra_loi_cau_hoi(df_loi)
+
+
+def test_tra_loi_cau_hoi_chi_tieu_tinh_mau_thuan(df_sach_mau: pd.DataFrame) -> None:
+    """Mot (tinh, nam) co hai muc thu nhap khac nhau -> LoiHopNhatKhoaError."""
+    # Them 1 thi sinh cung tinh, cung nam voi dong dau nhung thu nhap tinh lech 1.
+    them = df_sach_mau.iloc[[0]].assign(
+        sbd="01999999", thu_nhap_bq_thang=df_sach_mau["thu_nhap_bq_thang"].iloc[0] + 1
+    )
+    df_loi = pd.concat([df_sach_mau, them], ignore_index=True)
+    with pytest.raises(LoiHopNhatKhoaError):
+        tra_loi_cau_hoi(df_loi)

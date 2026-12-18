@@ -537,10 +537,13 @@ class BoPhanTich:
         Ngoai le:
             LoiCauHinhError: khi khong doc duoc cau_hinh.yaml mac dinh.
         """
-        self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh()
+        self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh.tu_yaml()
         self._bo_chi_so = bo_chi_so if bo_chi_so is not None else BoChiSoBatBinhDang()
         # So lieu minh bach cua cac buoc chuan bi (song song voi logger), doc qua property.
         self._thong_ke_chuan_bi: dict[str, Any] = {}
+        # Ket qua _chuan_bi cua df gan nhat (so bang `is`), dung lai khi goi ca
+        # tra_loi_cau_hoi va tao_bang_ket_qua tren cung mot bang.
+        self._bo_nho_chuan_bi: tuple[pd.DataFrame, tuple[Any, ...]] | None = None
 
     @property
     def thong_ke_chuan_bi(self) -> dict[str, Any]:
@@ -641,7 +644,9 @@ class BoPhanTich:
         thieu = [cot for cot in cot_bat_buoc if cot not in df.columns]
         if thieu:
             logger.error("kiem_tra_df: thieu cot bat buoc %s.", thieu)
-            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {', '.join(thieu)}")
+            raise ThieuCotError(
+                f"Bang du lieu thieu cot bat buoc: {', '.join(thieu)}", ten_cot=thieu[0]
+            )
         for cot in cot_khong_toan_thieu or []:
             if cot not in df.columns:
                 continue
@@ -1255,6 +1260,10 @@ class BoPhanTich:
             LoiCauHinhError, DuLieuRongError, ThieuCotError, LoiDuLieuError: nhu cac buoc
             tinh_diem_mon_chung, gan_nhom_thu_nhap_co_dinh, tach_pham_vi_giai_doan.
         """
+        if self._bo_nho_chuan_bi is not None and self._bo_nho_chuan_bi[0] is df:
+            logger.info("Chuan bi: dung lai ket qua cua cung bang (%d dong).", len(df))
+            df_ct, df_truoc, df_sau = self._bo_nho_chuan_bi[1]
+            return df_ct, df_truoc, df_sau
         can_dung = set(COT_BAT_BUOC_PHAN_TICH) | set(COT_PHU_PHAN_TICH)
         can_dung |= {str(c) for c in self._lay_tham_so("cot_mon_chung")["cot_mon_chung"]}
         for khoi in ("nhom_linh_vuc", "mon_tu_chon_ct2018"):
@@ -1266,6 +1275,7 @@ class BoPhanTich:
             nhom_thu_nhap=self.gan_nhom_thu_nhap_co_dinh(df),
         )
         df_truoc, df_sau, _ = self.tach_pham_vi_giai_doan(df_ct)
+        self._bo_nho_chuan_bi = (df, (df_ct, df_truoc, df_sau))
         return df_ct, df_truoc, df_sau
 
     @staticmethod

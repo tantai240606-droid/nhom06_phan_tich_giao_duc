@@ -89,8 +89,12 @@ def tao_bo_phan_tich_tham_so() -> argparse.ArgumentParser:
     return parser
 
 
-def _thiet_lap_nhat_ky(duong_dan_log: Path) -> logging.Logger:
-    """Cau hinh logger ghi nhat ky vao tep ma khong day log tho ra stdout."""
+def _thiet_lap_nhat_ky(duong_dan_log: Path, ghi_moi: bool = False) -> logging.Logger:
+    """Cau hinh logger ghi nhat ky vao tep ma khong day log tho ra stdout.
+
+    ghi_moi=True (giai doan tat-ca) xoa noi dung cu de nhat_ky.log chi chua lan chay
+    day du gan nhat; chay le tung giai doan thi noi tiep de giu log cac giai doan truoc.
+    """
     duong_dan_log.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("phan_tich_giao_duc")
     logger.setLevel(logging.INFO)
@@ -104,7 +108,9 @@ def _thiet_lap_nhat_ky(duong_dan_log: Path) -> logging.Logger:
             logger.removeHandler(xu_ly)
             xu_ly.close()
 
-    bo_ghi = logging.FileHandler(duong_dan_log, mode="a", encoding="utf-8")
+    bo_ghi = logging.FileHandler(
+        duong_dan_log, mode="w" if ghi_moi else "a", encoding="utf-8"
+    )
     bo_ghi.setLevel(logging.INFO)
     bo_ghi.setFormatter(
         logging.Formatter("%(asctime)s | %(levelname)s | %(name)s | %(message)s"),
@@ -155,6 +161,18 @@ def _duyet_muc_co_sha256(
     return ket_qua
 
 
+def _cot_can_cho_ty_le(cau_hinh: Any) -> set[str] | None:
+    """Tap cot gia tri bang Excel nien giam ma BoHopNhat dung (hop_nhat.cot_ty_le).
+
+    Tra ve None neu cau hinh khong khai bao, khi do khong loc bang nien giam nao.
+    """
+    hop_nhat_cfg = cau_hinh.lay("hop_nhat") or {}
+    cot_ty_le = hop_nhat_cfg.get("cot_ty_le") if isinstance(hop_nhat_cfg, dict) else None
+    if not isinstance(cot_ty_le, dict) or not cot_ty_le:
+        return None
+    return {cot for cap in cot_ty_le.values() for cot in cap}
+
+
 def _kiem_tra_toan_ven_nguon(cau_hinh: Any, logger: logging.Logger) -> None:
     """Doi chieu SHA-256 va kich thuoc cac tep nguon thuc dung theo che_do_kiem_tra_sha256."""
     from phan_tich_giao_duc.lop_co_so import LoiCauHinhError
@@ -170,15 +188,8 @@ def _kiem_tra_toan_ven_nguon(cau_hinh: Any, logger: logging.Logger) -> None:
         )
 
     nghiem_ngat = che_do == "nghiem_ngat"
-    hop_nhat_cfg = cau_hinh.lay("hop_nhat") or {}
-    cot_ty_le = hop_nhat_cfg.get("cot_ty_le") if isinstance(hop_nhat_cfg, dict) else None
-    cot_can_cho_ty_le: set[str] | None = (
-        {cot for cap in cot_ty_le.values() for cot in cap}
-        if isinstance(cot_ty_le, dict) and cot_ty_le
-        else None
-    )
     cac_muc = _duyet_muc_co_sha256(
-        cau_hinh.du_lieu, cot_can_cho_ty_le=cot_can_cho_ty_le
+        cau_hinh.du_lieu, cot_can_cho_ty_le=_cot_can_cho_ty_le(cau_hinh)
     )
     for muc in cac_muc:
         tep = cau_hinh.giai_duong_dan(muc["duong_dan"])
@@ -218,7 +229,8 @@ def chay_giai_doan_nap(
     from phan_tich_giao_duc.nap import nap_du_lieu
 
     thoi_diem_bat_dau = time.perf_counter()
-    logger.info("Bat dau giai doan nap voi cau hinh: %s", duong_dan_cau_hinh)
+    logger.info("Bat dau giai doan nap voi cau hinh: %s",
+                _duong_dan_tuong_doi_goc(Path(duong_dan_cau_hinh), cau_hinh.goc_du_an))
 
     _kiem_tra_toan_ven_nguon(cau_hinh, logger)
     df = nap_du_lieu(duong_dan_cau_hinh)
@@ -235,7 +247,7 @@ def chay_giai_doan_nap(
         "Hoan tat giai doan nap: %d dong, %d cot -> %s (%.2fs)",
         len(df),
         len(df.columns),
-        duong_dan_ra,
+        _duong_dan_tuong_doi_goc(duong_dan_ra, cau_hinh.goc_du_an),
         thoi_gian,
     )
     print("[xong] nap")
@@ -338,14 +350,17 @@ def chay_giai_doan_lam_sach(
             ten_tep=duong_dan_vao,
         )
 
-    logger.info("Bat dau giai doan lam-sach tu tep: %s", duong_dan_vao)
-    df_tho = pd.read_parquet(duong_dan_vao)
-    if df_tho.empty:
+    logger.info("Bat dau giai doan lam-sach tu tep: %s",
+                _duong_dan_tuong_doi_goc(duong_dan_vao, cau_hinh.goc_du_an))
+    df_hien_tai = pd.read_parquet(duong_dan_vao)
+    if df_hien_tai.empty:
         raise DuLieuRongError("Bang du lieu hop nhat dang rong, khong the lam sach.")
+    # Chi giu so dong tho; moi quy tac tu lam tren ban sao nen khong can copy them
+    # mot bang 4,4 trieu dong chi de dem.
+    so_dong_tho = len(df_hien_tai)
 
     bo = BoLamSach.tu_cau_hinh(cau_hinh)
     tong_quy_tac = len(bo)
-    df_hien_tai = df_tho.copy()
     so_loi: dict[str, int] = {}
     for chi_so in range(tong_quy_tac):
         quy_tac = bo[chi_so]
@@ -376,16 +391,16 @@ def chay_giai_doan_lam_sach(
     thoi_gian = time.perf_counter() - thoi_diem_bat_dau
     logger.info(
         "Hoan tat giai doan lam-sach: %d -> %d dong, thong_ke=%s -> %s (%.2fs)",
-        len(df_tho),
+        so_dong_tho,
         len(df_hien_tai),
         thong_ke,
-        duong_dan_ra,
+        _duong_dan_tuong_doi_goc(duong_dan_ra, cau_hinh.goc_du_an),
         thoi_gian,
     )
     print("[xong] lam-sach")
     return {
         "duong_dan_sach": duong_dan_ra,
-        "so_dong_tho": int(len(df_tho)),
+        "so_dong_tho": int(so_dong_tho),
         "so_dong_sach": int(len(df_hien_tai)),
         "thong_ke_lam_sach": thong_ke,
     }
@@ -424,7 +439,8 @@ def chay_giai_doan_phan_tich(
             ten_tep=duong_dan_vao,
         )
 
-    logger.info("Bat dau giai doan phan-tich tu tep: %s", duong_dan_vao)
+    logger.info("Bat dau giai doan phan-tich tu tep: %s",
+                _duong_dan_tuong_doi_goc(duong_dan_vao, cau_hinh.goc_du_an))
     df_sach = pd.read_parquet(duong_dan_vao)
     if df_sach.empty:
         raise DuLieuRongError("Bang du lieu sach dang rong, khong the phan tich.")
@@ -437,9 +453,12 @@ def chay_giai_doan_phan_tich(
     bang_cau_hinh = dau_ra.get("bang_csv") or _MAC_DINH_BANG_CSV
     ds_bang: list[str] = []
     for ten_khoa, duong_dan_tuong_doi in bang_cau_hinh.items():
-        bang_df = cac_bang.get(ten_khoa)
-        if bang_df is None:
-            bang_df = cac_bang.get(str(ten_khoa)[:2])
+        # Khoa YAML dang "b1_mo_ta": khop dung ten bang hoac ten bang + "_" o dau khoa.
+        khop = [
+            ten for ten in cac_bang
+            if str(ten_khoa) == ten or str(ten_khoa).startswith(f"{ten}_")
+        ]
+        bang_df = cac_bang[khop[0]] if len(khop) == 1 else None
         if bang_df is None:
             raise LoiDuLieuError(
                 f"Thieu bang '{ten_khoa}' trong ket qua 4 bang cua BoPhanTich.",
@@ -449,8 +468,9 @@ def chay_giai_doan_phan_tich(
         duong_dan_csv = cau_hinh.giai_duong_dan(str(duong_dan_tuong_doi))
         duong_dan_csv.parent.mkdir(parents=True, exist_ok=True)
         bang_df.to_csv(duong_dan_csv, index=False, encoding="utf-8")
-        ds_bang.append(str(duong_dan_tuong_doi))
-        logger.info("Da ghi bang %s (%d dong) -> %s", ten_khoa, len(bang_df), duong_dan_csv)
+        ds_bang.append(Path(str(duong_dan_tuong_doi)).as_posix())
+        logger.info("Da ghi bang %s (%d dong) -> %s", ten_khoa, len(bang_df),
+                    _duong_dan_tuong_doi_goc(duong_dan_csv, cau_hinh.goc_du_an))
 
     thoi_gian = time.perf_counter() - thoi_diem_bat_dau
     logger.info(
@@ -463,8 +483,14 @@ def chay_giai_doan_phan_tich(
     return {"ket_qua": ket_qua, "bang": ds_bang}
 
 
-def _thu_thap_nguon_du_lieu(du_lieu: dict[str, Any]) -> list[dict[str, str]]:
-    """Trich danh sach tep nguon S1-S4 va EXT tu cau hinh de ghi tom_tat.json."""
+def _thu_thap_nguon_du_lieu(
+    du_lieu: dict[str, Any], cot_can_cho_ty_le: set[str] | None = None
+) -> list[dict[str, str]]:
+    """Trich danh sach tep nguon S1-S4 va EXT thuc su nap tu cau hinh de ghi tom_tat.json.
+
+    Bo khoi dung_trong_nap: false va bang Excel nien giam co ten_cot_gia_tri ngoai
+    cot_can_cho_ty_le (Truong, Lop chi de doi chieu), cung quy tac voi BoHopNhat.
+    """
     ket_qua: list[dict[str, str]] = []
 
     def _duyet(nut: object, tien_to: str) -> None:
@@ -472,6 +498,12 @@ def _thu_thap_nguon_du_lieu(du_lieu: dict[str, Any]) -> list[dict[str, str]]:
             duong_dan = nut.get("duong_dan")
             if isinstance(duong_dan, str) and duong_dan.strip():
                 if nut.get("dung_trong_nap") is False:
+                    return
+                if (
+                    cot_can_cho_ty_le is not None
+                    and ".excel_nien_giam" in tien_to
+                    and nut.get("ten_cot_gia_tri") not in cot_can_cho_ty_le
+                ):
                     return
                 duoi = Path(duong_dan).suffix.lstrip(".").lower() or "khac"
                 ket_qua.append(
@@ -538,7 +570,8 @@ def chay_giai_doan_bieu_do(
             ten_tep=duong_dan_vao,
         )
 
-    logger.info("Bat dau giai doan bieu-do tu tep: %s", duong_dan_vao)
+    logger.info("Bat dau giai doan bieu-do tu tep: %s",
+                _duong_dan_tuong_doi_goc(duong_dan_vao, cau_hinh.goc_du_an))
     df_sach = pd.read_parquet(duong_dan_vao)
     if df_sach.empty:
         raise DuLieuRongError("Bang du lieu sach dang rong, khong the ve bieu do.")
@@ -560,7 +593,7 @@ def chay_giai_doan_bieu_do(
     logger.info(
         "Hoan tat giai doan bieu-do: %d tep PNG -> %s (%.2fs)",
         len(ds_hinh),
-        thu_muc_ra,
+        _duong_dan_tuong_doi_goc(thu_muc_ra, cau_hinh.goc_du_an),
         thoi_gian,
     )
     print("[xong] bieu-do")
@@ -586,7 +619,8 @@ def chay_giai_doan_tat_ca(
         LoiDuLieuError: khi bat ky giai doan nao hoac viec ghi tom_tat.json that bai.
     """
     thoi_diem_bat_dau = time.perf_counter()
-    logger.info("Bat dau toan trinh tat-ca voi cau hinh: %s", duong_dan_cau_hinh)
+    logger.info("Bat dau toan trinh tat-ca voi cau hinh: %s",
+                _duong_dan_tuong_doi_goc(Path(duong_dan_cau_hinh), cau_hinh.goc_du_an))
 
     chay_giai_doan_nap(cau_hinh, duong_dan_cau_hinh, logger)
     kq_lam_sach = chay_giai_doan_lam_sach(cau_hinh, logger)
@@ -604,7 +638,9 @@ def chay_giai_doan_tat_ca(
         "nhom": str(thong_tin["so_nhom"]),
         "thanh_vien": thanh_vien,
         "cau_hoi": _CAU_HOI_PHAN_TICH,
-        "nguon_du_lieu": _thu_thap_nguon_du_lieu(cau_hinh.du_lieu),
+        "nguon_du_lieu": _thu_thap_nguon_du_lieu(
+            cau_hinh.du_lieu, _cot_can_cho_ty_le(cau_hinh)
+        ),
         "so_dong_tho": kq_lam_sach["so_dong_tho"],
         "so_dong_sach": kq_lam_sach["so_dong_sach"],
         "thong_ke_lam_sach": kq_lam_sach["thong_ke_lam_sach"],
@@ -624,7 +660,7 @@ def chay_giai_doan_tat_ca(
     logger.info(
         "Hoan tat toan trinh tat-ca trong %.3fs -> %s",
         thoi_gian_tong,
-        duong_dan_tom_tat,
+        _duong_dan_tuong_doi_goc(duong_dan_tom_tat, cau_hinh.goc_du_an),
     )
     return tom_tat
 
@@ -660,7 +696,7 @@ def main(argv: list[str] | None = None) -> int:
         duong_dan_log = cau_hinh.giai_duong_dan(
             pipeline.get("nhat_ky_log", "ket_qua/nhat_ky.log"),
         )
-        logger = _thiet_lap_nhat_ky(duong_dan_log)
+        logger = _thiet_lap_nhat_ky(duong_dan_log, ghi_moi=tham_so.giai_doan == "tat-ca")
 
         if tham_so.giai_doan == "nap":
             chay_giai_doan_nap(cau_hinh, duong_dan_ch, logger)

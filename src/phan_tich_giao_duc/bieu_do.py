@@ -34,7 +34,6 @@ MAU_TRUC = "#c2c2c2"
 MAU_NEN = "#ffffff"
 # Bang mau nhom chon: 9 mau sac + 1 xam. Hai giai doan lay 2 slot dau (xanh, do).
 MAU_GIAI_DOAN = {NHAN_TRUOC: "#1A73E8", NHAN_SAU: "#D93025"}
-NHAN_GIAI_DOAN = {NHAN_TRUOC: "2023–2024 (CT2006)", NHAN_SAU: "2025–2026 (CT2018)"}
 # Day tim mot sac sinh tu #8430CE (pha trang 50% -> pha den 25%): Q1 nhat -> Qk dam.
 MAU_NHOM_DAU_CUOI = ("#c298e6", "#63249b")
 # 9 mon tu chon, moi mon 1 mau, giu dung thu tu bang goc (cap ke nhau da kiem
@@ -268,7 +267,8 @@ class BoVeBieuDo:
         Tra ve:
             Tu dien gom b1..b4 (DataFrame), mau_h1 (nam_thi, nhom_thu_nhap, diem_mon_chung),
             so_thi_sinh_h1 (so thi sinh trong pham vi truoc khi lay mau) va co_cau_9_mon
-            (ty trong luot dang ky, chi muc Q1..Qk, giai doan sau).
+            (ty trong luot dang ky, chi muc Q1..Qk, giai doan sau); kem nhan_giai_doan,
+            he_sau, nam_co_so, nam_dau_sau de ghi chu hinh theo cau hinh va du lieu.
 
         Ngoai le:
             DuLieuRongError: khi df rong hoac mot giai doan khong co thi sinh.
@@ -301,6 +301,21 @@ class BoVeBieuDo:
         so_lieu["so_thi_sinh_h1"] = int(len(khung))
         so_lieu["mau_h1"] = self._lay_mau_ve(khung)
         so_lieu["co_cau_9_mon"] = self._co_cau_9_mon(df, nhom, la_sau)
+        # Nhan va ghi chu hinh: lay tu cau hinh (nam, he CT2018) va du lieu (he giai doan
+        # truoc), khong ghi cung de chay dung voi bo du lieu khac cung luoc do.
+        nam_truoc = [int(n) for n in tham_so["giai_doan_truoc"]]
+        nam_sau = [int(n) for n in tham_so["giai_doan_sau"]]
+        he_truoc = sorted(he[la_truoc].dropna().unique().tolist())
+        he_sau_hien = str(tham_so["he_chuong_trinh_giai_doan_sau"]).strip()
+        so_lieu["nhan_giai_doan"] = {
+            NHAN_TRUOC: self._nhan_mot_giai_doan(nam_truoc, "/".join(he_truoc)),
+            NHAN_SAU: self._nhan_mot_giai_doan(nam_sau, he_sau_hien),
+        }
+        so_lieu["he_sau"] = he_sau_hien
+        so_lieu["nam_co_so"] = self._khoang_nam(
+            [int(n) for n in tham_so.get("nam_co_so_chia_nhom", nam_truoc)]
+        )
+        so_lieu["nam_dau_sau"] = min(nam_sau)
         logger.info(
             "BoVeBieuDo: chuan bi xong, %d thi sinh trong pham vi, mau h1 %d dong.",
             so_lieu["so_thi_sinh_h1"],
@@ -370,6 +385,7 @@ class BoVeBieuDo:
         """
         b1: pd.DataFrame = so_lieu["b1"]
         mau: pd.DataFrame = so_lieu["mau_h1"]
+        nhan_gd: dict[str, str] = so_lieu["nhan_giai_doan"]
         cac_nam = sorted(int(n) for n in b1["nam_thi"].unique())
         cac_nhom = self._sap_nhom(b1["nhom_thu_nhap"])
         bang_mau = self._mau_nhom(len(cac_nhom))
@@ -407,7 +423,7 @@ class BoVeBieuDo:
             truc.scatter(
                 x_tb, y_tb, marker="D", s=30, color=MAU_NEN, edgecolors=MAU_CHU, zorder=3
             )
-        self._ke_vach_giai_doan(truc, b1, cac_nam)
+        self._ke_vach_giai_doan(truc, b1, cac_nam, nhan_gd)
         truc.set_xticks(range(len(cac_nam)), [str(n) for n in cac_nam])
         truc.set_xlim(-0.6, len(cac_nam) - 0.4)
         truc.set_ylim(0, 10)
@@ -426,7 +442,8 @@ class BoVeBieuDo:
         truc.legend(handles=chu_giai, loc="lower left", frameon=False, ncols=3, fontsize=9)
         self._trang_tri_truc(truc)
         hinh.suptitle(
-            "h1. Điểm môn chung Toán – Ngữ văn theo nhóm thu nhập tỉnh, 2023–2026",
+            "h1. Điểm môn chung Toán – Ngữ văn theo nhóm thu nhập tỉnh, "
+            f"{self._khoang_nam(list(cac_nam))}",
             color=MAU_CHU,
         )
         so_mau, tong = len(mau), int(so_lieu["so_thi_sinh_h1"])
@@ -434,8 +451,8 @@ class BoVeBieuDo:
             hinh,
             f"Hộp: P25–P75, vạch trắng: trung vị, râu: 1,5×IQR; hộp vẽ trên mẫu "
             f"{self._so_viet(so_mau)}/{self._so_viet(tong)} thí sinh (seed "
-            f"{self._cau_hinh.seed}). Nhóm thu nhập chia 1 lần theo 2023–2024. "
-            "Giai đoạn sau chỉ gồm thí sinh CT2018.",
+            f"{self._cau_hinh.seed}). Nhóm thu nhập chia 1 lần theo {so_lieu['nam_co_so']}. "
+            f"Giai đoạn sau chỉ gồm thí sinh {so_lieu['he_sau']}.",
         )
         return self._luu_hinh(hinh, duong_dan)
 
@@ -458,6 +475,7 @@ class BoVeBieuDo:
             OSError: khi khong ghi duoc tep.
         """
         b3: pd.DataFrame = so_lieu["b3"]
+        nhan_gd: dict[str, str] = so_lieu["nhan_giai_doan"]
         hinh, (truc_trai, truc_phai) = self._tao_hinh((14.0, 6.2), so_cot=2)
 
         # --- Trai: ty le du thi 4 nhom linh vuc, Q1 va nhom cao nhat, 2 giai doan ---
@@ -501,7 +519,7 @@ class BoVeBieuDo:
         truc_trai.legend(
             handles=[
                 self._o_chu_giai(
-                    truc_trai, mau, f"{nhan} – {NHAN_GIAI_DOAN[giai_doan]}",
+                    truc_trai, mau, f"{nhan} – {nhan_gd[giai_doan]}",
                     gach_cheo=giai_doan == NHAN_TRUOC,
                 )
                 for giai_doan in (NHAN_SAU, NHAN_TRUOC)
@@ -533,8 +551,8 @@ class BoVeBieuDo:
                 if nhan in chi_so.index:
                     truc_phai.text(
                         x_cot, 1.015,
-                        f"HHI {chi_so.at[nhan, 'hhi_9_mon']:.3f}\n"
-                        f"Dₚ {chi_so.at[nhan, 'chi_so_da_dang_d_p']:.3f}",
+                        f"HHI {self._so_phay(chi_so.at[nhan, 'hhi_9_mon'], 3)}\n"
+                        f"Dₚ {self._so_phay(chi_so.at[nhan, 'chi_so_da_dang_d_p'], 3)}",
                         ha="center", va="bottom", fontsize=8, color=MAU_CHU,
                     )
             truc_phai.set_xticks(x, list(co_cau.index))
@@ -546,7 +564,7 @@ class BoVeBieuDo:
         truc_phai.set_ylim(0, 1.15)
         truc_phai.set_yticks(np.linspace(0, 1, 6))
         truc_phai.yaxis.set_major_formatter(PercentFormatter(1.0))
-        truc_phai.set_xlabel("Nhóm thu nhập tỉnh (giai đoạn 2025–2026, CT2018)")
+        truc_phai.set_xlabel(f"Nhóm thu nhập tỉnh, giai đoạn {nhan_gd[NHAN_SAU]}")
         truc_phai.set_ylabel("Tỷ trọng lượt đăng ký 9 môn tự chọn")
         truc_phai.set_title("Cơ cấu 9 môn tự chọn và chỉ số tập trung HHI", color=MAU_CHU)
         self._trang_tri_truc(truc_phai)
@@ -556,7 +574,8 @@ class BoVeBieuDo:
         )
         self._ghi_chu_hinh(
             hinh,
-            "Trước 2025 thi 1 bài tổ hợp, từ 2025 chọn 2 môn bất kỳ: chỉ so "
+            f"Trước {so_lieu['nam_dau_sau']} thi 1 bài tổ hợp, từ {so_lieu['nam_dau_sau']} "
+            "chọn 2 môn bất kỳ: chỉ so "
             f"{cao} − {thap} trong cùng giai đoạn, không so mức tuyệt đối giữa 2 giai đoạn. "
             "NA: chưa có môn. Dₚ = 1 − HHI.",
         )
@@ -581,6 +600,8 @@ class BoVeBieuDo:
             OSError: khi khong ghi duoc tep.
         """
         b4: pd.DataFrame = so_lieu["b4"]
+        nhan_gd: dict[str, str] = so_lieu["nhan_giai_doan"]
+        so_tinh = int(b4["ma_tinh_34"].nunique())
         hinh, cac_truc = self._tao_hinh((13.0, 6.0), so_cot=2, chung_truc_y=True)
         cac_bien = (
             ("thu_nhap_trieu_dong_thang", "Thu nhập bình quân (triệu đồng/người/tháng)"),
@@ -602,11 +623,11 @@ class BoVeBieuDo:
                     tq = BoChiSoBatBinhDang.tuong_quan_co_trong_so(x, y, w)
                 except DuLieuRongError:
                     tq = {"r_w": float("nan"), "beta_1": float("nan")}
-                r_w = "NA" if np.isnan(tq["r_w"]) else f"{tq['r_w']:.2f}"
+                r_w = self._so_phay(tq["r_w"])
                 truc.scatter(
                     x[hop_le], y[hop_le], s=40, color=mau, edgecolors=MAU_NEN,
                     linewidths=0.8, alpha=0.9, zorder=3,
-                    label=f"{NHAN_GIAI_DOAN[giai_doan]}: r_w = {r_w} (n = {int(hop_le.sum())})",
+                    label=f"{nhan_gd[giai_doan]}: r_w = {r_w} (n = {int(hop_le.sum())})",
                 )
                 if np.isfinite(tq["beta_1"]):
                     x_tb = float(np.average(x[hop_le], weights=w[hop_le]))
@@ -626,13 +647,22 @@ class BoVeBieuDo:
         cac_truc[0].set_title("Thu nhập và điểm", color=MAU_CHU)
         cac_truc[1].set_title("Tỷ lệ HS/GV và điểm", color=MAU_CHU)
         hinh.suptitle(
-            "h3. Điều kiện kinh tế – giáo dục của 34 tỉnh và điểm môn chung", color=MAU_CHU
+            f"h3. Điều kiện kinh tế – giáo dục của {so_tinh} tỉnh và điểm môn chung",
+            color=MAU_CHU,
         )
-        self._ghi_chu_hinh(
-            hinh,
-            "Mỗi điểm = 1 tỉnh × 1 năm; r_w và đường xu hướng (β₁) có trọng số số thí sinh. "
-            "Tỷ lệ HS/GV kỳ 2023 không có số liệu nên giai đoạn trước chỉ còn năm 2024.",
+        # Nam thi khong co ty le HS/GV o bat ky tinh nao: ghi chu theo du lieu thuc.
+        hs_gv = pd.to_numeric(b4["ty_le_hs_gv_thpt"], errors="coerce")
+        co_hs_gv = hs_gv.notna().groupby(b4["nam_thi"]).any()
+        nam_thieu_hs_gv = [int(nam) for nam, co in co_hs_gv.items() if not co]
+        ghi_chu = (
+            "Mỗi điểm = 1 tỉnh × 1 năm; r_w và đường xu hướng (β₁) có trọng số số thí sinh."
         )
+        if nam_thieu_hs_gv:
+            ghi_chu += (
+                " Tỷ lệ HS/GV kỳ " + ", ".join(map(str, nam_thieu_hs_gv))
+                + " không có số liệu nên không có điểm ở ô bên phải."
+            )
+        self._ghi_chu_hinh(hinh, ghi_chu)
         return self._luu_hinh(hinh, duong_dan)
 
     def _ve_h4_khoang_cach_tinh_va_vung(
@@ -656,6 +686,7 @@ class BoVeBieuDo:
         """
         b1: pd.DataFrame = so_lieu["b1"]
         b2: pd.DataFrame = so_lieu["b2"]
+        nhan_gd: dict[str, str] = so_lieu["nhan_giai_doan"]
         hinh, (truc_trai, truc_phai) = self._tao_hinh((13.0, 6.6), so_cot=2)
 
         # --- Trai: Gap cao - thap tung nam ---
@@ -679,7 +710,7 @@ class BoVeBieuDo:
                 bbox={"facecolor": MAU_NEN, "edgecolor": "none", "pad": 1},
             )
         chu_giai: list[Any] = [
-            self._o_chu_giai(truc_trai, MAU_GIAI_DOAN[g], NHAN_GIAI_DOAN[g])
+            self._o_chu_giai(truc_trai, MAU_GIAI_DOAN[g], nhan_gd[g])
             for g in (NHAN_TRUOC, NHAN_SAU)
         ]
         for giai_doan in (NHAN_TRUOC, NHAN_SAU):
@@ -695,7 +726,7 @@ class BoVeBieuDo:
             )
             chu_giai += truc_trai.plot(
                 [], [], color=MAU_CHU, linestyle="--",
-                label=f"Gap TB {NHAN_GIAI_DOAN[giai_doan]}: {self._so_phay(tb)}",
+                label=f"Gap TB {nhan_gd[giai_doan]}: {self._so_phay(tb)}",
             )
         # Chua 12% khoang trong tren (va duoi neu co Gap am) cho nhan so; truc van tu 0.
         huu_han = gia_tri[np.isfinite(gia_tri)]
@@ -726,7 +757,7 @@ class BoVeBieuDo:
             bang = vung[vung["giai_doan"] == giai_doan]
             truc_phai.scatter(
                 bang["x"], bang["y"], s=60, marker=ky_hieu, color=MAU_GIAI_DOAN[giai_doan],
-                edgecolors=MAU_NEN, linewidths=0.8, zorder=3, label=NHAN_GIAI_DOAN[giai_doan],
+                edgecolors=MAU_NEN, linewidths=0.8, zorder=3, label=nhan_gd[giai_doan],
             )
         giua = float(vung["x"].mean()) if vung["x"].notna().any() else 0.0
         for ma_vung, cap in vung.dropna(subset=["x", "y"]).groupby("pham_vi", sort=True):
@@ -758,8 +789,9 @@ class BoVeBieuDo:
         self._ghi_chu_hinh(
             hinh,
             "Gap năm = điểm TB nhóm tỉnh thu nhập cao nhất − thấp nhất; Gap giai đoạn = TB "
-            "các năm. Giai đoạn sau chỉ gồm thí sinh CT2018. Đoạn xám nối 2 giai đoạn của "
-            "cùng vùng; nhãn vùng ghi tại điểm 2025–2026. NA: không có số liệu.",
+            f"các năm. Giai đoạn sau chỉ gồm thí sinh {so_lieu['he_sau']}. Đoạn xám nối 2 "
+            "giai đoạn của cùng vùng; nhãn vùng ghi tại điểm "
+            f"{nhan_gd[NHAN_SAU]}. NA: không có số liệu.",
         )
         return self._luu_hinh(hinh, duong_dan)
 
@@ -784,8 +816,43 @@ class BoVeBieuDo:
         return sorted(nhan, key=lambda ten: int(ten[1:]))
 
     @staticmethod
+    def _khoang_nam(cac_nam: list[int]) -> str:
+        """Ghi danh sach nam thanh khoang, vd [2023, 2024] -> "2023–2024", [2024] -> "2024".
+
+        Tham so:
+            cac_nam: danh sach nam (so nguyen).
+
+        Tra ve:
+            Chuoi khoang nam; danh sach rong tra "NA".
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        if not cac_nam:
+            return "NA"
+        dau, cuoi = min(cac_nam), max(cac_nam)
+        return str(dau) if dau == cuoi else f"{dau}–{cuoi}"
+
+    @classmethod
+    def _nhan_mot_giai_doan(cls, cac_nam: list[int], he_chuong_trinh: str) -> str:
+        """Tao nhan hien thi mot giai doan, vd "2023–2024 (CT2006)".
+
+        Tham so:
+            cac_nam: cac nam thi cua giai doan (tu cau hinh).
+            he_chuong_trinh: he chuong trinh cua giai doan; rong thi chi ghi khoang nam.
+
+        Tra ve:
+            Chuoi nhan giai doan.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        khoang = cls._khoang_nam(cac_nam)
+        return f"{khoang} ({he_chuong_trinh})" if he_chuong_trinh else khoang
+
+    @staticmethod
     def _mau_nhom(so_nhom: int) -> list[str]:
-        """Sinh day mau thu tu xanh nhat -> dam cho so_nhom nhom thu nhap (Q1 nhat nhat).
+        """Sinh day mau tim nhat -> tim dam cho so_nhom nhom thu nhap (Q1 nhat nhat).
 
         Tham so:
             so_nhom: so nhom thu nhap (doc tu YAML, mac dinh 4).
@@ -881,13 +948,16 @@ class BoVeBieuDo:
         return truc.bar([np.nan], [np.nan], color=mau, label=nhan, **kieu)
 
     @staticmethod
-    def _ke_vach_giai_doan(truc: Axes, b1: pd.DataFrame, cac_nam: list[int]) -> None:
+    def _ke_vach_giai_doan(
+        truc: Axes, b1: pd.DataFrame, cac_nam: list[int], nhan_gd: dict[str, str]
+    ) -> None:
         """Ke vach doc ngan cach hai giai doan tren truc nam cua h1 va ghi nhan giai doan.
 
         Tham so:
             truc: truc can ke.
             b1: bang b1 (cot nam_thi, giai_doan).
             cac_nam: danh sach nam theo thu tu tren truc x (vi tri 0, 1, ...).
+            nhan_gd: nhan hien thi tung giai doan (so_lieu["nhan_giai_doan"]).
 
         Tra ve:
             Khong tra ve gia tri.
@@ -906,7 +976,7 @@ class BoVeBieuDo:
             (x_vach + 0.05, NHAN_SAU, "left"),
         ):
             truc.text(
-                x_chu, 9.8, NHAN_GIAI_DOAN[giai_doan], ha=can, va="top", fontsize=9,
+                x_chu, 9.8, nhan_gd[giai_doan], ha=can, va="top", fontsize=9,
                 color=MAU_CHU_PHU,
             )
 
@@ -997,7 +1067,8 @@ class BoVeBieuDo:
             hinh.savefig(duong_dan, dpi=self.dpi, bbox_inches="tight", facecolor=MAU_NEN)
         finally:
             hinh.clear()
-        logger.info("BoVeBieuDo: da ghi %s (dpi %d).", duong_dan, self.dpi)
+        # Chi ghi ten tep: nhat_ky.log nop kem bai, khong lo duong dan may ca nhan.
+        logger.info("BoVeBieuDo: da ghi %s (dpi %d).", duong_dan.name, self.dpi)
         return duong_dan
 
     def __repr__(self) -> str:

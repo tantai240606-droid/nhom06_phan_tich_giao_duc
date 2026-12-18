@@ -45,16 +45,24 @@ class CauHinh:
             Khong tra ve gia tri.
 
         Ngoai le:
-            LoiCauHinhError: khi tep cau hinh khong ton tai hoac sai dinh dang.
+            LoiCauHinhError: khi tep cau hinh khong ton tai, sai dinh dang hoac khong
+                qua kiem_tra_hop_le (khi doc tu tep).
         """
-        self._goc_du_an = _goc_du_an or GOC_DU_AN
+        # Goc giai duong dan giong tu_yaml: thu muc chua tep YAML neu chi dinh tep.
+        if _goc_du_an is not None:
+            self._goc_du_an = _goc_du_an
+        elif duong_dan is not None:
+            self._goc_du_an = Path(duong_dan).resolve().parent
+        else:
+            self._goc_du_an = GOC_DU_AN
         self._duong_dan_tep = (
             Path(duong_dan) if duong_dan is not None else self._goc_du_an / "cau_hinh.yaml"
         )
         if _du_lieu is not None:
-            self._du_lieu = _du_lieu
+            self._du_lieu = _du_lieu   # tu_yaml tu goi kiem_tra_hop_le sau khi tao
         else:
             self._du_lieu = self._doc_yaml(self._duong_dan_tep)
+            self.kiem_tra_hop_le()
 
     @staticmethod
     def _doc_yaml(duong_dan_tep: Path) -> dict[str, Any]:
@@ -120,7 +128,7 @@ class CauHinh:
 
         Ngoai le:
             LoiCauHinhError: khi seed am, thieu nhom khoa bat buoc hoac duong dan
-                khai bao la tuyet doi.
+                khai bao la tuyet doi (ca nguon_nso, nguon_world_bank, nguon_van_ban, dau_ra).
         """
         if self.seed < 0:
             raise LoiCauHinhError(
@@ -177,6 +185,33 @@ class CauHinh:
                         ten_tep=self._duong_dan_tep,
                     )
                 self.giai_duong_dan(gia_tri)
+
+        # Cac khoi nguon phu va dau ra: moi khoa duong_dan; dau_ra: moi tep bang/hinh.
+        for ten_khoi in ("nguon_nso", "nguon_world_bank", "nguon_van_ban"):
+            for duong_dan in self._tim_duong_dan(self._du_lieu.get(ten_khoi)):
+                self.giai_duong_dan(duong_dan)
+        dau_ra = self._du_lieu.get("dau_ra")
+        if isinstance(dau_ra, dict):
+            for ten_nhom in ("bang_csv", "bieu_do_png"):
+                nhom = dau_ra.get(ten_nhom)
+                if isinstance(nhom, dict):
+                    for duong_dan in nhom.values():
+                        self.giai_duong_dan(str(duong_dan))
+
+    @staticmethod
+    def _tim_duong_dan(khoi: Any) -> list[str]:
+        """Thu thap de quy moi gia tri chuoi cua khoa duong_dan trong mot khoi cau hinh."""
+        ket_qua: list[str] = []
+        if isinstance(khoi, dict):
+            for khoa, gia_tri in khoi.items():
+                if khoa == "duong_dan" and isinstance(gia_tri, str):
+                    ket_qua.append(gia_tri)
+                else:
+                    ket_qua.extend(CauHinh._tim_duong_dan(gia_tri))
+        elif isinstance(khoi, list):
+            for phan_tu in khoi:
+                ket_qua.extend(CauHinh._tim_duong_dan(phan_tu))
+        return ket_qua
 
     @property
     def goc_du_an(self) -> Path:

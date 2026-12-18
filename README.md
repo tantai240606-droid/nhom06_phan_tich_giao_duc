@@ -264,7 +264,7 @@ So lieu duoc sinh truc tiep tu toan trinh `python chay.py --giai-doan tat-ca` va
 
 - **He dieu hanh:** `macOS 27.2.1` (`arm64`)
 - **Phien ban Python:** `Python 3.14.3` (moi truong ao `.venv`, phu thuoc ghim `==` trong `requirements.txt`)
-- **Kiem thu offline (`pytest -q`):** `53 passed` (khong doc `data/`, khong can mang)
+- **Kiem thu offline (`pytest -q`):** `73 passed` (khong doc `data/`, khong can mang)
 - **Hieu nang chay toan trinh that (`python chay.py --giai-doan tat-ca` tren `4,445,754` dong):**
   - Thoi gian xu ly ghi trong `ket_qua/tom_tat.json`: **`27.935` giay** (`nap`: `6.17s`, `lam-sach`: `10.44s`, `phan-tich`: `5.55s`, `bieu-do`: `5.78s`)
   - Thoi gian dong ho do bang `/usr/bin/time -l`: **`29.70` giay** (dat muc tieu `< 90s` va yeu cau `< 5 phut`)

@@ -12,6 +12,7 @@ from phan_tich_giao_duc import lam_sach, thong_ke_lam_sach
 from phan_tich_giao_duc.lam_sach import (
     CAC_KHOA_THONG_KE,
     QuyTacBanGhiTrung,
+    QuyTacChuanHoaDanhMuc,
     QuyTacGiaTriThieu,
     QuyTacKieuDuLieu,
 )
@@ -389,3 +390,28 @@ def test_thong_ke_lam_sach_bang_sau_khong_khop(df_hop_nhat_mau: pd.DataFrame) ->
 
     with pytest.raises(LoiDuLieuError):
         thong_ke_lam_sach(df_hop_nhat_mau, sau.iloc[:-1])
+
+
+def test_quy_tac_chuan_hoa_danh_muc_dem_nhan_sua_va_ngoai_danh_muc() -> None:
+    """Dem dong doi nhan (strip/upper) va dong ngoai danh muc; o rong khong tinh."""
+    df = pd.DataFrame({"ma_mon_ngoai_ngu": ["N1", "n1 ", "X9", None, "  "]})
+    quy_tac = QuyTacChuanHoaDanhMuc({"ma_mon_ngoai_ngu": ["N1", "N2"]}, ["ma_mon_ngoai_ngu"])
+
+    df_moi, so_loi = quy_tac.ap_dung(df)
+
+    # Tinh tay: "n1 " -> "N1" (1 dong sua), "X9" ngoai danh muc -> NA (1 dong);
+    # None va "  " la trong hop le, khong tinh -> tong 2.
+    assert so_loi == 2
+    assert df_moi["ma_mon_ngoai_ngu"].tolist()[:2] == ["N1", "N1"]
+    assert df_moi["ma_mon_ngoai_ngu"].iloc[2:].isna().all()
+    assert df["ma_mon_ngoai_ngu"].iloc[1] == "n1 "  # df goc khong doi
+
+
+@pytest.mark.parametrize(
+    "danh_muc",
+    [{}, {"ma_mon_ngoai_ngu": []}, {"ma_mon_ngoai_ngu": ["n1"]}],
+)
+def test_quy_tac_chuan_hoa_danh_muc_tu_choi_cau_hinh_sai(danh_muc: dict) -> None:
+    """Danh muc rong hoac nhan chua viet hoa -> LoiCauHinhError ngay khi khoi tao."""
+    with pytest.raises(LoiCauHinhError):
+        QuyTacChuanHoaDanhMuc(danh_muc, ["ma_mon_ngoai_ngu"])
