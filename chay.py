@@ -113,10 +113,23 @@ def _thiet_lap_nhat_ky(duong_dan_log: Path) -> logging.Logger:
     return logger
 
 
-def _duyet_muc_co_sha256(obj: Any) -> list[dict[str, Any]]:
-    """Thu thap de quy cac muc cau hinh co khai bao duong_dan va sha256."""
+def _duyet_muc_co_sha256(
+    obj: Any,
+    cot_can_cho_ty_le: set[str] | None = None,
+    trong_excel_nien_giam: bool = False,
+) -> list[dict[str, Any]]:
+    """Thu thap de quy cac muc nguon thuc su dung trong nap co duong_dan va sha256."""
     ket_qua: list[dict[str, Any]] = []
     if isinstance(obj, dict):
+        if obj.get("dung_trong_nap") is False:
+            return ket_qua
+        if (
+            trong_excel_nien_giam
+            and cot_can_cho_ty_le is not None
+            and "ten_cot_gia_tri" in obj
+            and obj.get("ten_cot_gia_tri") not in cot_can_cho_ty_le
+        ):
+            return ket_qua
         duong_dan = obj.get("duong_dan")
         sha256 = obj.get("sha256")
         if (
@@ -126,16 +139,24 @@ def _duyet_muc_co_sha256(obj: Any) -> list[dict[str, Any]]:
             and sha256.strip()
         ):
             ket_qua.append(obj)
-        for gia_tri in obj.values():
-            ket_qua.extend(_duyet_muc_co_sha256(gia_tri))
+        for khoa, gia_tri in obj.items():
+            la_excel_ng = trong_excel_nien_giam or khoa in (
+                "excel_nien_giam",
+                "excel_nien_giam_34tinh",
+            )
+            ket_qua.extend(
+                _duyet_muc_co_sha256(gia_tri, cot_can_cho_ty_le, la_excel_ng)
+            )
     elif isinstance(obj, list):
         for phan_tu in obj:
-            ket_qua.extend(_duyet_muc_co_sha256(phan_tu))
+            ket_qua.extend(
+                _duyet_muc_co_sha256(phan_tu, cot_can_cho_ty_le, trong_excel_nien_giam)
+            )
     return ket_qua
 
 
 def _kiem_tra_toan_ven_nguon(cau_hinh: Any, logger: logging.Logger) -> None:
-    """Doi chieu SHA-256 va kich thuoc cac tep nguon theo che_do_kiem_tra_sha256."""
+    """Doi chieu SHA-256 va kich thuoc cac tep nguon thuc dung theo che_do_kiem_tra_sha256."""
     from phan_tich_giao_duc.lop_co_so import LoiCauHinhError
     from phan_tich_giao_duc.nap import BoKiemTraToanVen
 
@@ -149,7 +170,16 @@ def _kiem_tra_toan_ven_nguon(cau_hinh: Any, logger: logging.Logger) -> None:
         )
 
     nghiem_ngat = che_do == "nghiem_ngat"
-    cac_muc = _duyet_muc_co_sha256(cau_hinh.du_lieu)
+    hop_nhat_cfg = cau_hinh.lay("hop_nhat") or {}
+    cot_ty_le = hop_nhat_cfg.get("cot_ty_le") if isinstance(hop_nhat_cfg, dict) else None
+    cot_can_cho_ty_le: set[str] | None = (
+        {cot for cap in cot_ty_le.values() for cot in cap}
+        if isinstance(cot_ty_le, dict) and cot_ty_le
+        else None
+    )
+    cac_muc = _duyet_muc_co_sha256(
+        cau_hinh.du_lieu, cot_can_cho_ty_le=cot_can_cho_ty_le
+    )
     for muc in cac_muc:
         tep = cau_hinh.giai_duong_dan(muc["duong_dan"])
         kich_thuoc_tho = muc.get("kich_thuoc_byte", muc.get("so_byte"))
@@ -213,7 +243,7 @@ def chay_giai_doan_nap(
 
 
 def _ve_kieu_json(gia_tri: object) -> object:
-    """Doi gia tri NumPy/pandas ve kieu JSON hop le (NaN -> None)."""
+    """Doi gia tri NumPy/pandas ve kieu JSON hop le (NaN va +-inf -> None)."""
     import numpy as np
     import pandas as pd
 
@@ -224,7 +254,7 @@ def _ve_kieu_json(gia_tri: object) -> object:
     if isinstance(gia_tri, (np.integer,)):
         return int(gia_tri)
     if isinstance(gia_tri, (float, np.floating)):
-        return None if math.isnan(gia_tri) else float(gia_tri)
+        return None if not math.isfinite(gia_tri) else float(gia_tri)
     return gia_tri
 
 

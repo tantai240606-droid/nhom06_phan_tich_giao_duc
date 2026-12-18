@@ -110,3 +110,38 @@ def test_tra_loi_cau_hoi_bang_rong(df_sach_mau: pd.DataFrame) -> None:
     """Bang du cot nhung 0 dong thi phat DuLieuRongError."""
     with pytest.raises(DuLieuRongError):
         tra_loi_cau_hoi(df_sach_mau.iloc[0:0])
+
+
+def test_tra_loi_cau_hoi_nam_chuoi_ngay_ct2006_va_na_vung(
+    df_sach_mau: pd.DataFrame,
+) -> None:
+    """Chuan hoa nam_thi chuoi, bo ngay_thi nhom CT2006 2025 va xu ly pd.NA o b2."""
+    from phan_tich_giao_duc.phan_tich import BoPhanTich
+
+    ket_qua_goc = tra_loi_cau_hoi(df_sach_mau)
+
+    df_bien = df_sach_mau.copy()
+    df_bien["nam_thi"] = df_bien["nam_thi"].astype("string")
+    df_bien["he_chuong_trinh"] = df_bien["he_chuong_trinh"].replace({"CT2018": "ct2018 "})
+    # Doi ngay_thi cua thi sinh 2025 CT2006 (nhom bi loai khoi giai doan sau).
+    la_2025_2006 = (df_sach_mau["nam_thi"] == 2025) & (
+        df_sach_mau["he_chuong_trinh"] == "CT2006"
+    )
+    df_bien.loc[la_2025_2006, "ngay_thi"] = pd.Timestamp("2025-01-01")
+
+    ket_qua_bien = tra_loi_cau_hoi(df_bien)
+    assert ket_qua_bien["toc_do_thay_doi_gap_diem_moi_nam"] == pytest.approx(
+        ket_qua_goc["toc_do_thay_doi_gap_diem_moi_nam"]
+    )
+    assert ket_qua_bien["delta_gap_diem_chung"] == pytest.approx(
+        ket_qua_goc["delta_gap_diem_chung"]
+    )
+
+    df_na_vung = df_sach_mau.copy()
+    df_na_vung["ty_le_ngheo_da_chieu_vung"] = df_na_vung[
+        "ty_le_ngheo_da_chieu_vung"
+    ].astype("Float64")
+    df_na_vung.loc[df_na_vung["ma_vung_6"] == "DBSH", "ty_le_ngheo_da_chieu_vung"] = pd.NA
+    bang = BoPhanTich(CauHinh.tu_yaml()).tao_bang_ket_qua(df_na_vung)["b2"]
+    dong_dbsh = bang[bang["pham_vi"] == "DBSH"]["ty_le_ngheo_da_chieu_vung"]
+    assert dong_dbsh.isna().all()

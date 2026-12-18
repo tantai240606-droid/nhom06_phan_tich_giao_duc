@@ -774,9 +774,9 @@ class BoPhanTich:
         """
         self._kiem_tra_dau_vao_phan_tich(df)
         cac_khoa = self.cac_chi_so_chinh
-        df_ct, df_truoc, df_sau = self._chuan_bi(df)
+        _, df_truoc, df_sau = self._chuan_bi(df)
 
-        nhom_1 = self._tinh_nhom_chi_so_1(df_ct)
+        nhom_1 = self._tinh_nhom_chi_so_1(df_truoc, df_sau)
         tinh_duoc: dict[str, Any] = {
             KHOA_TOM_TAT_NHOM_1[ten]: gia_tri
             for ten, gia_tri in nhom_1.items()
@@ -1114,15 +1114,19 @@ class BoPhanTich:
         )
         return df_truoc, df_sau, thong_ke
 
-    def _tinh_nhom_chi_so_1(self, df: pd.DataFrame) -> dict[str, float]:
+    def _tinh_nhom_chi_so_1(
+        self, df_truoc: pd.DataFrame, df_sau: pd.DataFrame
+    ) -> dict[str, float]:
         """Goi khoang_cach_q4_q1 cho tung nam roi truyen hai mang Gap_t vao hieu_so_khoang_cach.
 
-        Moi giai doan mot mang Gap_t (moi phan tu mot nam, giai doan sau chi CT2018); nhom
-        cao nhat tu lay nhan Qk lon nhat so voi Q1.
+        Nhan truc tiep df_truoc va df_sau da tach giai doan (giai doan sau chi CT2018),
+        tranh lech chuan hoa nam_thi/he_chuong_trinh va khong de ngay_thi cua nhom bi loai
+        (2025-ct2006) anh huong toc do thay doi.
 
         Tham so:
-            df: bang du lieu da co cot nam_thi, he_chuong_trinh, ngay_thi, nhom_thu_nhap
-                (Q1..Qk) va diem_mon_chung.
+            df_truoc: thi sinh giai doan truoc, co nam_thi, ngay_thi, nhom_thu_nhap va
+                diem_mon_chung.
+            df_sau: thi sinh giai doan sau (chi CT2018), cung cac cot tren.
 
         Tra ve:
             Tu dien gom gap_truoc, gap_sau, delta_gap va toc_do_moi_nam.
@@ -1132,25 +1136,29 @@ class BoPhanTich:
             DuLieuRongError: khi mot giai doan khong co du nhom Q1 va nhom cao nhat.
             LoiDuLieuError: khi thieu ngay_thi cua nam hoac diem giua ngay_thi khong tang.
         """
-        logger.info("Buoc tinh nhom chi so 1: bat dau tren %d dong.", len(df))
-        tham_so = self.tham_so
-        for ten in ("giai_doan_truoc", "giai_doan_sau"):
-            if ten not in tham_so:
-                raise LoiCauHinhError(f"Thieu khoa 'phan_tich.{ten}' trong cau_hinh.yaml.")
+        logger.info(
+            "Buoc tinh nhom chi so 1: bat dau tren %d dong truoc, %d dong sau.",
+            len(df_truoc),
+            len(df_sau),
+        )
+        tham_so = self._lay_tham_so("giai_doan_truoc", "giai_doan_sau")
+        ngay_pham_vi = pd.concat(
+            [df_truoc["ngay_thi"], df_sau["ngay_thi"]], ignore_index=True
+        )
+        nam_pham_vi = pd.concat(
+            [df_truoc["nam_thi"], df_sau["nam_thi"]], ignore_index=True
+        )
         so_ngay = self._bo_chi_so.so_ngay_giua_hai_giai_doan(
-            df["ngay_thi"],
-            df["nam_thi"],
+            ngay_pham_vi,
+            nam_pham_vi,
             list(tham_so["giai_doan_truoc"]),
             list(tham_so["giai_doan_sau"]),
         )
         gap: dict[str, np.ndarray] = {}
-        for ten in ("giai_doan_truoc", "giai_doan_sau"):
-            mau = df[df["nam_thi"].isin(tham_so[ten])]
-            if ten == "giai_doan_sau":
-                he_sau = tham_so.get("he_chuong_trinh_giai_doan_sau")
-                mau = mau[mau["he_chuong_trinh"] == he_sau]
+        for ten, mau in (("giai_doan_truoc", df_truoc), ("giai_doan_sau", df_sau)):
+            nam_so = pd.to_numeric(mau["nam_thi"], errors="coerce")
             gap_nam: list[float] = []
-            for nam_thi, mau_nam in mau.groupby("nam_thi", sort=True):
+            for nam_thi, mau_nam in mau.groupby(nam_so, sort=True):
                 diem = mau_nam.groupby("nhom_thu_nhap", observed=True)["diem_mon_chung"]
                 nhom_q = sorted(
                     (
@@ -1168,8 +1176,8 @@ class BoPhanTich:
                     diem.get_group(nhom_thap).to_numpy(),
                 )
                 logger.info(
-                    "Nhom chi so 1: nam %s Gap_t (%s - %s) = %.4f.",
-                    nam_thi,
+                    "Nhom chi so 1: nam %d Gap_t (%s - %s) = %.4f.",
+                    int(nam_thi),
                     nhom_cao,
                     nhom_thap,
                     gap_t,
@@ -1805,10 +1813,10 @@ class BoPhanTich:
                 self._dong_phan_tan(df_gd, nhan, "toan_quoc", dict.fromkeys(cot_vung, np.nan))
             )
             for vung, mau in df_gd.groupby("ma_vung_6", observed=True, sort=True):
-                gia_tri = {
-                    c: (float(chi_tieu.at[vung, c]) if c in co_mat else float("nan"))
-                    for c in cot_vung
-                }
+                gia_tri: dict[str, float] = {}
+                for c in cot_vung:
+                    val = chi_tieu.at[vung, c] if c in co_mat else None
+                    gia_tri[c] = float("nan") if pd.isna(val) else float(val)
                 dong.append(self._dong_phan_tan(mau, nhan, str(vung), gia_tri))
         return pd.DataFrame(dong)
 

@@ -125,7 +125,8 @@ class QuyTacKieuDuLieu(QuyTacLamSach):
         """Chuan hoa kieu du lieu tren ban sao DataFrame va dem so o sai kieu
 
         Quy tac dem kieu_sai (theo o):
-            sbd: thieu do dai (zfill lai), khong phai toan chu so, NaN hoac chi co khoang trang
+            sbd: thieu do dai (zfill lai), vuot do dai, khong phai toan chu so, NaN
+                hoac chi co khoang trang
             ngay_thi: NaN, chi co khoang trang hoac khong ep duoc sang ngay
             cot diem: khac rong ma khong ep duoc sang so hoac ngoai mien;
                 o NaN/chi co khoang trang la trong hop le, khong tinh
@@ -151,17 +152,18 @@ class QuyTacKieuDuLieu(QuyTacLamSach):
         df_moi = df.copy()
         so_loi = 0
 
-        # 1.Chuan hoa SBD: dem o toan so thieu do dai va o sai dinh dang.
+        # 1. Chuan hoa SBD: dem o thieu do dai (zfill), vuot do dai va o sai dinh dang.
         # SBD NaN hoac chi co khoang trang cung tinh kieu_sai (khac cot diem).
         sbd_chuoi = df_moi["sbd"].astype("string").str.strip()
         la_so = sbd_chuoi.str.fullmatch(r"\d+").fillna(False)
         thieu_do_dai = la_so & (sbd_chuoi.str.len() < self._do_dai_sbd)
-        sai_dinh_dang_sbd = ~la_so
+        qua_do_dai = la_so & (sbd_chuoi.str.len() > self._do_dai_sbd)
+        sai_dinh_dang_sbd = (~la_so) | qua_do_dai
         so_loi += int((thieu_do_dai | sai_dinh_dang_sbd).sum())
+        df_moi["sbd"] = sbd_chuoi
         df_moi.loc[thieu_do_dai, "sbd"] = (
             sbd_chuoi.loc[thieu_do_dai].str.zfill(self._do_dai_sbd)
         )
-        df_moi.loc[~thieu_do_dai & la_so, "sbd"] = sbd_chuoi.loc[~thieu_do_dai & la_so]
         df_moi.loc[sai_dinh_dang_sbd, "sbd"] = pd.NA
 
         # 2.Ep ngay_thi sang datetime: moi o NaT sau khi ep (gom ca o NaN va

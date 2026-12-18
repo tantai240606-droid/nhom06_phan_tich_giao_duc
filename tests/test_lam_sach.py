@@ -124,6 +124,28 @@ def test_quy_tac_kieu_du_lieu_o_trong_sbd_ngay_thi_la_kieu_sai(
     assert pd.isna(df_moi.loc[0, cot])
 
 
+def test_quy_tac_kieu_du_lieu_sbd_so_va_qua_do_dai(
+    quy_tac_kieu: QuyTacKieuDuLieu,
+) -> None:
+    """SBD kieu int64 khong gay TypeError va SBD vuot 8 chu so bi tinh kieu_sai -> NA."""
+    df_int = pd.DataFrame(
+        {
+            "sbd": [1000001, 10000002, 100000001],
+            "ngay_thi": ["2025-06-26"] * 3,
+            "diem_toan": ["8.0", "7.5", "6.0"],
+            "diem_ngu_van": ["7.0", "6.5", "5.5"],
+        }
+    )
+
+    df_moi, so_loi = quy_tac_kieu.ap_dung(df_int)
+
+    # Tinh tay: 1000001 (7 so -> zfill), 100000001 (9 so -> NA) => 2 o kieu_sai.
+    assert so_loi == 2
+    assert df_moi.loc[0, "sbd"] == "01000001"
+    assert df_moi.loc[1, "sbd"] == "10000002"
+    assert pd.isna(df_moi.loc[2, "sbd"])
+
+
 def test_quy_tac_kieu_du_lieu_bao_loi_dau_vao_khong_hop_le(
     quy_tac_kieu: QuyTacKieuDuLieu,
     df_hop_nhat_mau: pd.DataFrame,

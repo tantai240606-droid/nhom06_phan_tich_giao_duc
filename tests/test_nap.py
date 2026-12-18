@@ -591,3 +591,28 @@ def test_nap_du_lieu_cli_lam_sach_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
     assert len(df_sach) == 16
     nhat_ky = (tmp_path / "nhat_ky.log").read_text(encoding="utf-8")
     assert "'gia_tri_thieu': 1" in nhat_ky
+
+
+def test_nap_du_lieu_cli_bo_qua_nguon_khong_nap_va_inf_json() -> None:
+    """Kiem tra SHA-256 bo qua spid/truong/lop khong nap va _ve_kieu_json doi +-inf -> None."""
+    goc_kho = str(TEP_CAU_HINH_DU_AN.parent)
+    if goc_kho not in sys.path:
+        sys.path.insert(0, goc_kho)
+    import chay
+
+    cau_hinh_that = CauHinh.tu_yaml(TEP_CAU_HINH_DU_AN)
+    cot_ty_le = cau_hinh_that.lay("hop_nhat")["cot_ty_le"]
+    cot_can = {cot for cap in cot_ty_le.values() for cot in cap}
+    cac_muc = chay._duyet_muc_co_sha256(cau_hinh_that.du_lieu, cot_can_cho_ty_le=cot_can)
+    duong_dan_kiem = {m["duong_dan"] for m in cac_muc}
+
+    # 14 tep thuc dung (5 diem thi + 1 lich + 2 JSON + 4 HS/GV + 1 MPM + 1 nghi quyet).
+    assert len(cac_muc) == 14
+    assert "data/raw/AM26_-_SPID_data.xlsx" not in duong_dan_kiem
+    assert "data/raw/nso_giao_duc_thpt_truong_tinh.xlsx" not in duong_dan_kiem
+    assert "data/raw/nso_giao_duc_thpt_lop_34tinh.xlsx" not in duong_dan_kiem
+
+    assert chay._ve_kieu_json(float("inf")) is None
+    assert chay._ve_kieu_json(float("-inf")) is None
+    assert chay._ve_kieu_json(float("nan")) is None
+    assert chay._ve_kieu_json(1.5) == 1.5
