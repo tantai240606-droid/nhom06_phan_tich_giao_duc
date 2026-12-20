@@ -1165,17 +1165,7 @@ class BoPhanTich:
             gap_nam: list[float] = []
             for nam_thi, mau_nam in mau.groupby(nam_so, sort=True):
                 diem = mau_nam.groupby("nhom_thu_nhap", observed=True)["diem_mon_chung"]
-                nhom_q = sorted(
-                    (
-                        str(k)
-                        for k in diem.groups
-                        if str(k).startswith("Q") and str(k)[1:].isdigit()
-                    ),
-                    key=lambda nhan: int(nhan[1:]),
-                )
-                if len(nhom_q) < 2:
-                    raise DuLieuRongError(f"Mot nam cua {ten} khong co du 2 nhom thu nhap.")
-                nhom_thap, nhom_cao = nhom_q[0], nhom_q[-1]
+                nhom_thap, nhom_cao = self._nhom_thap_cao(diem.groups)
                 gap_t = self._bo_chi_so.khoang_cach_q4_q1(
                     diem.get_group(nhom_cao).to_numpy(),
                     diem.get_group(nhom_thap).to_numpy(),
@@ -1362,27 +1352,6 @@ class BoPhanTich:
         if isinstance(gia_tri, (float, np.floating)):
             return float(gia_tri)
         raise LoiDuLieuError(f"Gia tri chi so khong phai so: {gia_tri!r}.")
-
-    @staticmethod
-    def _diem_z(mang: np.ndarray) -> np.ndarray:
-        """Chuan hoa Z nhu StandardScaler: bo NaN khi tinh, do lech 0 thi Z = 0.
-
-        Tham so:
-            mang: chi tieu cua cac tinh trong mot nam.
-
-        Tra ve:
-            Mang Z cung do dai, NaN o vi tri thieu (toan NaN neu ca mang thieu).
-
-        Ngoai le:
-            Khong phat sinh ngoai le.
-        """
-        mang = np.asarray(mang, dtype=np.float64)
-        z = np.full(mang.size, np.nan)
-        co = np.isfinite(mang)
-        if co.any():
-            do_lech = float(mang[co].std())
-            z[co] = (mang[co] - mang[co].mean()) / (do_lech if do_lech > 0 else 1.0)
-        return z
 
     def _gia_tri_duy_nhat(
         self, df: pd.DataFrame, khoa: list[str], cac_cot: list[str]
@@ -1596,9 +1565,12 @@ class BoPhanTich:
         hs_gv = self._so_thuc(bang["ty_le_hs_gv_thpt"])
         z_tn, z_hs, sei = (np.full(len(bang), np.nan) for _ in range(3))
         for _, vi_tri in bang.groupby("nam_thi", sort=True).indices.items():
-            z_tn[vi_tri] = self._diem_z(thu_nhap[vi_tri])
-            z_hs[vi_tri] = self._diem_z(hs_gv[vi_tri])
+            # tinh_sei goi truoc de gia tri vo cuc phat LoiDuLieuError.
             sei[vi_tri] = self._bo_chi_so.tinh_sei(thu_nhap[vi_tri], hs_gv[vi_tri])
+            for z, chi_tieu in ((z_tn, thu_nhap[vi_tri]), (z_hs, hs_gv[vi_tri])):
+                # StandardScaler tu bo qua NaN; cot toan NaN (HS/GV ky 2023) giu nguyen NaN.
+                if not np.isnan(chi_tieu).all():
+                    z[vi_tri] = StandardScaler().fit_transform(chi_tieu.reshape(-1, 1)).ravel()
         bang = bang.assign(
             giai_doan=nhan,
             thu_nhap_trieu_dong_thang=thu_nhap,
