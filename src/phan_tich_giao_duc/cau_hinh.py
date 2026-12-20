@@ -189,22 +189,32 @@ class CauHinh:
         # Cac khoi nguon phu va dau ra: moi khoa duong_dan; dau_ra: moi tep bang/hinh.
         for ten_khoi in ("nguon_nso", "nguon_world_bank", "nguon_van_ban"):
             for duong_dan in self._tim_duong_dan(self._du_lieu.get(ten_khoi)):
+                if not isinstance(duong_dan, str) or not duong_dan.strip():
+                    raise LoiCauHinhError(
+                        f"Duong dan trong '{ten_khoi}' khong hop le.",
+                        ten_tep=self._duong_dan_tep,
+                    )
                 self.giai_duong_dan(duong_dan)
         dau_ra = self._du_lieu.get("dau_ra")
         if isinstance(dau_ra, dict):
             for ten_nhom in ("bang_csv", "bieu_do_png"):
                 nhom = dau_ra.get(ten_nhom)
                 if isinstance(nhom, dict):
-                    for duong_dan in nhom.values():
-                        self.giai_duong_dan(str(duong_dan))
+                    for ten_khoa, duong_dan in nhom.items():
+                        if not isinstance(duong_dan, str) or not duong_dan.strip():
+                            raise LoiCauHinhError(
+                                f"Duong dan '{ten_khoa}' trong dau_ra.{ten_nhom} khong hop le.",
+                                ten_tep=self._duong_dan_tep,
+                            )
+                        self.giai_duong_dan(duong_dan)
 
     @staticmethod
-    def _tim_duong_dan(khoi: Any) -> list[str]:
-        """Thu thap de quy moi gia tri chuoi cua khoa duong_dan trong mot khoi cau hinh."""
-        ket_qua: list[str] = []
+    def _tim_duong_dan(khoi: Any) -> list[Any]:
+        """Thu thap de quy moi gia tri cua khoa duong_dan trong mot khoi cau hinh."""
+        ket_qua: list[Any] = []
         if isinstance(khoi, dict):
             for khoa, gia_tri in khoi.items():
-                if khoa == "duong_dan" and isinstance(gia_tri, str):
+                if khoa == "duong_dan":
                     ket_qua.append(gia_tri)
                 else:
                     ket_qua.extend(CauHinh._tim_duong_dan(gia_tri))

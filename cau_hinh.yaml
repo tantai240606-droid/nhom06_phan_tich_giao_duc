@@ -9,7 +9,7 @@ thong_tin_nhom:
     - {ho_ten: "Tran Quach Dong Nghi", mssv: "24280086"}
 
 # Cac chi so chay tat dinh, seed duoc dung that de ghi vao tom_tat.json va khoi tao
-# np.random.default_rng(seed) khi BoVeBieuDo lay mau ve h1 (phan dung seed trong code do Nghi lo).
+# np.random.default_rng(seed) khi BoVeBieuDo lay mau ve h1.
 seed: 20262
 
 du_lieu_diem_thi:
@@ -202,7 +202,7 @@ nguon_nso:
       sha256: 964e68c9fd6e2e40ceba848c47bc22e35b328a9677c4a913bca4713b3d218377
       ten_cot_gia_tri: so_giao_vien_thpt
       ten_cot_dia_phuong: ten_tinh_34
-      # Loi nguon PL.V13.03 (ke hoach muc 1.4): dong vung DBSCL ghi "..", so lieu 3 tinh
+      # Loi nguon PL.V13.03: dong vung DBSCL ghi "..", so lieu 3 tinh
       # lech len mot dong, dong Vinh Long chua tong vung, mat so Can Tho. Chi sua trong bo nho.
       sua_loi_nguon:
         dong_vung: "Đồng bằng sông Cửu Long"
@@ -241,7 +241,7 @@ nguon_world_bank:
     sheet: Data
     so_byte: 18419638
     sha256: 4a63361863218b1a58be1b116ba0425c52e5fcd2d5acc4d524da57b38f206a51
-    dung_trong_nap: false          # CHUA CHOT dung mean2021/gini; doc tep mat ~33 giay
+    dung_trong_nap: false
     tu_dien: {sheet: Dictionary, cot_ma: Indicator_code, cot_ten: Indicator_name}
     loc_dong: {code: VNM, data: ALL, lvlvar: subnatid1}   # bo phan to gioi tinh/tuoi
     cot_vung: geo_code
@@ -282,7 +282,7 @@ nguon_van_ban:
 hop_nhat:
   # he_ma_tinh cua diem thi -> cot ma tuong ung trong tep nghi_quyet_sap_nhap_tinh.txt
   cot_ma_theo_he: {"63_tinh": ma_thi_63, "34_tinh": ma_tinh_34}
-  trong_so: dan_so_nghin_nguoi           # hoac so_thi_sinh (dem tu diem thi): chi sua dong nay
+  trong_so: dan_so_nghin_nguoi           # hoac so_thi_sinh (dem tu diem thi) thi chi can chinh o day
   cot_trung_binh_trong_so: [thu_nhap_bq_thang]   # Y_moi = sum(P*Y) / sum(P)
   cot_cong_don: [dan_so_nghin_nguoi, so_hoc_sinh_thpt, so_giao_vien_thpt]  # cong tong
   # Ty so cua tong, tinh SAU khi gop tinh: ten cot ra -> [tu so, mau so]
@@ -339,13 +339,13 @@ du_lieu_mau:
     ban_ghi_trung: 2          # theo dong
     kieu_sai: 2               # theo o: o diem rong/khoang trang coi la NA (khong tinh); 2 o sai la "7,5" va "11.5"
     danh_muc_chuan_hoa: 1     # theo dong
-  # Dot 2: them "Bình  Dương" (2 dau cach, giong tep NSO that) de co cap tinh sap nhap
+  # Gom "Bình  Dương" (2 dau cach, giong tep NSO that) de co cap tinh sap nhap
   # TP. Ho Chi Minh (02) + Binh Duong -> TP. Ho Chi Minh moi (79), test gop gia quyen.
   dap_an_nso:
-    so_tinh: 5                # Ha Noi, TP.HCM, Dien Bien, Son La, Binh Duong (Dot 1: 4)
-    so_o_sau_loc: 10          # 5 tinh x 2 nam (2024, So bo 2025), bo dong CA NUOC (Dot 1: 8)
+    so_tinh: 5                # Ha Noi, TP.HCM, Dien Bien, Son La, Binh Duong
+    so_o_sau_loc: 10          # 5 tinh x 2 nam (2024, So bo 2025), bo dong CA NUOC
     so_o_khuyet: 1            # o ".." cua Dien Bien nam So bo 2025 (khong doi)
-  # Dot 2: df_hop_nhat_mau.csv = 11 dong cua diem_thi_mau.csv (dang 29 cot) + 7 dong 2025 sach
+  # df_hop_nhat_mau.csv = 11 dong cua diem_thi_mau.csv (dang 29 cot) + 7 dong 2025 sach
   dap_an_hop_nhat:
     so_dong_truoc: 18
     so_dong_sau: 15           # bo 1 dong thieu + 2 dong trung
@@ -353,13 +353,13 @@ du_lieu_mau:
     ban_ghi_trung: 2          # 2 cap rieng: 01000001 x2, 02000001 x2 -> bo 2 ban sau
     kieu_sai: 3               # theo o: "7,5", "11.5" va SBD "1000303" thieu so 0 dau
     danh_muc_chuan_hoa: 1     # ma_mon_ngoai_ngu "n1 "
-  # Dot 2: df_sach_mau.csv cho test tong_hop (TV4); TB mon chung chi tinh dong du Toan + Van
+  # df_sach_mau.csv cho test tong_hop; TB mon chung chi tinh dong du Toan + Van
   dap_an_sach:
     so_dong: 20               # 5 dong moi nam 2023..2026
     tb_mon_chung_theo_nam: {2023: 6.75, 2024: 6.84375, 2025: 6.725, 2026: 6.925}
     thieu_1_mon_theo_nam: {2023: 0, 2024: 1, 2025: 0, 2026: 0}  # 01000202 thieu Van
     nhom_thu_nhap: {Q1: "11", Q2: "14", Q3: "01", Q4: "79"}     # qcut 2023-2024, ma_tinh_34
-  # Dot 2: world_bank_mau.xlsx dung cau truc Subnational_MPM.xlsx (sheet Dictionary + Data,
+  # world_bank_mau.xlsx dung cau truc Subnational_MPM.xlsx (sheet Dictionary + Data,
   # khong cot data). Doc bang dung khoi nguon_world_bank.mpm cua cau hinh that
   dap_an_world_bank:
     so_dong_tho: 8            # 6 dong VNM 2022 + 1 dong VNM 2020 + 1 dong THA

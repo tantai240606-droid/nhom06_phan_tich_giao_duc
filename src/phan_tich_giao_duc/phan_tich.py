@@ -50,7 +50,7 @@ from .lop_co_so import (
 
 SO_NGAY_MOT_NAM = 365.25
 
-# Ten ngan hieu_so_khoang_cach tra ve (Dot 2) -> khoa ket_qua trong tom_tat.json.
+# Ten ngan hieu_so_khoang_cach tra ve -> khoa ket_qua trong tom_tat.json.
 KHOA_TOM_TAT_NHOM_1 = {
     "gap_truoc": "gap_diem_chung_q4_q1_truoc_2018",
     "gap_sau": "gap_diem_chung_q4_q1_sau_2018",
@@ -541,9 +541,6 @@ class BoPhanTich:
         self._bo_chi_so = bo_chi_so if bo_chi_so is not None else BoChiSoBatBinhDang()
         # So lieu minh bach cua cac buoc chuan bi (song song voi logger), doc qua property.
         self._thong_ke_chuan_bi: dict[str, Any] = {}
-        # Ket qua _chuan_bi cua df gan nhat (so bang `is`), dung lai khi goi ca
-        # tra_loi_cau_hoi va tao_bang_ket_qua tren cung mot bang.
-        self._bo_nho_chuan_bi: tuple[pd.DataFrame, tuple[Any, ...]] | None = None
 
     @property
     def thong_ke_chuan_bi(self) -> dict[str, Any]:
@@ -812,7 +809,7 @@ class BoPhanTich:
         """Lap 4 bang b1..b4 dung sau 19 khoa ket_qua; chay.py goi roi ghi CSV.
 
         Cac bang dung chung ham phu voi tra_loi_cau_hoi nen so lieu luon khop. Ham khong
-        ghi tep (de bai muc 5.2): chay.py doc dau_ra.bang_csv va goi to_csv.
+        ghi tep: chay.py doc dau_ra.bang_csv va goi to_csv.
 
         Tham so:
             df: bang du lieu da lam sach, tu chua.
@@ -1193,7 +1190,7 @@ class BoPhanTich:
         )
         return ket_qua
 
-    # ----- Dot 3: noi Nhom 2-4 vao BoPhanTich va lap bang b1..b4 -----
+    # ----- Noi Nhom 2-4 vao BoPhanTich va lap bang b1..b4 -----
 
     def _kiem_tra_dau_vao_phan_tich(self, df: pd.DataFrame) -> None:
         """Kiem df truoc phan tinh nang: khong rong, du cot, sbd va mon chung khong toan thieu.
@@ -1250,10 +1247,6 @@ class BoPhanTich:
             LoiCauHinhError, DuLieuRongError, ThieuCotError, LoiDuLieuError: nhu cac buoc
             tinh_diem_mon_chung, gan_nhom_thu_nhap_co_dinh, tach_pham_vi_giai_doan.
         """
-        if self._bo_nho_chuan_bi is not None and self._bo_nho_chuan_bi[0] is df:
-            logger.info("Chuan bi: dung lai ket qua cua cung bang (%d dong).", len(df))
-            df_ct, df_truoc, df_sau = self._bo_nho_chuan_bi[1]
-            return df_ct, df_truoc, df_sau
         can_dung = set(COT_BAT_BUOC_PHAN_TICH) | set(COT_PHU_PHAN_TICH)
         can_dung |= {str(c) for c in self._lay_tham_so("cot_mon_chung")["cot_mon_chung"]}
         for khoi in ("nhom_linh_vuc", "mon_tu_chon_ct2018"):
@@ -1265,7 +1258,6 @@ class BoPhanTich:
             nhom_thu_nhap=self.gan_nhom_thu_nhap_co_dinh(df),
         )
         df_truoc, df_sau, _ = self.tach_pham_vi_giai_doan(df_ct)
-        self._bo_nho_chuan_bi = (df, (df_ct, df_truoc, df_sau))
         return df_ct, df_truoc, df_sau
 
     @staticmethod
@@ -1681,7 +1673,7 @@ class BoPhanTich:
     def _bang_b1(self, cac_giai_doan: tuple[tuple[str, pd.DataFrame], ...]) -> pd.DataFrame:
         """Lap b1: mot dong moi (nam_thi, nhom_thu_nhap), kem Gap_t cao - thap cua nam.
 
-        Dung lai tong_hop (Dot 2); gap_cao_thap_nam trung Gap_t cua Nhom 1.
+        Dung lai tong_hop; gap_cao_thap_nam trung Gap_t cua Nhom 1.
 
         Tham so:
             cac_giai_doan: cac cap (nhan giai doan, bang thi sinh giai doan).

@@ -1,0 +1,126 @@
+{
+  "nhom": "06",
+  "thanh_vien": [
+    "24280103",
+    "24280115",
+    "24280116",
+    "24280086"
+  ],
+  "cau_hoi": "Tren he quy chieu thong nhat 34 tinh/thanh truoc va sau Chuong trinh GDPT 2018 (giai doan 2023-2024 so voi 2025-2026), khoang cach diem trung binh hai mon chung bat buoc (Toan, Ngu van) va co cau chon cac nhom mon tu chon (Ngoai ngu, KHTN, KHXH, Tin hoc - Cong nghe) chenh lech bao nhieu giua nhom tinh co thu nhap cao nhat (Q4) voi thap nhat (Q1) cung nhu giua 6 vung ngheo da chieu, dong thoi kiem tra xem muc tuong quan giua thu nhap binh quan, ty le hoc sinh/giao vien THPT so voi ket qua thi thay doi ra sao?",
+  "nguon_du_lieu": [
+    {
+      "ten": "du_lieu_diem_thi.2023",
+      "loai": "csv",
+      "duong_dan": "data/raw/du_lieu_diem_thi_2023.csv"
+    },
+    {
+      "ten": "du_lieu_diem_thi.2024",
+      "loai": "csv",
+      "duong_dan": "data/raw/du_lieu_diem_thi_2024.csv"
+    },
+    {
+      "ten": "du_lieu_diem_thi.2025_ct2006",
+      "loai": "csv",
+      "duong_dan": "data/raw/du-lieu-diem-thi-2025-ct2006.csv"
+    },
+    {
+      "ten": "du_lieu_diem_thi.2025_ct2018",
+      "loai": "csv",
+      "duong_dan": "data/raw/du-lieu-diem-thi-2025-ct2018.csv"
+    },
+    {
+      "ten": "du_lieu_diem_thi.2026",
+      "loai": "csv",
+      "duong_dan": "data/raw/du_lieu_diem_thi_2026.csv"
+    },
+    {
+      "ten": "lich_ky_thi",
+      "loai": "csv",
+      "duong_dan": "data/external/lich_ky_thi.csv"
+    },
+    {
+      "ten": "nguon_nso.json_stat.thu_nhap",
+      "loai": "json",
+      "duong_dan": "data/raw/nso_thu_nhap_tinh.json"
+    },
+    {
+      "ten": "nguon_nso.json_stat.dan_so",
+      "loai": "json",
+      "duong_dan": "data/raw/nso_dan_so_tinh.json"
+    },
+    {
+      "ten": "nguon_nso.excel_nien_giam.giao_vien",
+      "loai": "xlsx",
+      "duong_dan": "data/raw/nso_giao_duc_thpt_giao_vien_tinh.xlsx"
+    },
+    {
+      "ten": "nguon_nso.excel_nien_giam.hoc_sinh",
+      "loai": "xlsx",
+      "duong_dan": "data/raw/nso_giao_duc_thpt_hoc_sinh_tinh.xlsx"
+    },
+    {
+      "ten": "nguon_nso.excel_nien_giam_34tinh.giao_vien",
+      "loai": "xlsx",
+      "duong_dan": "data/raw/nso_giao_duc_thpt_giao_vien_34tinh.xlsx"
+    },
+    {
+      "ten": "nguon_nso.excel_nien_giam_34tinh.hoc_sinh",
+      "loai": "xlsx",
+      "duong_dan": "data/raw/nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx"
+    },
+    {
+      "ten": "nguon_world_bank.mpm",
+      "loai": "xlsx",
+      "duong_dan": "data/raw/Subnational_MPM.xlsx"
+    },
+    {
+      "ten": "nguon_van_ban.nghi_quyet",
+      "loai": "txt",
+      "duong_dan": "data/external/nghi_quyet_sap_nhap_tinh.txt"
+    }
+  ],
+  "so_dong_tho": 4445754,
+  "so_dong_sach": 4440663,
+  "thong_ke_lam_sach": {
+    "gia_tri_thieu": 5091,
+    "ban_ghi_trung": 0,
+    "kieu_sai": 0,
+    "danh_muc_chuan_hoa": 0
+  },
+  "ket_qua": {
+    "gap_diem_chung_q4_q1_truoc_2018": 0.8554121466004099,
+    "gap_diem_chung_q4_q1_sau_2018": 0.7946095447330577,
+    "delta_gap_diem_chung": -0.0608026018673522,
+    "toc_do_thay_doi_gap_diem_moi_nam": -0.030780527140748984,
+    "khoang_p90_p10_diem_chung_sau_2018": 3.5,
+    "iqr_diem_ngoai_ngu_tu_chon_sau_2018": 2.25,
+    "chenh_lech_ty_le_chon_ngoai_ngu_q4_q1": 0.20149210424733507,
+    "chenh_lech_ty_le_chon_khtn_q4_q1": 0.10172840651898768,
+    "chenh_lech_ty_le_chon_khxh_q4_q1": -0.14770304131525236,
+    "chenh_lech_ty_le_chon_tin_cn_q4_q1": -0.033980379926927054,
+    "chi_so_da_dang_chon_mon_q4": 0.8337982783003187,
+    "chi_so_da_dang_chon_mon_q1": 0.8218945278405059,
+    "chenh_lech_diem_vung_ngheo_thap_cao": 0.7872069741222703,
+    "tuong_quan_thu_nhap_diem_truoc_2018": 0.6375043524244864,
+    "tuong_quan_thu_nhap_diem_sau_2018": 0.6654940607074533,
+    "tuong_quan_hs_gv_diem_truoc_2018": 0.39351192572136184,
+    "tuong_quan_hs_gv_diem_sau_2018": 0.37647312018130225,
+    "do_doc_thu_nhap_diem_truoc_2018": 0.20035985455220826,
+    "do_doc_thu_nhap_diem_sau_2018": 0.18724442829054885
+  },
+  "hinh": [
+    "ket_qua/hinh/h1_diem_chung_toan_van_theo_nhom_thu_nhap_2023_2026.png",
+    "ket_qua/hinh/h2_dich_chuyen_chon_mon_va_hhi_gdpt2018.png",
+    "ket_qua/hinh/h3_tuong_quan_thu_nhap_hs_gv_va_diem_34tinh.png",
+    "ket_qua/hinh/h4_khoang_cach_bat_binh_dang_tinh_va_6_vung_wb.png"
+  ],
+  "bang": [
+    "ket_qua/bang/b1_khoang_cach_diem_theo_nhom_thu_nhap.csv",
+    "ket_qua/bang/b2_do_phan_tan_iqr_p90_p10_va_ngheo_vung.csv",
+    "ket_qua/bang/b3_dich_chuyen_4_nhom_va_hhi_9_mon_ct2018.csv",
+    "ket_qua/bang/b4_chi_tieu_kinh_te_giao_duc_va_diem_34tinh.csv"
+  ],
+  "seed": 20262,
+  "phien_ban_python": "3.14.3",
+  "thoi_gian_chay_giay": 30.27
+}

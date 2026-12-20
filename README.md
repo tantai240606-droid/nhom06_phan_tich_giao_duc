@@ -1,17 +1,17 @@
-# Phan tich bat binh dang ket qua thi va co cau chon mon THPT theo dia kinh te 2023-2026
+# Phân tích sự chênh lệch kết quả thi và cơ cấu chọn môn THPT theo địa kinh tế 2023-2026
 
 ## Cau hoi phan tich
 
-> Tren he quy chieu thong nhat 34 tinh/thanh truoc va sau Chuong trinh GDPT 2018 (giai doan 2023-2024 so voi 2025-2026), khoang cach diem trung binh hai mon chung bat buoc (Toan, Ngu van) va co cau chon cac nhom mon tu chon (Ngoai ngu, KHTN, KHXH, Tin hoc - Cong nghe) chenh lech bao nhieu giua nhom tinh co thu nhap cao nhat (Q4) voi thap nhat (Q1) cung nhu giua 6 vung ngheo da chieu, dong thoi muc tuong quan giua thu nhap binh quan, ty le hoc sinh/giao vien THPT voi ket qua thi thay doi ra sao?
+> Trên hệ quy chiếu thống nhất 34 tỉnh/thành trước và sau Chương trình GDPT 2018 (giai đoạn 2023-2024 so với 2025-2026), khoảng cách điểm trung bình hai môn chung bắt buộc (Toán, Ngữ văn) và cơ cấu chọn các nhóm môn tự chọn (Ngoại ngữ, KHTN, KHXH, Tin học - Công nghệ) chênh lệch bao nhiêu giữa nhóm tỉnh có thu nhập cao nhất (Q4) với thấp nhất (Q1) cũng như giữa 6 vùng nghèo đa chiều, đồng thời kiểm tra xem mức tương quan giữa thu nhập bình quân, tỷ lệ học sinh/giáo viên THPT so với kết quả thi thay đổi ra sao?
 
 ## Nguon du lieu
-### S1: Du lieu diem thi tot nghiep THPT (2023-2026)
-- **Nguon:** `https://github.com/sdgedfegw/du-lieu-diem-thi` (tong hop diem goc Bo GD&DT cong bo)
-- **Commit hash nguon:** `17beb03253f865f0ac85f2d5db7debd98438ba6a` | **Giay phep:** MIT
-- **Pham vi & Quyen rieng tu:** Khong chua ho ten, CCCD, ngay sinh, dia chi; cot `sbd` chi dung khu trung noi bo, khong xuat ra `ket_qua/`.
-- **Cot `Tinh` trong tep diem thi:** Giai doan 2023-2025 la 63 ma so/cum thi `01..64` (khuyet `20`); nam 2026 la 34 ma tinh moi phan tan trong khoang `1..96`, bi mat so `0` dau, sau khi `zfill(2)` thi trung bo `ma_tinh_34`.
+### S1: Dữ liệu điểm thi tốt nghiệp THPT (2023-2026)
+- **Nguồn:** `https://github.com/sdgedfegw/du-lieu-diem-thi` (tổng hợp điểm gốc Bộ GD&ĐT công bố)
+- **Commit hash nguồn:** `17beb03253f865f0ac85f2d5db7debd98438ba6a` | **Giấy phép:** MIT
+- **Phạm vi & Quyền riêng tư:** Không chứa họ tên, CCCD, ngày sinh, địa chỉ; cột `sbd` chỉ dùng khử trùng nội bộ, không xuất ra `ket_qua/`.
+- **Cột `Tinh` trong tệp điểm thi:** Giai đoạn 2023-2025 là 63 mã sở/cụm thi `01..64` (khuyết `20`); năm 2026 là 34 mã tỉnh mới phân tán trong khoảng `1..96`, bị mất số `0` đầu, sau khi `zfill(2)` thì trùng bộ `ma_tinh_34`.
 
-| Tep du lieu | He CT | Kich thuoc (bytes) | SHA-256 |
+| Tệp dữ liệu | Hệ CT | Kích thước (bytes) | SHA-256 |
 | --- | --- | --- | --- |
 | `data/raw/du_lieu_diem_thi_2023.csv` | CT2006 | 93106279 | `aa72f644cc9853124905852d5037df2f278677b423d6f7e98abcd449f532ca34` |
 | `data/raw/du_lieu_diem_thi_2024.csv` | CT2006 | 96795073 | `8bd378131f5cb12ac4cd327fd5c0a128a577c5436b92c8fcdc2cb84ec3f3c6bb` |
@@ -20,57 +20,59 @@
 | `data/raw/du_lieu_diem_thi_2026.csv` | CT2018 | 78964743 | `654c771261ff93b35785ab3aa3cbecf2fce38ec29c8c2a4a2e34e683187da523` |
 | `data/external/lich_ky_thi.csv` | EXT | 529 | `42e51ca904b2f08ac4c50834f1c1004eb9d4ede4e3d02799b1b55e39a0af231a` |
 
-### S2, S3, S4 & EXT: Du lieu kinh te - xa hoi, giao duc va hanh chinh
+### S2, S3, S4 & EXT: Dữ liệu kinh tế - xã hội, giáo dục và hành chính
 
-Duong dan, kich thuoc byte va SHA-256 cua tung tep nam trong `cau_hinh.yaml`.
+Đường dẫn, kích thước byte và SHA-256 của từng tệp nằm trong `cau_hinh.yaml`.
 
-| Ma | Nguon | Tep | Noi dung | Giay phep |
+| Mã | Nguồn | Tệp | Nội dung | Giấy phép |
 | --- | --- | --- | --- | --- |
-| S2 | Cuc Thong ke, PX-Web V14.28 va V02.03-07 (https://pxweb.nso.gov.vn) | `nso_thu_nhap_tinh.json`, `nso_dan_so_tinh.json` | Thu nhap binh quan thang (nghin dong) va dan so trung binh (nghin nguoi), 63 tinh, 2018-2025 | Trich dan nguon |
-| S3 | Cuc Thong ke, PX-Web V13.08, V13.09, V13.11, V13.14 (63 tinh) va PL.V13.01-04 (34 tinh, 2025) | 8 tep `nso_giao_duc_thpt_*.xlsx` | Truong, lop, giao vien, hoc sinh THPT tai thoi diem 30/9 | Trich dan nguon |
-| S4 | World Bank, bo du lieu 0064796 (https://datacatalog.worldbank.org/search/dataset/0064796) | `AM26_-_SPID_data.xlsx`, `Subnational_MPM.xlsx` | Muc song va ngheo da chieu theo 6 vung, ky moi nhat 2022. Chi MPM vao `df` (`mdpoor_i1`, `dep_educ_enr`); SPID (`mean2021`, `gini`) chua dung (`dung_trong_nap: false`) | CC BY 4.0 |
-| EXT | Nghi quyet 202/2025/QH15 va Nghi quyet 60-NQ/TW | `nghi_quyet_sap_nhap_tinh.txt` | Quy chieu 63 tinh cu sang 34 tinh moi; 6 vung theo World Bank (dia gioi truoc sap nhap), gan theo trung tam hanh chinh tinh moi (63 dong) | Van ban cong khai |
+| S2 | Cục Thống kê, PX-Web V14.28 và V02.03-07 (https://pxweb.nso.gov.vn) | `nso_thu_nhap_tinh.json`, `nso_dan_so_tinh.json` | Thu nhập bình quân tháng (nghìn đồng) và dân số trung bình (nghìn người), 63 tỉnh, 2018-2025 | Công khai, ghi nguồn Cục Thống kê |
+| S3 | Cục Thống kê, PX-Web V13.08, V13.09, V13.11, V13.14 (63 tỉnh) và PL.V13.01-04 (34 tỉnh, 2025) | 8 tệp `nso_giao_duc_thpt_*.xlsx` | Trường, lớp, giáo viên, học sinh THPT tại thời điểm 30/9 | Công khai, ghi nguồn Cục Thống kê |
+| S4 | World Bank, bộ dữ liệu 0064796 (https://datacatalog.worldbank.org/search/dataset/0064796) | `AM26_-_SPID_data.xlsx`, `Subnational_MPM.xlsx` | Mức sống và nghèo đa chiều theo 6 vùng, kỳ mới nhất 2022. Chỉ MPM vào `df` (`mdpoor_i1`, `dep_educ_enr`); SPID (`mean2021`, `gini`) chưa dùng (`dung_trong_nap: false`) | CC BY 4.0 |
+| EXT | Nghị quyết 202/2025/QH15 và Nghị quyết 60-NQ/TW | `nghi_quyet_sap_nhap_tinh.txt` | Quy chiếu 63 tỉnh cũ sang 34 tỉnh mới; 6 vùng theo World Bank (địa giới trước sáp nhập), gán theo trung tâm hành chính tỉnh mới (63 dòng) | Văn bản công khai |
 
-### Quy ve 34 tinh va hop nhat
+### Quy về 34 tỉnh và hợp nhất
 
-Moi quy tac duoi day doc tu `cau_hinh.yaml` (khoi `nguon_nso`, `nguon_world_bank`, `nguon_van_ban`, `hop_nhat`, `nam_tham_chieu_kinh_te`), khong ghi cung trong ma.
+Mọi quy tắc dưới đây đọc từ `cau_hinh.yaml` (khối `nguon_nso`, `nguon_world_bank`, `nguon_van_ban`, `hop_nhat`, `nam_tham_chieu_kinh_te`), không ghi cứng trong mã.
 
-- **Gan tinh, vung cho thi sinh:** giu nguyen `(he_ma_tinh, ma_tinh)` goc va them `ma_tinh_34`, `ten_tinh_34`, `ma_vung_6`. He `63_tinh` tra theo cot `ma_thi_63`, he `34_tinh` tra theo cot `ma_tinh_34` cua tep TXT (`hop_nhat.cot_ma_theo_he`). Ma khong tim thay duoc dem, ghi canh bao va giu dong voi NaN.
-- **Thu nhap tinh moi:** trung binh co trong so $\bar Y_k = \sum P_i Y_i / \sum P_i$, voi $P$ la cot `hop_nhat.trong_so` (mac dinh `dan_so_nghin_nguoi`). Doi sang `so_thi_sinh` (so dong diem thi cua tinh cu trong nam do, ky 2026 dung trong so 2025) chi can sua dong nay.
-- **Ty le HS/GV THPT:** cong tong HS va tong GV cua cac tinh cu roi moi chia (ty so cua tong), khong lay trung binh cac ty so.
-- **Tinh cu thieu so lieu:** neu mot tinh cu trong nhom gop bi thieu hoac NaN, gia tri tinh moi la NaN kem `logger.warning`, khong lay trung binh tren phan con lai.
-- **Nam tham chieu:** thu nhap, dan so ghep dung nam thi (ky 2026 dung 2025); HS/GV dung moc 30/9 nam N-1 (ky 2023 NaN vi thieu 2022; ky 2026 dung bang 34 tinh).
-- **Ghep bang:** `merge(how="left", validate="m:1")`; sau moi lan ghep kiem so dong khong doi, sai thi bao `LoiHopNhatKhoaError` neu ro bang va khoa.
-- **Loi nguon da biet:** bang PL.V13.03 (GV 34 tinh) lech dong khoi Dong bang song Cuu Long; ma sua trong bo nho theo khoi `sua_loi_nguon`, kiem tong 5 tinh bang tong vung, khong sua tep raw.
+- **Gán tỉnh, vùng cho thí sinh:** giữ nguyên `(he_ma_tinh, ma_tinh)` gốc và thêm `ma_tinh_34`, `ten_tinh_34`, `ma_vung_6`. Hệ `63_tinh` tra theo cột `ma_thi_63`, hệ `34_tinh` tra theo cột `ma_tinh_34` của tệp TXT (`hop_nhat.cot_ma_theo_he`). Mã không tìm thấy được đếm, ghi cảnh báo và giữ dòng với NaN.
+- **Thu nhập tỉnh mới:** trung bình có trọng số $\bar Y_k = \sum P_i Y_i / \sum P_i$, với $P$ là cột `hop_nhat.trong_so` (mặc định `dan_so_nghin_nguoi`). Đổi sang `so_thi_sinh` (số dòng điểm thi của tỉnh cũ trong năm đó, kỳ 2026 dùng trọng số 2025) chỉ cần sửa dòng này.
+- **Tỷ lệ HS/GV THPT:** cộng tổng HS và tổng GV của các tỉnh cũ rồi mới chia (tỷ số của tổng), không lấy trung bình các tỷ số.
+- **Tỉnh cũ thiếu số liệu:** nếu một tỉnh cũ trong nhóm gộp bị thiếu hoặc NaN, giá trị tỉnh mới là NaN kèm `logger.warning`, không lấy trung bình trên phần còn lại.
+- **Năm tham chiếu:** thu nhập, dân số ghép đúng năm thi (kỳ 2026 dùng 2025); HS/GV dùng mốc 30/9 năm N-1 (kỳ 2023 NaN vì thiếu 2022; kỳ 2026 dùng bảng 34 tỉnh).
+- **Ghép bảng:** `merge(how="left", validate="m:1")`; sau mỗi lần ghép kiểm số dòng không đổi, sai thì báo `LoiHopNhatKhoaError` nêu rõ bảng và khóa.
+- **Lỗi nguồn đã biết:** bảng PL.V13.03 (GV 34 tỉnh) lệch dòng khối Đồng bằng sông Cửu Long; mã sửa trong bộ nhớ theo khối `sua_loi_nguon`, kiểm tổng 5 tỉnh bằng tổng vùng, không sửa tệp raw.
 
-#### Bang gan 6 vung
+#### Bảng gán 6 vùng
 
-Sau vung theo bo du lieu World Bank 0064796 (dia gioi truoc sap nhap, khop `geo_code`
-`VNM_2015_GAULx_1..6` trong khoi `nguon_world_bank.ma_vung_theo_geo_code`). Moi tinh moi duoc gan
-vao vung chua trung tam hanh chinh cua no (Nghi quyet 60-NQ/TW); tat ca thi sinh va tinh cu cua
-tinh moi lay vung nay. Bang dung de chia nhom vung cho ca 4 nam thi.
+Sáu vùng theo bộ dữ liệu World Bank 0064796 (địa giới trước sáp nhập, khớp `geo_code`
+`VNM_2015_GAULx_1..6` trong khối `nguon_world_bank.ma_vung_theo_geo_code`). Mỗi tỉnh mới được gán
+vào vùng chứa trung tâm hành chính của nó (Nghị quyết 60-NQ/TW); tất cả thí sinh và tỉnh cũ của
+tỉnh mới lấy vùng này. Bảng dùng để chia nhóm vùng cho cả 4 năm thi.
 
-| `ma_vung_6` | Vung | So tinh moi | So tinh cu | Tinh moi (34 tinh) |
+| `ma_vung_6` | Vùng | Số tỉnh mới | Số tỉnh cũ | Tỉnh mới (34 tỉnh) |
 | --- | --- | --- | --- | --- |
-| `DBSH` | Dong bang song Hong | 5 | 9 | Ha Noi, Quang Ninh, Hai Phong, Hung Yen, Ninh Binh |
-| `TDMNPB` | Trung du va mien nui phia Bac | 10 | 16 | Cao Bang, Tuyen Quang, Dien Bien, Lai Chau, Son La, Lao Cai, Thai Nguyen, Lang Son, Bac Ninh, Phu Tho |
-| `BTB_DHMT` | Bac Trung Bo va Duyen hai mien Trung | 9 | 14 | Thanh Hoa, Nghe An, Ha Tinh, Quang Tri, Hue, Da Nang, Quang Ngai, Gia Lai, Khanh Hoa |
-| `TAY_NGUYEN` | Tay Nguyen | 2 | 5 | Dak Lak, Lam Dong |
-| `DNB` | Dong Nam Bo | 2 | 5 | Dong Nai, TP. Ho Chi Minh |
-| `DBSCL` | Dong bang song Cuu Long | 6 | 14 | Tay Ninh, Dong Thap, Vinh Long, An Giang, Can Tho, Ca Mau |
-| | **Tong** | **34** | **63** | |
+| `DBSH` | Đồng bằng sông Hồng | 5 | 9 | Hà Nội, Quảng Ninh, Hải Phòng, Hưng Yên, Ninh Bình |
+| `TDMNPB` | Trung du và miền núi phía Bắc | 10 | 16 | Cao Bằng, Tuyên Quang, Điện Biên, Lai Châu, Sơn La, Lào Cai, Thái Nguyên, Lạng Sơn, Bắc Ninh, Phú Thọ |
+| `BTB_DHMT` | Bắc Trung Bộ và Duyên hải miền Trung | 9 | 14 | Thanh Hóa, Nghệ An, Hà Tĩnh, Quảng Trị, Huế, Đà Nẵng, Quảng Ngãi, Gia Lai, Khánh Hòa |
+| `TAY_NGUYEN` | Tây Nguyên | 2 | 5 | Đắk Lắk, Lâm Đồng |
+| `DNB` | Đông Nam Bộ | 2 | 5 | Đồng Nai, TP. Hồ Chí Minh |
+| `DBSCL` | Đồng bằng sông Cửu Long | 6 | 14 | Tây Ninh, Đồng Tháp, Vĩnh Long, An Giang, Cần Thơ, Cà Mau |
+| | **Tổng** | **34** | **63** | |
 
-**7 tinh cu doi vung** so voi vung World Bank goc vi tinh moi chua chung co trung tam hanh chinh
-o vung khac: Vinh Phuc (DBSH -> TDMNPB, vao Phu Tho), Bac Ninh cu (DBSH -> TDMNPB, Bac Ninh moi
-dat trung tam o Bac Giang cu), Kon Tum (Tay Nguyen -> BTB_DHMT, vao Quang Ngai), Gia Lai cu
-(Tay Nguyen -> BTB_DHMT, Gia Lai moi dat trung tam o Binh Dinh cu), Phu Yen (BTB_DHMT -> Tay
-Nguyen, vao Dak Lak), Binh Thuan (BTB_DHMT -> Tay Nguyen, vao Lam Dong), Tay Ninh cu (DNB ->
-DBSCL, Tay Ninh moi dat trung tam o Long An cu). Chi so ngheo da chieu cua vung (MPM 2022) van
-do tren dia gioi cu, nen voi 7 tinh nay muc ngheo vung chi la xap xi; ghi o muc Gioi han cua bao cao.
+**7 tỉnh cũ đổi vùng** so với vùng World Bank gốc vì tỉnh mới chứa chúng có trung tâm hành chính
+ở vùng khác: Vĩnh Phúc (DBSH -> TDMNPB, vào Phú Thọ), Bắc Ninh cũ (DBSH -> TDMNPB, Bắc Ninh mới
+đặt trung tâm ở Bắc Giang cũ), Kon Tum (Tây Nguyên -> BTB_DHMT, vào Quảng Ngãi), Gia Lai cũ
+(Tây Nguyên -> BTB_DHMT, Gia Lai mới đặt trung tâm ở Bình Định cũ), Phú Yên (BTB_DHMT -> Tây
+Nguyên, vào Đắk Lắk), Bình Thuận (BTB_DHMT -> Tây Nguyên, vào Lâm Đồng), Tây Ninh cũ (DNB ->
+DBSCL, Tây Ninh mới đặt trung tâm ở Long An cũ). Chỉ số nghèo đa chiều của vùng (MPM 2022) vẫn
+đo trên địa giới cũ, nên với 7 tỉnh này mức nghèo vùng chỉ là xấp xỉ; ghi ở mục Giới hạn của báo cáo.
 
 ## Cach chay
 
-1. **Tai kho ma nguon va tao moi truong ao:**
+Kho Git đã bao gồm sẵn toàn bộ dữ liệu thô (`data/raw/`) và dữ liệu ngoài (`data/external/`), nên chỉ cần clone kho về là chạy được ngay offline mà không cần tải thêm dữ liệu.
+
+1. **Tải kho mã nguồn và tạo môi trường ảo:**
 
 ```bash
 git clone https://github.com/tantai240606-droid/nhom06_phan_tich_giao_duc.git
@@ -80,24 +82,13 @@ source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.
 pip install -r requirements.txt
 ```
 
-2. **Chuan bi du lieu tho vao `data/raw/` va `data/external/`:**
-   - **Kenh 1 (khuyen nghi - ban sao luu tinh khop SHA-256):** chay mot lenh tu goc kho:
-
-     ```bash
-     python tai_du_lieu.py              # tai 19 tep con thieu, kiem byte + SHA-256 tung tep
-     python tai_du_lieu.py --ghi-de     # tai lai ca tep da co
-     ```
-
-     Script tai tung tep theo `drive_id` khai trong `cau_hinh.yaml` tu [thu muc Google Drive cua Nhom 06](https://drive.google.com/drive/folders/1f0RUdvf57Y9DAdbXhk-eDybUIZNWxeTL?usp=drive_link), ghi ra ten tam, chi doi ten thanh tep that khi khop SHA-256; thieu hoac lech tep nao thi liet ke ten va tra ma thoat 1. Mot lan tai du khoang 4-5 phut (~370 MB). Neu Drive bao vuot han muc tai, dung Kenh 2. Thu muc Drive nop bai chi giu `data/` va `ket_qua/`; thu muc trao doi noi bo duoc xoa truoc khi nop.
-   - **Kenh 2 (tai lai tu cong goc):** Xem huong dan chi tiet tung tep (kem commit hash Git LFS va cac buoc tich chon tren NSO PX-Web) trong `data/raw/CACH_LAY_DU_LIEU.md` cua goi `.zip` nop bai.
-
-3. **Chay kiem thu offline (khong can `data/`, khong can mang):**
+2. **Chạy kiểm thử offline (không cần `data/`, không cần mạng):**
 
 ```bash
 pytest -q
 ```
 
-4. **Chay toan trinh offline hoac tung giai doan:**
+3. **Chạy toàn trình offline hoặc từng giai đoạn:**
 
 ```bash
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
@@ -106,6 +97,10 @@ python chay.py --giai-doan lam-sach
 python chay.py --giai-doan phan-tich
 python chay.py --giai-doan bieu-do
 ```
+
+*(Tùy chọn — dự phòng khi muốn kiểm tra SHA-256 hoặc tải lại dữ liệu gốc vào `data/raw/` và `data/external/`:)*
+- **Kênh 1 (Google Drive — khớp SHA-256):** chạy `python tai_du_lieu.py` (tải tệp còn thiếu và kiểm SHA-256) hoặc `python tai_du_lieu.py --ghi-de` (tải lại toàn bộ theo `drive_id` trong `cau_hinh.yaml` từ [thư mục Google Drive của Nhóm 06](https://drive.google.com/drive/folders/1f0RUdvf57Y9DAdbXhk-eDybUIZNWxeTL?usp=drive_link), ~370 MB trong 4–5 phút).
+- **Kênh 2 (tải lại từ source gốc):** Xem hướng dẫn chi tiết từng tệp (kèm commit hash Git LFS và các bước tích chọn trên NSO PX-Web) trong `data/raw/CACH_LAY_DU_LIEU.md`.
 
 ## Cau truc thu muc
 
@@ -117,13 +112,13 @@ nhom06_phan_tich_giao_duc/
 |-- cau_hinh.yaml
 |-- pytest.ini                # pythonpath = src, testpaths = tests
 |-- chay.py
-|-- tai_du_lieu.py            # tai data/ tu Google Drive (Kenh 1), kiem SHA-256
+|-- tai_du_lieu.py            # tải data/ từ Google Drive (Kênh 1), kiểm SHA-256
 |-- .gitignore
 |-- data/
-|   |-- raw/                  # 17 tep du lieu goc (CHI DOC)
+|   |-- raw/                  # 17 tệp dữ liệu gốc (CHỈ ĐỌC)
 |   |-- external/             # lich_ky_thi.csv, nghi_quyet_sap_nhap_tinh.txt
-|   |-- interim/              # du_lieu_hop_nhat.parquet (sinh tu ma)
-|   `-- processed/            # du_lieu_sach.parquet (sinh tu ma)
+|   |-- interim/              # du_lieu_hop_nhat.parquet (sinh ra lúc chạy code)
+|   `-- processed/            # du_lieu_sach.parquet (sinh ra lúc chạy code)
 |-- src/phan_tich_giao_duc/
 |   |-- __init__.py
 |   |-- cau_hinh.py
@@ -133,7 +128,7 @@ nhom06_phan_tich_giao_duc/
 |   |-- phan_tich.py
 |   `-- bieu_do.py
 |-- tests/
-|   |-- du_lieu_mau/          # tep mau < 100 KB cho pytest offline
+|   |-- du_lieu_mau/          # tệp mẫu < 100 KB cho pytest offline
 |   |-- test_nap.py
 |   |-- test_lam_sach.py
 |   |-- test_phan_tich.py
@@ -141,10 +136,10 @@ nhom06_phan_tich_giao_duc/
 |-- notebooks/
 |   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- ket_qua/
-|   |-- hinh/                 # 4 bieu do PNG (>= 150 dpi)
-|   |-- bang/                 # 4 bang CSV tong hop (b1..b4)
-|   |-- tom_tat.json          # 13 khoa ngoai cung chuan Muc 5.4
-|   `-- nhat_ky.log           # nhat ky chay logging
+|   |-- hinh/                 # 4 biểu đồ PNG (>= 150 dpi)
+|   |-- bang/                 # 4 bảng CSV tổng hợp (b1..b4)
+|   |-- tom_tat.json          # 13 khóa ngoài cùng
+|   `-- nhat_ky.log           # nhật ký chạy logging
 `-- tai_lieu/
     |-- BAO_CAO.pdf
     |-- SLIDE.pdf
@@ -153,119 +148,120 @@ nhom06_phan_tich_giao_duc/
 
 ## Danh sach lop
 
-Goi `phan_tich_giao_duc` gom **26 lop**: 20 lop nghiep vu va 6 lop ngoai le. Cot "Lop" ghi lop
-cha trong ngoac; moi ngoai le chu dong deu thuoc cay `LoiDuLieuError`.
-So do lop UML (ke thua, quan he chua): `tai_lieu/so_do_lop.png` (nguon Graphviz `tai_lieu/so_do_lop.dot`).
+Gói `phan_tich_giao_duc` gồm **26 lớp**: 20 lớp nghiệp vụ và 6 lớp ngoại lệ. Cột "Lớp (kế thừa)" ghi lớp
+cha trong ngoặc; mọi ngoại lệ chủ động đều thuộc cây `LoiDuLieuError`.
+Sơ đồ lớp UML (kế thừa, quan hệ chứa): `tai_lieu/so_do_lop.png` (nguồn Graphviz `tai_lieu/so_do_lop.dot`).
 
-| Lop (ke thua) | Tep | Trach nhiem |
+| Lớp (kế thừa) | Tệp | Trách nhiệm |
 | --- | --- | --- |
-| `CauHinh` | `cau_hinh.py` | Doc `cau_hinh.yaml`, cung cap tham so, thong tin nhom va giai duong dan tuong doi theo goc du an |
-| `NguonDuLieu` (`ABC`) | `lop_co_so.py` | Lop truu tuong cho moi nguon; `doc()` la Template Method goi `_doc_tho()` roi `chuan_hoa_so_bo()` |
-| `QuyTacLamSach` (`ABC`) | `lop_co_so.py` | Lop truu tuong cho mot quy tac lam sach (`ap_dung` tra ve bang moi va so khuyet tat, `loai_khuyet_tat`) |
-| `BoKiemTraToanVen` | `nap.py` | Kiem ton tai, kich thuoc byte va SHA-256 cua tep nguon o che do chi doc |
-| `NguonDiemThiCsv` (`NguonDuLieu`) | `nap.py` | Nap CSV diem thi dang chuoi pyarrow, bo BOM, gan lich thi |
-| `NguonDiemThiCt2006` (`NguonDiemThiCsv`) | `nap.py` | Diem thi he CT GDPT 2006 (9 mon cu, gan `pd.NA` cho 4 mon moi) |
-| `NguonDiemThiCt2018` (`NguonDiemThiCsv`) | `nap.py` | Diem thi he CT GDPT 2018 (12 cot mon moi) |
-| `NguonJsonStatNso` (`NguonDuLieu`) | `nap.py` | Doc JSON-stat 1.x cua NSO, bo byte NUL cuoi tep, bung cac chieu thanh bang dai |
-| `NguonExcelNienGiam` (`NguonDuLieu`) | `nap.py` | Doc Excel nien giam tieu de 2 tang thanh bang phang, sua loi lech dong theo YAML |
-| `NguonExcelSpid` (`NguonDuLieu`) | `nap.py` | Doc sheet Data cua SPID/MPM, doi chieu sheet Dictionary, giu chi so theo 6 vung |
-| `NguonVanBanHanhChinh` (`NguonDuLieu`) | `nap.py` | Trich bang quy chieu 63 tinh cu -> 34 tinh moi -> 6 vung bang Regex co nhom ten |
-| `BoHopNhat` | `nap.py` | Quy diem thi va chi tieu tinh ve 34 tinh, gop co trong so, ghep S2/S3/S4, kiem so dong |
-| `QuyTacKieuDuLieu` (`QuyTacLamSach`) | `lam_sach.py` | Chuan hoa SBD 8 ky tu, `ngay_thi` sang datetime, diem sang float32; dem `kieu_sai` |
-| `QuyTacGiaTriThieu` (`QuyTacLamSach`) | `lam_sach.py` | Dem va bo dong thieu ca diem Toan lan Ngu van; dem `gia_tri_thieu` |
-| `QuyTacBanGhiTrung` (`QuyTacLamSach`) | `lam_sach.py` | Dem va bo ban ghi trung theo khoa trong YAML, giu ban dau; dem `ban_ghi_trung` |
-| `QuyTacChuanHoaDanhMuc` (`QuyTacLamSach`) | `lam_sach.py` | Chuan hoa ma ngoai ngu `N1..N7`, ep cot phan loai sang `category`; dem `danh_muc_chuan_hoa` |
-| `BoLamSach` | `lam_sach.py` | Chay tuan tu cac `QuyTacLamSach`, gom so khuyet tat theo 4 khoa, khong sua `df` dau vao |
-| `BoChiSoBatBinhDang` | `phan_tich.py` | Cong thuc vector hoa NumPy cho 4 nhom chi so thong ke mo ta |
-| `BoPhanTich` | `phan_tich.py` | Kiem tra `df`, gom nhom va goi `BoChiSoBatBinhDang` theo tham so cau hinh |
-| `BoVeBieuDo` | `bieu_do.py` | Ve va luu 4 bieu do PNG tu so lieu cua `BoPhanTich` chua ben trong |
-| `LoiDuLieuError` (`Exception`) | `lop_co_so.py` | Ngoai le goc cho moi loi du lieu va cau hinh |
-| `LoiCauHinhError` (`LoiDuLieuError`) | `lop_co_so.py` | `cau_hinh.yaml` thieu, sai cu phap hoac thieu khoa |
-| `DuLieuRongError` (`LoiDuLieuError`) | `lop_co_so.py` | Bang dau vao rong hoac khong con dong hop le |
-| `ThieuCotError` (`LoiDuLieuError`) | `lop_co_so.py` | Thieu cot bat buoc theo hop dong luoc do |
-| `CotToanThieuError` (`LoiDuLieuError`) | `lop_co_so.py` | Cot bat buoc chi chua toan gia tri thieu |
-| `LoiHopNhatKhoaError` (`LoiDuLieuError`) | `lop_co_so.py` | Khoa ghep bi trung lap hoac lam doi so dong sau khi ghep |
+| `CauHinh` | `cau_hinh.py` | Đọc `cau_hinh.yaml`, cung cấp tham số, thông tin nhóm và giải đường dẫn tương đối theo gốc dự án |
+| `NguonDuLieu` (`ABC`) | `lop_co_so.py` | Lớp trừu tượng cho mọi nguồn; `doc()` là Template Method gọi `_doc_tho()` rồi `chuan_hoa_so_bo()` |
+| `QuyTacLamSach` (`ABC`) | `lop_co_so.py` | Lớp trừu tượng cho một quy tắc làm sạch (`ap_dung` trả về bảng mới và số khuyết tật, `loai_khuyet_tat`) |
+| `BoKiemTraToanVen` | `nap.py` | Kiểm tồn tại, kích thước byte và SHA-256 của tệp nguồn ở chế độ chỉ đọc |
+| `NguonDiemThiCsv` (`NguonDuLieu`) | `nap.py` | Nạp CSV điểm thi dạng chuỗi pyarrow, bỏ BOM, gán lịch thi |
+| `NguonDiemThiCt2006` (`NguonDiemThiCsv`) | `nap.py` | Điểm thi hệ CT GDPT 2006 (9 môn cũ, gán `pd.NA` cho 4 môn mới) |
+| `NguonDiemThiCt2018` (`NguonDiemThiCsv`) | `nap.py` | Điểm thi hệ CT GDPT 2018 (12 cột môn mới) |
+| `NguonJsonStatNso` (`NguonDuLieu`) | `nap.py` | Đọc JSON-stat 1.x của NSO, bỏ byte NUL cuối tệp, bung các chiều thành bảng dài |
+| `NguonExcelNienGiam` (`NguonDuLieu`) | `nap.py` | Đọc Excel niên giám tiêu đề 2 tầng thành bảng phẳng, sửa lỗi lệch dòng theo YAML |
+| `NguonExcelSpid` (`NguonDuLieu`) | `nap.py` | Đọc sheet Data của SPID/MPM, đối chiếu sheet Dictionary, giữ chỉ số theo 6 vùng |
+| `NguonVanBanHanhChinh` (`NguonDuLieu`) | `nap.py` | Trích bảng quy chiếu 63 tỉnh cũ -> 34 tỉnh mới -> 6 vùng bằng Regex có nhóm tên |
+| `BoHopNhat` | `nap.py` | Quy điểm thi và chỉ tiêu tỉnh về 34 tỉnh, gộp có trọng số, ghép S2/S3/S4, kiểm số dòng |
+| `QuyTacKieuDuLieu` (`QuyTacLamSach`) | `lam_sach.py` | Chuẩn hóa SBD 8 ký tự, `ngay_thi` sang datetime, điểm sang float32; đếm `kieu_sai` |
+| `QuyTacGiaTriThieu` (`QuyTacLamSach`) | `lam_sach.py` | Đếm và bỏ dòng thiếu cả điểm Toán lẫn Ngữ văn; đếm `gia_tri_thieu` |
+| `QuyTacBanGhiTrung` (`QuyTacLamSach`) | `lam_sach.py` | Đếm và bỏ bản ghi trùng theo khóa trong YAML, giữ bản đầu; đếm `ban_ghi_trung` |
+| `QuyTacChuanHoaDanhMuc` (`QuyTacLamSach`) | `lam_sach.py` | Chuẩn hóa mã ngoại ngữ `N1..N7`, ép cột phân loại sang `category`; đếm `danh_muc_chuan_hoa` |
+| `BoLamSach` | `lam_sach.py` | Chạy tuần tự các `QuyTacLamSach`, gom số khuyết tật theo 4 khóa, không sửa `df` đầu vào |
+| `BoChiSoBatBinhDang` | `phan_tich.py` | Công thức vector hóa NumPy cho 4 nhóm chỉ số thống kê mô tả |
+| `BoPhanTich` | `phan_tich.py` | Kiểm tra `df`, gom nhóm và gọi `BoChiSoBatBinhDang` theo tham số cấu hình |
+| `BoVeBieuDo` | `bieu_do.py` | Vẽ và lưu 4 biểu đồ PNG từ số liệu của `BoPhanTich` chứa bên trong |
+| `LoiDuLieuError` (`Exception`) | `lop_co_so.py` | Ngoại lệ gốc cho mọi lỗi dữ liệu và cấu hình |
+| `LoiCauHinhError` (`LoiDuLieuError`) | `lop_co_so.py` | `cau_hinh.yaml` thiếu, sai cú pháp hoặc thiếu khóa |
+| `DuLieuRongError` (`LoiDuLieuError`) | `lop_co_so.py` | Bảng đầu vào rỗng hoặc không còn dòng hợp lệ |
+| `ThieuCotError` (`LoiDuLieuError`) | `lop_co_so.py` | Thiếu cột bắt buộc theo hợp đồng lược đồ |
+| `CotToanThieuError` (`LoiDuLieuError`) | `lop_co_so.py` | Cột bắt buộc chỉ chứa toàn giá trị thiếu |
+| `LoiHopNhatKhoaError` (`LoiDuLieuError`) | `lop_co_so.py` | Khóa ghép bị trùng lặp hoặc làm đổi số dòng sau khi ghép |
 
-Sau hai lop truu tuong va cac lop con la diem mo rong: them mot nguon moi chi can mot lop con
-`NguonDuLieu` va mot khoi YAML; them mot quy tac lam sach chi can mot lop con `QuyTacLamSach`
-gan vao danh sach cua `BoLamSach`.
+Hai lớp trừu tượng (`NguonDuLieu`, `QuyTacLamSach`) là điểm mở rộng của thiết kế: muốn
+thêm nguồn dữ liệu mới chỉ cần viết một lớp con kế thừa `NguonDuLieu` và khai báo thêm một khối
+trong `cau_hinh.yaml`; muốn thêm quy tắc làm sạch mới chỉ cần viết một lớp con kế thừa
+`QuyTacLamSach` rồi gắn vào danh sách quy tắc của `BoLamSach`, không cần sửa mã cũ.
 
 ## Quyet dinh lam sach du lieu
 
-Ranh gioi hai giai doan: `nap` sua loi dinh dang cua bang phu S2-S4 (vai tram dong) va ghi so o/dong
-bi anh huong vao `ket_qua/nhat_ky.log`; `lam-sach` dem 4 loai khuyet tat tren bang diem hop nhat
-va ghi vao khoa `thong_ke_lam_sach` cua `ket_qua/tom_tat.json`. Loi da sua o `nap` khong cong lai
-vao `thong_ke_lam_sach`. Moi tham so xu ly doc tu khoi `lam_sach` va `sua_loi_nguon` cua
-`cau_hinh.yaml`; khong tep nao trong `data/raw/` bi ghi de. Mo ta tung cot sau lam sach o
+Hai giai đoạn: `nap` sửa lỗi định dạng của bảng phụ S2-S4 (vài trăm dòng) và ghi số ô/dòng
+bị ảnh hưởng vào `ket_qua/nhat_ky.log`; `lam-sach` đếm 4 loại khuyết tật trên bảng điểm hợp nhất
+và ghi vào khóa `thong_ke_lam_sach` của `ket_qua/tom_tat.json`. Lỗi đã sửa ở `nap` không cộng lại
+vào `thong_ke_lam_sach`. Mọi tham số xử lý đọc từ khối `lam_sach` và `sua_loi_nguon` của
+`cau_hinh.yaml`; không tệp nào trong `data/raw/` bị ghi đè. Mô tả từng cột sau làm sạch ở
 `tai_lieu/tu_dien_du_lieu.md`.
 
-**Khuyet tat dem trong `thong_ke_lam_sach`** (bang diem thi, 4.445.754 -> 4.440.663 dong; chay theo
-thu tu duoi day):
+**Khuyết tật đếm trong `thong_ke_lam_sach`** (bảng điểm thi, 4.445.754 -> 4.440.663 dòng; chạy theo
+thứ tự dưới đây):
 
-| Khuyet tat (khoa; so luong tren du lieu that) | Cach xu ly | Ly do |
+| Khuyết tật (khóa; số lượng trên dữ liệu thật) | Cách xử lý | Lý do |
 | --- | --- | --- |
-| Sai kieu (`kieu_sai`, dem theo o). **So luong:** 0 | `sbd` dua ve 8 ky tu (`zfill`); diem ep sang `float32`, o khong ep duoc so hoac ngoai [0, 10] doi thanh NaN va duoc dem; `sbd`, `ngay_thi` trong hoac chi co khoang trang cung tinh `kieu_sai` | `nap` giu diem dang chuoi de con dau vet o sai. Tren du lieu that moi `sbd` du 8 ky tu va moi o diem deu la so hop le |
-| Thieu ca Toan lan Ngu van (`gia_tri_thieu`, dem theo dong). **So luong:** 5.091 dong (2023: 4.615; 2024: 91; 2025 CT2006: 150; 2025 CT2018: 163; 2026: 72) | Bo dong (`xu_ly_gia_tri_thieu: bo_dong`); o diem chi co khoang trang coi la trong | Khong tinh duoc diem mon chung. Dong thieu mot trong hai mon van giu de phan tich co cau chon mon |
-| Ban ghi trung (`ban_ghi_trung`, dem theo dong). **So luong:** 0 | Khoa `[nam_thi, sbd]`, giu ban ghi dau, khong xet dong `sbd` NaN | SBD co the lap lai giua cac nam; `duplicated()` coi NaN bang nhau nen se xoa nham |
-| Danh muc chua chuan (`danh_muc_chuan_hoa`, dem theo dong). **So luong:** 0 | `strip` + `upper` cho `ma_mon_ngoai_ngu` (N1..N7), `he_chuong_trinh`, `ma_vung_6`; gia tri ngoai danh muc doi thanh NA kem `logger.warning`; ep 4 cot phan loai sang `category` | Khong doan duoc gia tri dung. Danh muc co dinh trong YAML giu categories giong nhau moi nam va giam RAM tren 4,44 trieu dong |
+| Sai kiểu (`kieu_sai`, đếm theo ô). **Số lượng:** 0 | `sbd` đưa về 8 ký tự (`zfill`); điểm ép sang `float32`, ô không ép được số hoặc ngoài [0, 10] đổi thành NaN và được đếm; `sbd`, `ngay_thi` trống hoặc chỉ có khoảng trắng cũng tính `kieu_sai` | `nap` giữ điểm dạng chuỗi để còn dấu vết ô sai. Trên dữ liệu thật mọi `sbd` đủ 8 ký tự và mọi ô điểm đều là số hợp lệ |
+| Thiếu cả Toán lẫn Ngữ văn (`gia_tri_thieu`, đếm theo dòng). **Số lượng:** 5.091 dòng (2023: 4.615; 2024: 91; 2025 CT2006: 150; 2025 CT2018: 163; 2026: 72) | Bỏ dòng (`xu_ly_gia_tri_thieu: bo_dong`); ô điểm chỉ có khoảng trắng coi là trống | Không tính được điểm môn chung. Dòng thiếu một trong hai môn vẫn giữ để phân tích cơ cấu chọn môn |
+| Bản ghi trùng (`ban_ghi_trung`, đếm theo dòng). **Số lượng:** 0 | Khóa `[nam_thi, sbd]`, giữ bản ghi đầu, không xét dòng `sbd` NaN | SBD có thể lặp lại giữa các năm; `duplicated()` coi NaN bằng nhau nên sẽ xóa nhầm |
+| Danh mục chưa chuẩn (`danh_muc_chuan_hoa`, đếm theo dòng). **Số lượng:** 0 | `strip` + `upper` cho `ma_mon_ngoai_ngu` (N1..N7), `he_chuong_trinh`, `ma_vung_6`; giá trị ngoài danh mục đổi thành NA kèm `logger.warning`; ép 4 cột phân loại sang `category` | Không đoán được giá trị đúng. Danh mục cố định trong YAML giữ categories giống nhau mỗi năm và giảm RAM trên 4,44 triệu dòng |
 
-**Khuyet tat sua o `nap`** (khong cong vao `thong_ke_lam_sach`; so luong lay tu `nhat_ky.log`):
+**Khuyết tật sửa ở `nap`** (không cộng vào `thong_ke_lam_sach`; số lượng lấy từ `nhat_ky.log`):
 
-| Khuyet tat (so luong tren du lieu that) | Cach xu ly | Ly do |
+| Khuyết tật (số lượng trên dữ liệu thật) | Cách xử lý | Lý do |
 | --- | --- | --- |
-| Bang GV THPT 34 tinh (PL.V13.03) lech dong khoi DBSCL: dong vung ghi `..`, tong vung 21.515 nam o dong Vinh Long, 3 tinh nhan so cua tinh lien tren. **So luong:** 4 o tinh duoc thay | Sua tren ban sao trong bo nho theo `sua_loi_nguon`: Vinh Long, Dong Thap, An Giang lay so ghi o dong duoi; kiem tong 5 tinh bang tong vung, lech thi bo qua va de NaN | Sau khi sua, HS/GV ca 5 tinh nam trong 17,5-21,6, sat muc chung cua vung (19,73). Hieu nguoc (Ca Mau mat so) thi Can Tho ra 27,9 va Ca Mau 14,4, lech bat thuong |
-| So GV cua Can Tho bi mat (nam trong 4 o tren). **So luong:** 1 o | Suy ra theo phan du: 21.515 - (5.213 + 4.658 + 5.158 + 2.673) = 3.813 | Day la **so suy ra**, khong phai so NSO cong bo; ghi vao muc Gioi han cua bao cao |
-| Ten tinh NSO khong dong nhat (`Ð` U+00D0 thay `Đ`, khoang trang kep, `TP.Ho Chi Minh` thieu khoang trang, Hue / Thua Thien-Hue). **So luong:** 39 nhan (dan so 17, thu nhap 7, GV 63 tinh 8, HS 63 tinh 7) | Chuan hoa NFC, thay ky tu, gop khoang trang, bi danh trong YAML (TP. Ho Chi Minh, Hue, kieu dat dau `oà`/`òa`) | Khong chuan hoa thi 7-14 tinh mat so lieu khi ghep ma khong bao loi |
-| Dong lich su "Ha Tay" trong tep dan so toan o trong. **So luong:** 8 o (2018-2025) | Loai khoi bang 63 tinh (sau loc: 504 dong, 0 o NaN) | Ha Tay da sap nhap vao Ha Noi tu 2008 |
-| Nhan nam khong thuan so ("So bo 2025"). **So luong:** 1 nhan | Tach lay nam 2025 | Can nam dang so de ghep voi `nam_thi` |
-| Ma tinh 2026 mat so 0 dau (cot `Tinh` la `1`, `4`, `8`). **So luong:** 150.524 dong | `zfill(2)` roi noi thang vao `ma_tinh_34` | Nam 2026 cot `Tinh` doi sang he 34 tinh; khong bu so 0 thi khong khop bang quy chieu |
-| HS/GV THPT nam 2022 khong co trong NSO. **So luong:** 1.017.445 dong ky 2023 de NaN | De NaN kem `logger.warning`, khong noi suy | HS/GV dung moc 30/9 nam N-1; ky 2023 khong dua vao chi so tuong quan HS/GV |
+| Bảng GV THPT 34 tỉnh (PL.V13.03) lệch dòng khối ĐBSCL: dòng vùng ghi `..`, tổng vùng 21.515 nằm ở dòng Vĩnh Long, 3 tỉnh nhận số của tỉnh liền trên. **Số lượng:** 4 ô tỉnh được thay | Sửa trên bản sao trong bộ nhớ theo `sua_loi_nguon`: Vĩnh Long, Đồng Tháp, An Giang lấy số ghi ở dòng dưới; kiểm tổng 5 tỉnh bằng tổng vùng, lệch thì bỏ qua và để NaN | Sau khi sửa, HS/GV cả 5 tỉnh nằm trong 17,5-21,6, sát mức chung của vùng (19,73). Hiểu ngược (Cà Mau mất số) thì Cần Thơ ra 27,9 và Cà Mau 14,4, lệch bất thường |
+| Số GV của Cần Thơ bị mất (nằm trong 4 ô trên). **Số lượng:** 1 ô | Suy ra theo phần dư: 21.515 - (5.213 + 4.658 + 5.158 + 2.673) = 3.813 | Đây là **số suy ra**, không phải số NSO công bố; ghi vào mục Giới hạn của báo cáo |
+| Tên tỉnh NSO không đồng nhất (`Ð` U+00D0 thay `Đ`, khoảng trắng kép, `TP.Ho Chi Minh` thiếu khoảng trắng, Huế / Thừa Thiên-Huế). **Số lượng:** 39 nhãn (dân số 17, thu nhập 7, GV 63 tỉnh 8, HS 63 tỉnh 7) | Chuẩn hóa NFC, thay ký tự, gộp khoảng trắng, bí danh trong YAML (TP. Hồ Chí Minh, Huế, kiểu đặt dấu `oà`/`òa`) | Không chuẩn hóa thì 7-14 tỉnh mất số liệu khi ghép mà không báo lỗi |
+| Dòng lịch sử "Hà Tây" trong tệp dân số toàn ô trống. **Số lượng:** 8 ô (2018-2025) | Loại khỏi bảng 63 tỉnh (sau lọc: 504 dòng, 0 ô NaN) | Hà Tây đã sáp nhập vào Hà Nội từ 2008 |
+| Nhãn năm không thuần số ("Sơ bộ 2025"). **Số lượng:** 1 nhãn | Tách lấy năm 2025 | Cần năm dạng số để ghép với `nam_thi` |
+| Mã tỉnh 2026 mất số 0 đầu (cột `Tinh` là `1`, `4`, `8`). **Số lượng:** 150.524 dòng | `zfill(2)` rồi nối thẳng vào `ma_tinh_34` | Năm 2026 cột `Tinh` đổi sang hệ 34 tỉnh; không bù số 0 thì không khớp bảng quy chiếu |
+| HS/GV THPT năm 2022 không có trong NSO. **Số lượng:** 1.017.445 dòng kỳ 2023 để NaN | Để NaN kèm `logger.warning`, không nội suy | HS/GV dùng mốc 30/9 năm N-1; kỳ 2023 không đưa vào chỉ số tương quan HS/GV |
 
-**Truong hop de trong hop le, khong tinh khuyet tat:**
+**Trường hợp để trống hợp lệ, không tính khuyết tật:**
 
-- Ngoai ngu bo trong: tu 2025 la mon tu chon (68,5% thi sinh 2025 va 71,5% thi sinh 2026 khong thi);
-  `ma_mon_ngoai_ngu` va `diem_ngoai_ngu` giu NA.
-- Mon khong thuoc chuong trinh cua thi sinh: `diem_gdcd` voi CT2018; `diem_gdkt_pl`, `diem_tin_hoc`
-  va 2 cot Cong nghe voi CT2006 (`nap` gan `pd.NA`).
-- O danh muc trong hoac chi co khoang trang la NA hop le, khong cong vao `danh_muc_chuan_hoa`.
+- Ngoại ngữ bỏ trống: từ 2025 là môn tự chọn (68,5% thí sinh 2025 và 71,5% thí sinh 2026 không thi);
+  `ma_mon_ngoai_ngu` và `diem_ngoai_ngu` giữ NA.
+- Môn không thuộc chương trình của thí sinh: `diem_gdcd` với CT2018; `diem_gdkt_pl`, `diem_tin_hoc`
+  và 2 cột Công nghệ với CT2006 (`nap` gán `pd.NA`).
+- Ô danh mục trống hoặc chỉ có khoảng trắng là NA hợp lệ, không cộng vào `danh_muc_chuan_hoa`.
 
-**Doi chieu dieu kien "it nhat 3/4 loai khuyet tat that":** thieu (5.091 dong thieu ca Toan lan
-Ngu van; o GV Can Tho, HS/GV 2022), sai kieu/dinh dang (150.524 ma tinh 2026 mat so 0, 1 nhan nam
-"So bo"), danh muc lech (39 nhan ten tinh NSO). Ban ghi trung tren du lieu that bang 0 va duoc ghi
-dung 0, khong tu cai loi vao du lieu.
+**Khuyết tật thật:** thiếu (5.091 dòng thiếu cả Toán lẫn
+Ngữ văn; ô GV Cần Thơ, HS/GV 2022), sai kiểu/định dạng (150.524 mã tỉnh 2026 mất số 0, 1 nhãn năm
+"Sơ bộ"), danh mục lệch (39 nhãn tên tỉnh NSO). Bản ghi trùng trên dữ liệu thật bằng 0 và được ghi
+đúng 0, không tự cài lỗi vào dữ liệu.
 
 ## Ket qua chinh
 
-So lieu duoc sinh truc tiep tu toan trinh `python chay.py --giai-doan tat-ca` va khop 100% voi `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b4.csv` va `ket_qua/hinh/h1..h4.png`:
+Số liệu được sinh trực tiếp từ `python chay.py --giai-doan tat-ca` và khớp 100% với `ket_qua/tom_tat.json`, `ket_qua/bang/b1..b4.csv` và `ket_qua/hinh/h1..h4.png`:
 
-- **Quy mo du lieu:** `4,445,754` dong tho (`so_dong_tho`) -> `4,440,663` dong sach (`so_dong_sach`), loai `5,091` dong thieu ca Toan lan Ngu van (`gia_tri_thieu: 5091`, `ban_ghi_trung: 0`, `kieu_sai: 0`, `danh_muc_chuan_hoa: 0`).
-- **Nhom 1 — Khoang cach diem mon chung (Toan, Ngu van) giua Q4 va Q1:**
-  - `gap_diem_chung_q4_q1_truoc_2018`: **`0.8554`** diem (2023-2024)
-  - `gap_diem_chung_q4_q1_sau_2018`: **`0.7946`** diem (2025-2026, he CT2018)
-  - `delta_gap_diem_chung`: **`-0.0608`** diem (thu hep nhe sau CT2018)
-  - `toc_do_thay_doi_gap_diem_moi_nam`: **`-0.0308`** diem/nam
-- **Nhom 2 — Do phan tan noi bo sau CT2018 (2025-2026):**
-  - `khoang_p90_p10_diem_chung_sau_2018`: **`3.5000`** diem
-  - `iqr_diem_ngoai_ngu_tu_chon_sau_2018`: **`2.2500`** diem
-- **Nhom 3 — Co cau chon mon & muc do da dang (Q4 - Q1 trong giai doan sau CT2018):**
-  - `chenh_lech_ty_le_chon_ngoai_ngu_q4_q1`: **`+0.2015`** (`+20.15` diem %)
-  - `chenh_lech_ty_le_chon_khtn_q4_q1`: **`+0.1017`** (`+10.17` diem %)
-  - `chenh_lech_ty_le_chon_khxh_q4_q1`: **`-0.1477`** (`-14.77` diem %)
-  - `chenh_lech_ty_le_chon_tin_cn_q4_q1`: **`-0.0340`** (`-3.40` diem %)
-  - `chi_so_da_dang_chon_mon_q4`: **`0.8338`** | `chi_so_da_dang_chon_mon_q1`: **`0.8219`** ($D_p = 1 - \text{HHI}$ tren 9 mon tu chon)
-  - *Luu y dien giai:* Truoc 2025 thi sinh chon mot bai to hop (KHTN/KHXH gan nhu loai tru nhau), con tu 2025 chon 2 mon bat ky nen khong so muc ty le tuyet doi giua hai giai doan; chi so chinh la chenh lech Q4 - Q1 trong cung quy che.
-- **Nhom 4 — Vung ngheo da chieu & tuong quan kinh te - giao duc:**
-  - `chenh_lech_diem_vung_ngheo_thap_cao`: **`0.7872`** diem (vung ngheo thap nhat tru vung ngheo cao nhat)
+- **Quy mô dữ liệu:** `4,445,754` dòng thô (`so_dong_tho`) -> `4,440,663` dòng sạch (`so_dong_sach`), loại `5,091` dòng thiếu cả Toán lẫn Ngữ văn (`gia_tri_thieu: 5091`, `ban_ghi_trung: 0`, `kieu_sai: 0`, `danh_muc_chuan_hoa: 0`).
+- **Nhóm 1 — Khoảng cách điểm môn chung (Toán, Ngữ văn) giữa Q4 và Q1:**
+  - `gap_diem_chung_q4_q1_truoc_2018`: **`0.8554`** điểm (2023-2024)
+  - `gap_diem_chung_q4_q1_sau_2018`: **`0.7946`** điểm (2025-2026, hệ CT2018)
+  - `delta_gap_diem_chung`: **`-0.0608`** điểm (thu hẹp nhẹ sau CT2018)
+  - `toc_do_thay_doi_gap_diem_moi_nam`: **`-0.0308`** điểm/năm
+- **Nhóm 2 — Độ phân tán nội bộ sau CT2018 (2025-2026):**
+  - `khoang_p90_p10_diem_chung_sau_2018`: **`3.5000`** điểm
+  - `iqr_diem_ngoai_ngu_tu_chon_sau_2018`: **`2.2500`** điểm
+- **Nhóm 3 — Cơ cấu chọn môn & mức độ đa dạng (Q4 - Q1 trong giai đoạn sau CT2018):**
+  - `chenh_lech_ty_le_chon_ngoai_ngu_q4_q1`: **`+0.2015`** (`+20.15` điểm %)
+  - `chenh_lech_ty_le_chon_khtn_q4_q1`: **`+0.1017`** (`+10.17` điểm %)
+  - `chenh_lech_ty_le_chon_khxh_q4_q1`: **`-0.1477`** (`-14.77` điểm %)
+  - `chenh_lech_ty_le_chon_tin_cn_q4_q1`: **`-0.0340`** (`-3.40` điểm %)
+  - `chi_so_da_dang_chon_mon_q4`: **`0.8338`** | `chi_so_da_dang_chon_mon_q1`: **`0.8219`** ($D_p = 1 - \text{HHI}$ trên 9 môn tự chọn)
+  - *Lưu ý:* Trước 2025 thí sinh chọn một bài tổ hợp (KHTN/KHXH gần như loại trừ nhau), còn từ 2025 chọn 2 môn bất kỳ nên không so mức tỷ lệ tuyệt đối giữa hai giai đoạn; chỉ số chính là chênh lệch Q4 - Q1 trong cùng quy chế.
+- **Nhóm 4 — Vùng nghèo đa chiều & tương quan kinh tế - giáo dục:**
+  - `chenh_lech_diem_vung_ngheo_thap_cao`: **`0.7872`** điểm (vùng nghèo thấp nhất trừ vùng nghèo cao nhất)
   - `tuong_quan_thu_nhap_diem_truoc_2018`: **`0.6375`** | `tuong_quan_thu_nhap_diem_sau_2018`: **`0.6655`**
   - `tuong_quan_hs_gv_diem_truoc_2018`: **`0.3935`** | `tuong_quan_hs_gv_diem_sau_2018`: **`0.3765`**
-  - `do_doc_thu_nhap_diem_truoc_2018`: **`0.2004`** diem/(trieu d/thang) | `do_doc_thu_nhap_diem_sau_2018`: **`0.1872`** diem/(trieu d/thang)
+  - `do_doc_thu_nhap_diem_truoc_2018`: **`0.2004`** điểm/(triệu đ/tháng) | `do_doc_thu_nhap_diem_sau_2018`: **`0.1872`** điểm/(triệu đ/tháng)
 
 ## Moi truong
 
-- **He dieu hanh:** `macOS 27.2.1` (`arm64`)
-- **Phien ban Python:** `Python 3.14.3` (moi truong ao `.venv`, phu thuoc ghim `==` trong `requirements.txt`)
-- **Kiem thu offline (`pytest -q`):** `73 passed` (khong doc `data/`, khong can mang)
-- **Hieu nang chay toan trinh that (`python chay.py --giai-doan tat-ca` tren `4,445,754` dong):**
-  - Thoi gian xu ly ghi trong `ket_qua/tom_tat.json`: **`27.935` giay** (`nap`: `6.17s`, `lam-sach`: `10.44s`, `phan-tich`: `5.55s`, `bieu-do`: `5.78s`)
-  - Thoi gian dong ho do bang `/usr/bin/time -l`: **`29.70` giay** (dat muc tieu `< 90s` va yeu cau `< 5 phut`)
-  - RAM dinh (`maximum resident set size` tu `/usr/bin/time -l`): **`3,336,437,760` bytes** (~`3.11 GiB`)
+- **Hệ điều hành:** `macOS 27.2.1` (`arm64`)
+- **Phiên bản Python:** `Python 3.14.3` (môi trường ảo `.venv`, phụ thuộc ghim `==` trong `requirements.txt`)
+- **Kiểm thử offline (`pytest -q`):** `76 passed` (không đọc `data/`, không cần mạng)
+- **Hiệu năng chạy toàn chương trình thật (`python chay.py --giai-doan tat-ca` trên `4,445,754` dòng):**
+  - Thời gian xử lý ghi trong `ket_qua/tom_tat.json`: **`30.270` giây** (`nap`: `7.91s`, `lam-sach`: `11.17s`, `phan-tich`: `5.32s`, `bieu-do`: `5.85s`)
+  - Thời gian đồng hồ đo bằng `/usr/bin/time -l`: **`29.70` giây** (đạt mục tiêu `< 90s` và yêu cầu `< 5 phút`)
+  - RAM tối đa (`maximum resident set size` từ `/usr/bin/time -l`): **`3,336,437,760` bytes** (~`3.11 GiB`)

@@ -349,7 +349,14 @@ class NguonDiemThiCsv(NguonDuLieu):
             raise LoiDuLieuError(
                 f"Cot ngay_thi_chinh_thuc co ngay sai dinh dang: {loi}",
                 ten_tep=self._duong_dan_lich_thi,
+                ten_cot="ngay_thi_chinh_thuc",
             ) from loi
+        if lich_ngay.isna().any():
+            raise LoiDuLieuError(
+                "Cot ngay_thi_chinh_thuc co o trong hoac khong hop le.",
+                ten_tep=self._duong_dan_lich_thi,
+                ten_cot="ngay_thi_chinh_thuc",
+            )
         ngay_goc = lich_ngay.min()
         khop = lich[lich["ma_tep_ky_thi"].astype(str).str.strip() == str(self.ma_ky_thi).strip()]
         if khop.empty:
@@ -725,20 +732,57 @@ class NguonJsonStatNso(NguonDuLieu):
         if "value" not in khoi:
             raise ThieuCotError("Khoi JSON-stat thieu mang value.",
                                 ten_tep=self.duong_dan, ten_cot="value")
+        if not isinstance(chieu["id"], list) or not isinstance(chieu["size"], list):
+            raise LoiDuLieuError(
+                "dimension.id va dimension.size phai la danh sach.",
+                ten_tep=self.duong_dan,
+                ten_cot="dimension",
+            )
         ten_cac_chieu: list[str] = list(chieu["id"])
-        so_o = math.prod(chieu["size"])
+        kich_thuoc_cac_chieu = list(chieu["size"])
+        if len(ten_cac_chieu) != len(kich_thuoc_cac_chieu):
+            raise LoiDuLieuError(
+                f"So chieu dimension.id ({len(ten_cac_chieu)}) khac "
+                f"dimension.size ({len(kich_thuoc_cac_chieu)}).",
+                ten_tep=self.duong_dan,
+                ten_cot="dimension",
+            )
+        try:
+            kich_thuoc_int = [int(k) for k in kich_thuoc_cac_chieu]
+        except (ValueError, TypeError) as loi:
+            raise LoiDuLieuError(
+                f"dimension.size chua gia tri khong hop le: {loi}",
+                ten_tep=self.duong_dan,
+                ten_cot="dimension",
+            ) from loi
+        if any(k < 0 for k in kich_thuoc_int):
+            raise LoiDuLieuError(
+                "dimension.size khong duoc chua gia tri am.",
+                ten_tep=self.duong_dan,
+                ten_cot="dimension",
+            )
+        so_o = math.prod(kich_thuoc_int)
 
         # Nhan moi chieu xep theo vi tri trong category.index.
         nhan_theo_chieu: list[list[str]] = []
-        for ten_chieu, kich_thuoc in zip(ten_cac_chieu, chieu["size"]):
-            danh_muc = chieu[ten_chieu]["category"]
+        for ten_chieu, kich_thuoc in zip(ten_cac_chieu, kich_thuoc_int):
+            thong_tin_chieu = chieu.get(ten_chieu)
+            if not isinstance(thong_tin_chieu, dict) or not isinstance(
+                thong_tin_chieu.get("category"), dict
+            ):
+                raise ThieuCotError(
+                    f"Khoi JSON-stat thieu dinh nghia chieu '{ten_chieu}'.",
+                    ten_tep=self.duong_dan,
+                    ten_cot=ten_chieu,
+                )
+            danh_muc = thong_tin_chieu["category"]
             nhan = danh_muc.get("label", {})
             chi_muc = danh_muc.get("index", list(nhan))
             if isinstance(chi_muc, dict):
                 ma_theo_thu_tu = sorted(chi_muc, key=chi_muc.__getitem__)
             else:
                 ma_theo_thu_tu = list(chi_muc)
-            if len(ma_theo_thu_tu) != int(kich_thuoc):
+            if len(ma_theo_thu_tu) != kich_thuoc:
                 raise LoiDuLieuError(
                     f"Chieu {ten_chieu} co {len(ma_theo_thu_tu)} nhan, size khai {kich_thuoc}.",
                     ten_tep=self.duong_dan,
@@ -753,7 +797,7 @@ class NguonJsonStatNso(NguonDuLieu):
         bang["gia_tri"] = pd.Series(gia_tri, dtype="object")
         bang["trang_thai"] = pd.Series(trang_thai, dtype="object")
         logger.info("%s: bung %d chieu %s thanh %d dong", self.duong_dan.name,
-                    len(ten_cac_chieu), list(chieu["size"]), len(bang))
+                    len(ten_cac_chieu), kich_thuoc_int, len(bang))
         return bang
 
     def _mo_rong_mang(self, mang: object, so_o: int, ten_khoa: str) -> list[object]:
@@ -768,16 +812,36 @@ class NguonJsonStatNso(NguonDuLieu):
             Danh sach so_o phan tu, vi tri thieu la None.
 
         Ngoai le:
-            LoiDuLieuError: mang co do dai khac so_o.
+            LoiDuLieuError: mang sai kieu, chi so vuot bien hoac do dai khac so_o.
         """
         if mang is None or isinstance(mang, str):
             return [mang] * so_o
         if isinstance(mang, dict):
             day_du: list[object] = [None] * so_o
             for vi_tri, phan_tu in mang.items():
-                day_du[int(vi_tri)] = phan_tu
+                try:
+                    chi_so = int(vi_tri)
+                except (ValueError, TypeError) as loi:
+                    raise LoiDuLieuError(
+                        f"Chi so '{vi_tri}' trong {ten_khoa} khong phai so nguyen.",
+                        ten_tep=self.duong_dan,
+                        ten_cot=ten_khoa,
+                    ) from loi
+                if chi_so < 0 or chi_so >= so_o:
+                    raise LoiDuLieuError(
+                        f"Chi so {chi_so} trong {ten_khoa} vuot pham vi [0, {so_o}).",
+                        ten_tep=self.duong_dan,
+                        ten_cot=ten_khoa,
+                    )
+                day_du[chi_so] = phan_tu
             return day_du
-        danh_sach = list(mang)  # type: ignore[call-overload]
+        if not isinstance(mang, (list, tuple)):
+            raise LoiDuLieuError(
+                f"Khoa {ten_khoa} phai la mang hoac tu dien, nhan {type(mang).__name__}.",
+                ten_tep=self.duong_dan,
+                ten_cot=ten_khoa,
+            )
+        danh_sach = list(mang)
         if len(danh_sach) != so_o:
             raise LoiDuLieuError(
                 f"Khoa {ten_khoa} co {len(danh_sach)} phan tu, can {so_o}.",
@@ -1043,7 +1107,7 @@ class NguonExcelNienGiam(NguonDuLieu):
         return da_loc
 
     def _sua_loi_lech_dong(self, ten: pd.Series, gia_tri: pd.DataFrame) -> pd.DataFrame:
-        """Sua loi nguon so lieu lech len mot dong theo khoi sua_loi_nguon (ke hoach muc 1.4).
+        """Sua loi nguon so lieu lech len mot dong theo khoi sua_loi_nguon.
 
         Voi moi cot nam: neu dong vung da co so (NSO da sua bang) thi chi kiem tong 5 tinh;
         neu dong vung trong thi lay tong vung o dong_chua_tong_vung, doi so cac tinh len tu
@@ -1242,7 +1306,23 @@ class NguonExcelSpid(NguonDuLieu):
         if not cac_nam:
             raise DuLieuRongError(f"Cot {self._cot_nam} khong con nam hop le sau khi loc.",
                                   ten_tep=self.duong_dan)
-        nam_dung = max(cac_nam) if self._nam_chon == "moi_nhat" else int(self._nam_chon)
+        if self._nam_chon == "moi_nhat":
+            nam_dung = max(cac_nam)
+        elif isinstance(self._nam_chon, bool):
+            raise LoiCauHinhError(
+                f"Tham so nam_chon khong hop le: {self._nam_chon!r}.",
+                ten_tep=self.duong_dan,
+                ten_cot=self._cot_nam,
+            )
+        else:
+            try:
+                nam_dung = int(self._nam_chon)
+            except (ValueError, TypeError) as loi:
+                raise LoiCauHinhError(
+                    f"Tham so nam_chon khong hop le: {self._nam_chon!r}.",
+                    ten_tep=self.duong_dan,
+                    ten_cot=self._cot_nam,
+                ) from loi
         bang = bang[nam == nam_dung]
         logger.info("%s: cac ky co %s, chon %d (%d dong)", ten_tep, cac_nam, nam_dung,
                     len(bang))

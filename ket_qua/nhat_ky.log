@@ -1,0 +1,163 @@
+2026-12-20 23:24:46,282 | INFO | phan_tich_giao_duc | Bat dau toan trinh tat-ca voi cau hinh: cau_hinh.yaml
+2026-12-20 23:24:46,282 | INFO | phan_tich_giao_duc | Bat dau giai doan nap voi cau hinh: cau_hinh.yaml
+2026-12-20 23:24:46,453 | INFO | phan_tich_giao_duc | Da kiem tra toan ven 14 tep nguon (che_do=canh_bao).
+2026-12-20 23:24:46,456 | INFO | phan_tich_giao_duc.nap | nap_du_lieu: hop nhat cac nguon theo cau_hinh.yaml
+2026-12-20 23:24:46,469 | INFO | phan_tich_giao_duc.nap | tu_cau_hinh: tao 13 nguon: ['diem_thi.2023', 'diem_thi.2024', 'diem_thi.2025_ct2006', 'diem_thi.2025_ct2018', 'diem_thi.2026', 'json_stat.thu_nhap', 'json_stat.dan_so', 'excel_nien_giam.giao_vien', 'excel_nien_giam.hoc_sinh', 'excel_nien_giam_34tinh.giao_vien', 'excel_nien_giam_34tinh.hoc_sinh', 'world_bank.mpm', 'van_ban.nghi_quyet']
+2026-12-20 23:24:46,469 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonVanBanHanhChinh (nghi_quyet_sap_nhap_tinh.txt)
+2026-12-20 23:24:46,488 | INFO | phan_tich_giao_duc.nap | nghi_quyet_sap_nhap_tinh.txt: doc 63 dong, bo 0 dong trang
+2026-12-20 23:24:46,498 | INFO | phan_tich_giao_duc.nap | nghi_quyet_sap_nhap_tinh.txt: xong, 63 tinh cu -> 34 tinh moi -> 6 vung
+2026-12-20 23:24:46,498 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonDiemThiCt2006 (du_lieu_diem_thi_2023.csv)
+2026-12-20 23:24:46,614 | INFO | phan_tich_giao_duc.nap | Da doc CSV du_lieu_diem_thi_2023.csv: 1022060 dong, 27 cot
+2026-12-20 23:24:47,138 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonDiemThiCt2006 (du_lieu_diem_thi_2024.csv)
+2026-12-20 23:24:47,214 | INFO | phan_tich_giao_duc.nap | Da doc CSV du_lieu_diem_thi_2024.csv: 1061605 dong, 27 cot
+2026-12-20 23:24:47,751 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonDiemThiCt2006 (du-lieu-diem-thi-2025-ct2006.csv)
+2026-12-20 23:24:47,756 | INFO | phan_tich_giao_duc.nap | Da doc CSV du-lieu-diem-thi-2025-ct2006.csv: 22090 dong, 27 cot
+2026-12-20 23:24:47,771 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonDiemThiCt2018 (du-lieu-diem-thi-2025-ct2018.csv)
+2026-12-20 23:24:47,829 | INFO | phan_tich_giao_duc.nap | Da doc CSV du-lieu-diem-thi-2025-ct2018.csv: 1131136 dong, 26 cot
+2026-12-20 23:24:48,401 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonDiemThiCt2018 (du_lieu_diem_thi_2026.csv)
+2026-12-20 23:24:48,457 | INFO | phan_tich_giao_duc.nap | Da doc CSV du_lieu_diem_thi_2026.csv: 1208863 dong, 26 cot
+2026-12-20 23:24:49,069 | INFO | phan_tich_giao_duc.nap | hop_nhat: 4445754 dong diem thi tu 5 tep
+2026-12-20 23:24:49,577 | INFO | phan_tich_giao_duc.nap | gan_tinh_vung: 4445754 dong, 4445754 dong da gan tinh moi
+2026-12-20 23:24:49,578 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonJsonStatNso (nso_thu_nhap_tinh.json)
+2026-12-20 23:24:49,578 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: bo 1 byte NUL cuoi tep (chi trong bo nho)
+2026-12-20 23:24:49,581 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: bung 3 chieu [70, 8, 1] thanh 560 dong
+2026-12-20 23:24:49,581 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: bat dau chuan hoa 560 dong
+2026-12-20 23:24:49,581 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: loc Nguồn thu = 'Tổng số', bo 0 dong
+2026-12-20 23:24:49,583 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: chuan hoa ten tinh, sua 7 nhan
+2026-12-20 23:24:49,584 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: bo 56 dong tong/vung/tinh cu (7 nhan)
+2026-12-20 23:24:49,585 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: tach nam tu 0 nhan khong thuan so
+2026-12-20 23:24:49,586 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: 0 o khuyet goc, 0 o khong ep duoc so (vd. '..') thanh NaN
+2026-12-20 23:24:49,588 | INFO | phan_tich_giao_duc.nap | nso_thu_nhap_tinh.json: xong, 504 dong (63 tinh x 8 nam), 0 o NaN
+2026-12-20 23:24:49,588 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonJsonStatNso (nso_dan_so_tinh.json)
+2026-12-20 23:24:49,588 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: bo 1 byte NUL cuoi tep (chi trong bo nho)
+2026-12-20 23:24:49,589 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: bung 3 chieu [71, 1, 8] thanh 568 dong
+2026-12-20 23:24:49,589 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: bat dau chuan hoa 568 dong
+2026-12-20 23:24:49,589 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: loc Dân số trung bình = 'Tổng số', bo 0 dong
+2026-12-20 23:24:49,590 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: chuan hoa ten tinh, sua 17 nhan
+2026-12-20 23:24:49,590 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: bo 64 dong tong/vung/tinh cu (8 nhan)
+2026-12-20 23:24:49,591 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: tach nam tu 1 nhan khong thuan so
+2026-12-20 23:24:49,591 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: 8 o khuyet goc, 0 o khong ep duoc so (vd. '..') thanh NaN
+2026-12-20 23:24:49,591 | INFO | phan_tich_giao_duc.nap | nso_dan_so_tinh.json: xong, 504 dong (63 tinh x 8 nam), 0 o NaN
+2026-12-20 23:24:49,602 | INFO | phan_tich_giao_duc.nap | gop_tinh: 504 dong tinh cu -> 272 dong tinh moi, trong so dan_so_nghin_nguoi
+2026-12-20 23:24:49,902 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonExcelNienGiam (nso_giao_duc_thpt_giao_vien_tinh.xlsx)
+2026-12-20 23:24:49,968 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: doc 75 dong x 7 cot
+2026-12-20 23:24:49,969 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: lam phang 2 tang tieu de thanh 7 cot
+2026-12-20 23:24:49,969 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: bo 0 dong khong co ten dia phuong
+2026-12-20 23:24:49,969 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: nam_giu [2023, 2024], bo 4 nam ngoai danh sach [2018, 2019, 2020, 2021]
+2026-12-20 23:24:49,969 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: giu 2 cot nam [2023, 2024]
+2026-12-20 23:24:49,970 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: chuan hoa ten tinh, sua 8 nhan
+2026-12-20 23:24:49,971 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: bo 8 dong tong/vung/tinh cu
+2026-12-20 23:24:49,971 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: 0 o '..' thanh NaN o cac dong tinh
+2026-12-20 23:24:49,972 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_tinh.xlsx: xong, 126 dong (63 tinh x 2 nam), 0 o NaN
+2026-12-20 23:24:49,972 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonExcelNienGiam (nso_giao_duc_thpt_hoc_sinh_tinh.xlsx)
+2026-12-20 23:24:49,975 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: doc 76 dong x 7 cot
+2026-12-20 23:24:49,976 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: lam phang 2 tang tieu de thanh 7 cot
+2026-12-20 23:24:49,976 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: bo 0 dong khong co ten dia phuong
+2026-12-20 23:24:49,976 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: nam_giu [2023, 2024], bo 4 nam ngoai danh sach [2018, 2019, 2020, 2021]
+2026-12-20 23:24:49,976 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: giu 2 cot nam [2023, 2024]
+2026-12-20 23:24:49,976 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: chuan hoa ten tinh, sua 7 nhan
+2026-12-20 23:24:49,977 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: bo 9 dong tong/vung/tinh cu
+2026-12-20 23:24:49,977 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: 0 o '..' thanh NaN o cac dong tinh
+2026-12-20 23:24:49,978 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_tinh.xlsx: xong, 126 dong (63 tinh x 2 nam), 0 o NaN
+2026-12-20 23:24:49,979 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonExcelNienGiam (nso_giao_duc_thpt_giao_vien_34tinh.xlsx)
+2026-12-20 23:24:49,981 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: doc 45 dong x 2 cot
+2026-12-20 23:24:49,981 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: lam phang 2 tang tieu de thanh 2 cot
+2026-12-20 23:24:49,981 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: bo 0 dong khong co ten dia phuong
+2026-12-20 23:24:49,981 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: nam_giu [2025], bo 0 nam ngoai danh sach []
+2026-12-20 23:24:49,981 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: giu 1 cot nam [2025]
+2026-12-20 23:24:49,981 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: chuan hoa ten tinh, sua 0 nhan
+2026-12-20 23:24:49,982 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx, 2025_trung_hoc_pho_thong: sua_loi_nguon thay 4 o tinh (Cần Thơ = 3813.0 suy theo phan du), dien tong vung Đồng bằng sông Cửu Long = 21515.0
+2026-12-20 23:24:49,982 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: bo 7 dong tong/vung/tinh cu
+2026-12-20 23:24:49,982 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: 0 o '..' thanh NaN o cac dong tinh
+2026-12-20 23:24:49,983 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_giao_vien_34tinh.xlsx: xong, 34 dong (34 tinh x 1 nam), 0 o NaN
+2026-12-20 23:24:49,983 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonExcelNienGiam (nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx)
+2026-12-20 23:24:49,985 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: doc 45 dong x 2 cot
+2026-12-20 23:24:49,985 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: lam phang 2 tang tieu de thanh 2 cot
+2026-12-20 23:24:49,985 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: bo 0 dong khong co ten dia phuong
+2026-12-20 23:24:49,985 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: nam_giu [2025], bo 0 nam ngoai danh sach []
+2026-12-20 23:24:49,985 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: giu 1 cot nam [2025]
+2026-12-20 23:24:49,986 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: chuan hoa ten tinh, sua 0 nhan
+2026-12-20 23:24:49,986 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: bo 7 dong tong/vung/tinh cu
+2026-12-20 23:24:49,986 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: 0 o '..' thanh NaN o cac dong tinh
+2026-12-20 23:24:49,987 | INFO | phan_tich_giao_duc.nap | nso_giao_duc_thpt_hoc_sinh_34tinh.xlsx: xong, 34 dong (34 tinh x 1 nam), 0 o NaN
+2026-12-20 23:24:49,992 | INFO | phan_tich_giao_duc.nap | gop_tinh: 126 dong tinh cu -> 68 dong tinh moi, trong so dan_so_nghin_nguoi
+2026-12-20 23:24:49,995 | INFO | phan_tich_giao_duc.nap | hop_nhat: bang HS/GV 102 dong (tinh moi x nam)
+2026-12-20 23:24:50,291 | WARNING | phan_tich_giao_duc.nap | hop_nhat: hs_gv_tinh khong co nam [np.int16(2022)], cac dong tuong ung de NaN
+2026-12-20 23:24:50,292 | INFO | phan_tich_giao_duc.nap | hop_nhat: doc NguonExcelSpid (Subnational_MPM.xlsx)
+2026-12-20 23:24:51,007 | INFO | phan_tich_giao_duc.nap | Subnational_MPM.xlsx: chi so mdpoor_i1 = Multidimensional poverty headcount ratio (%)
+2026-12-20 23:24:51,007 | INFO | phan_tich_giao_duc.nap | Subnational_MPM.xlsx: chi so dep_educ_enr = Deprivation rate in Educational enrollment (%)
+2026-12-20 23:24:51,007 | INFO | phan_tich_giao_duc.nap | Subnational_MPM.xlsx: doc sheet Data, 10365 dong x 19 cot
+2026-12-20 23:24:51,009 | INFO | phan_tich_giao_duc.nap | Subnational_MPM.xlsx: loc code = 'VNM', con 42/10365 dong
+2026-12-20 23:24:51,009 | INFO | phan_tich_giao_duc.nap | Subnational_MPM.xlsx: cac ky co [2010, 2012, 2014, 2016, 2018, 2020, 2022], chon 2022 (6 dong)
+2026-12-20 23:24:51,010 | INFO | phan_tich_giao_duc.nap | Subnational_MPM.xlsx: xong, 6 vung, 2 chi so, 0 o NaN
+2026-12-20 23:24:51,011 | INFO | phan_tich_giao_duc.nap | hop_nhat: chi so vung Subnational_MPM.xlsx lay ky [2022]
+2026-12-20 23:24:52,315 | INFO | phan_tich_giao_duc.nap | hop_nhat: bo 2 cot trung gian: ['so_hoc_sinh_thpt', 'so_giao_vien_thpt']
+2026-12-20 23:24:52,315 | INFO | phan_tich_giao_duc.nap | hop_nhat: xong 4445754 dong x 29 cot
+2026-12-20 23:24:54,188 | INFO | phan_tich_giao_duc | Hoan tat giai doan nap: 4445754 dong, 29 cot -> data/interim/du_lieu_hop_nhat.parquet (7.91s)
+2026-12-20 23:24:54,208 | INFO | phan_tich_giao_duc | Bat dau giai doan lam-sach tu tep: data/interim/du_lieu_hop_nhat.parquet
+2026-12-20 23:25:01,692 | INFO | phan_tich_giao_duc | [1/4] QuyTacKieuDuLieu: 0 khuyet tat 'kieu_sai' (4445754 -> 4445754 dong)
+2026-12-20 23:25:02,284 | INFO | phan_tich_giao_duc | [2/4] QuyTacGiaTriThieu: 5091 khuyet tat 'gia_tri_thieu' (4445754 -> 4440663 dong)
+2026-12-20 23:25:02,700 | INFO | phan_tich_giao_duc | [3/4] QuyTacBanGhiTrung: 0 khuyet tat 'ban_ghi_trung' (4440663 -> 4440663 dong)
+2026-12-20 23:25:04,105 | INFO | phan_tich_giao_duc | [4/4] QuyTacChuanHoaDanhMuc: 0 khuyet tat 'danh_muc_chuan_hoa' (4440663 -> 4440663 dong)
+2026-12-20 23:25:05,379 | INFO | phan_tich_giao_duc | Hoan tat giai doan lam-sach: 4445754 -> 4440663 dong, thong_ke={'gia_tri_thieu': 5091, 'ban_ghi_trung': 0, 'kieu_sai': 0, 'danh_muc_chuan_hoa': 0} -> data/processed/du_lieu_sach.parquet (11.17s)
+2026-12-20 23:25:05,379 | INFO | phan_tich_giao_duc | Bat dau giai doan phan-tich tu tep: data/processed/du_lieu_sach.parquet
+2026-12-20 23:25:05,584 | INFO | phan_tich_giao_duc.phan_tich | Buoc tinh_diem_mon_chung: bat dau tren 4440663 dong.
+2026-12-20 23:25:05,711 | INFO | phan_tich_giao_duc.phan_tich | tinh_diem_mon_chung: 4337842 du mon, 102821 thieu mot phan, 0 thieu toan bo.
+2026-12-20 23:25:05,711 | INFO | phan_tich_giao_duc.phan_tich | Buoc gan_nhom_thu_nhap_co_dinh: bat dau tren 4440663 dong.
+2026-12-20 23:25:05,948 | INFO | phan_tich_giao_duc.phan_tich | gan_nhom_thu_nhap_co_dinh: 34 tinh (ky co so [2023, 2024]) chia 4 nhom, 0 dong khong co nhom.
+2026-12-20 23:25:06,130 | INFO | phan_tich_giao_duc.phan_tich | Buoc tach_pham_vi_giai_doan: bat dau tren 4440663 dong.
+2026-12-20 23:25:06,652 | INFO | phan_tich_giao_duc.phan_tich | tach_pham_vi_giai_doan: truoc [2023, 2024] = 2078959 dong, sau [2025, 2026] (CT2018) = 2339764 dong, tu do = 21940, ngoai pham vi = 0.
+2026-12-20 23:25:06,652 | INFO | phan_tich_giao_duc.phan_tich | Buoc tinh nhom chi so 1: bat dau tren 2078959 dong truoc, 2339764 dong sau.
+2026-12-20 23:25:06,716 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 1: nam 2023 Gap_t (Q4 - Q1) = 0.8586.
+2026-12-20 23:25:06,732 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 1: nam 2024 Gap_t (Q4 - Q1) = 0.8522.
+2026-12-20 23:25:06,766 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 1: nam 2025 Gap_t (Q4 - Q1) = 0.7518.
+2026-12-20 23:25:06,784 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 1: nam 2026 Gap_t (Q4 - Q1) = 0.8375.
+2026-12-20 23:25:06,784 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 1: so ngay chenh 721.5, gap truoc 0.8554, gap sau 0.7946, delta -0.0608, toc do -0.0308 diem/nam.
+2026-12-20 23:25:06,830 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 2: P90 - P10 = 3.5000, IQR Ngoai ngu = 2.2500.
+2026-12-20 23:25:06,984 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 3 (Q4 - Q1): {'chenh_lech_ty_le_chon_ngoai_ngu_q4_q1': 0.20149210424733507, 'chenh_lech_ty_le_chon_khtn_q4_q1': 0.10172840651898768, 'chenh_lech_ty_le_chon_khxh_q4_q1': -0.14770304131525236, 'chenh_lech_ty_le_chon_tin_cn_q4_q1': -0.033980379926927054, 'chi_so_da_dang_chon_mon_q4': 0.8337982783003187, 'chi_so_da_dang_chon_mon_q1': 0.8218945278405059}.
+2026-12-20 23:25:07,061 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 4: vung ngheo thap DBSH - vung ngheo cao TAY_NGUYEN = 0.7872.
+2026-12-20 23:25:07,283 | WARNING | phan_tich_giao_duc.phan_tich | tinh_sei: thu nhap hoac ty le HS/GV toan NaN (34 tinh), SEI = NaN.
+2026-12-20 23:25:07,294 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 4: thu_nhap ~ diem truoc_2018, 68 quan sat (tinh x nam), r_w = 0.6375.
+2026-12-20 23:25:07,294 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 4: hs_gv ~ diem truoc_2018, 34 quan sat (tinh x nam), r_w = 0.3935.
+2026-12-20 23:25:07,569 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 4: thu_nhap ~ diem sau_2018, 68 quan sat (tinh x nam), r_w = 0.6655.
+2026-12-20 23:25:07,569 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 4: hs_gv ~ diem sau_2018, 68 quan sat (tinh x nam), r_w = 0.3765.
+2026-12-20 23:25:07,569 | INFO | phan_tich_giao_duc.phan_tich | tra_loi_cau_hoi: tinh xong 19 khoa ket_qua.
+2026-12-20 23:25:07,618 | INFO | phan_tich_giao_duc.phan_tich | Buoc tinh_diem_mon_chung: bat dau tren 4440663 dong.
+2026-12-20 23:25:07,736 | INFO | phan_tich_giao_duc.phan_tich | tinh_diem_mon_chung: 4337842 du mon, 102821 thieu mot phan, 0 thieu toan bo.
+2026-12-20 23:25:07,736 | INFO | phan_tich_giao_duc.phan_tich | Buoc gan_nhom_thu_nhap_co_dinh: bat dau tren 4440663 dong.
+2026-12-20 23:25:08,001 | INFO | phan_tich_giao_duc.phan_tich | gan_nhom_thu_nhap_co_dinh: 34 tinh (ky co so [2023, 2024]) chia 4 nhom, 0 dong khong co nhom.
+2026-12-20 23:25:08,186 | INFO | phan_tich_giao_duc.phan_tich | Buoc tach_pham_vi_giai_doan: bat dau tren 4440663 dong.
+2026-12-20 23:25:08,833 | INFO | phan_tich_giao_duc.phan_tich | tach_pham_vi_giai_doan: truoc [2023, 2024] = 2078959 dong, sau [2025, 2026] (CT2018) = 2339764 dong, tu do = 21940, ngoai pham vi = 0.
+2026-12-20 23:25:08,959 | INFO | phan_tich_giao_duc.phan_tich | tong_hop theo ['nam_thi', 'nhom_thu_nhap']: 8 nhom, 2078959 dong vao nhom, 0 dong khoa thieu.
+2026-12-20 23:25:09,231 | INFO | phan_tich_giao_duc.phan_tich | tong_hop theo ['nam_thi', 'nhom_thu_nhap']: 8 nhom, 2339764 dong vao nhom, 0 dong khoa thieu.
+2026-12-20 23:25:10,015 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 3: linh vuc tin_hoc_cong_nghe khong co mon nao, ghi NA.
+2026-12-20 23:25:10,472 | WARNING | phan_tich_giao_duc.phan_tich | tinh_sei: thu nhap hoac ty le HS/GV toan NaN (34 tinh), SEI = NaN.
+2026-12-20 23:25:10,696 | INFO | phan_tich_giao_duc.phan_tich | tao_bang_ket_qua: b1 16 dong, b2 14 dong, b3 10 dong, b4 136 dong.
+2026-12-20 23:25:10,700 | INFO | phan_tich_giao_duc | Da ghi bang b1_khoang_cach_tu_phan_vi (16 dong) -> ket_qua/bang/b1_khoang_cach_diem_theo_nhom_thu_nhap.csv
+2026-12-20 23:25:10,700 | INFO | phan_tich_giao_duc | Da ghi bang b2_phan_cuc_noi_vung (14 dong) -> ket_qua/bang/b2_do_phan_tan_iqr_p90_p10_va_ngheo_vung.csv
+2026-12-20 23:25:10,700 | INFO | phan_tich_giao_duc | Da ghi bang b3_co_cau_chon_mon (10 dong) -> ket_qua/bang/b3_dich_chuyen_4_nhom_va_hhi_9_mon_ct2018.csv
+2026-12-20 23:25:10,702 | INFO | phan_tich_giao_duc | Da ghi bang b4_chi_tieu_tinh_va_tuong_quan (136 dong) -> ket_qua/bang/b4_chi_tieu_kinh_te_giao_duc_va_diem_34tinh.csv
+2026-12-20 23:25:10,702 | INFO | phan_tich_giao_duc | Hoan tat giai doan phan-tich: 19 chi so, 4 tep CSV (5.32s)
+2026-12-20 23:25:10,702 | INFO | phan_tich_giao_duc | Bat dau giai doan bieu-do tu tep: data/processed/du_lieu_sach.parquet
+2026-12-20 23:25:10,897 | INFO | phan_tich_giao_duc.phan_tich | Buoc tinh_diem_mon_chung: bat dau tren 4440663 dong.
+2026-12-20 23:25:11,012 | INFO | phan_tich_giao_duc.phan_tich | tinh_diem_mon_chung: 4337842 du mon, 102821 thieu mot phan, 0 thieu toan bo.
+2026-12-20 23:25:11,012 | INFO | phan_tich_giao_duc.phan_tich | Buoc gan_nhom_thu_nhap_co_dinh: bat dau tren 4440663 dong.
+2026-12-20 23:25:11,275 | INFO | phan_tich_giao_duc.phan_tich | gan_nhom_thu_nhap_co_dinh: 34 tinh (ky co so [2023, 2024]) chia 4 nhom, 0 dong khong co nhom.
+2026-12-20 23:25:11,461 | INFO | phan_tich_giao_duc.phan_tich | Buoc tach_pham_vi_giai_doan: bat dau tren 4440663 dong.
+2026-12-20 23:25:11,911 | INFO | phan_tich_giao_duc.phan_tich | tach_pham_vi_giai_doan: truoc [2023, 2024] = 2078959 dong, sau [2025, 2026] (CT2018) = 2339764 dong, tu do = 21940, ngoai pham vi = 0.
+2026-12-20 23:25:12,020 | INFO | phan_tich_giao_duc.phan_tich | tong_hop theo ['nam_thi', 'nhom_thu_nhap']: 8 nhom, 2078959 dong vao nhom, 0 dong khoa thieu.
+2026-12-20 23:25:12,293 | INFO | phan_tich_giao_duc.phan_tich | tong_hop theo ['nam_thi', 'nhom_thu_nhap']: 8 nhom, 2339764 dong vao nhom, 0 dong khoa thieu.
+2026-12-20 23:25:13,286 | INFO | phan_tich_giao_duc.phan_tich | Nhom chi so 3: linh vuc tin_hoc_cong_nghe khong co mon nao, ghi NA.
+2026-12-20 23:25:13,967 | WARNING | phan_tich_giao_duc.phan_tich | tinh_sei: thu nhap hoac ty le HS/GV toan NaN (34 tinh), SEI = NaN.
+2026-12-20 23:25:14,230 | INFO | phan_tich_giao_duc.phan_tich | tao_bang_ket_qua: b1 16 dong, b2 14 dong, b3 10 dong, b4 136 dong.
+2026-12-20 23:25:14,527 | INFO | phan_tich_giao_duc.phan_tich | Buoc gan_nhom_thu_nhap_co_dinh: bat dau tren 4440663 dong.
+2026-12-20 23:25:14,802 | INFO | phan_tich_giao_duc.phan_tich | gan_nhom_thu_nhap_co_dinh: 34 tinh (ky co so [2023, 2024]) chia 4 nhom, 0 dong khong co nhom.
+2026-12-20 23:25:14,986 | INFO | phan_tich_giao_duc.phan_tich | Buoc tinh_diem_mon_chung: bat dau tren 4440663 dong.
+2026-12-20 23:25:15,118 | INFO | phan_tich_giao_duc.phan_tich | tinh_diem_mon_chung: 4337842 du mon, 102821 thieu mot phan, 0 thieu toan bo.
+2026-12-20 23:25:15,714 | INFO | phan_tich_giao_duc.bieu_do | BoVeBieuDo: chuan bi xong, 4331165 thi sinh trong pham vi, mau h1 200000 dong.
+2026-12-20 23:25:15,921 | INFO | phan_tich_giao_duc.bieu_do | BoVeBieuDo: da ghi h1_diem_chung_toan_van_theo_nhom_thu_nhap_2023_2026.png (dpi 160).
+2026-12-20 23:25:16,133 | INFO | phan_tich_giao_duc.bieu_do | BoVeBieuDo: da ghi h2_dich_chuyen_chon_mon_va_hhi_gdpt2018.png (dpi 160).
+2026-12-20 23:25:16,295 | INFO | phan_tich_giao_duc.bieu_do | BoVeBieuDo: da ghi h3_tuong_quan_thu_nhap_hs_gv_va_diem_34tinh.png (dpi 160).
+2026-12-20 23:25:16,551 | INFO | phan_tich_giao_duc.bieu_do | BoVeBieuDo: da ghi h4_khoang_cach_bat_binh_dang_tinh_va_6_vung_wb.png (dpi 160).
+2026-12-20 23:25:16,551 | INFO | phan_tich_giao_duc | Hoan tat giai doan bieu-do: 4 tep PNG -> ket_qua/hinh (5.85s)
+2026-12-20 23:25:16,552 | INFO | phan_tich_giao_duc | Hoan tat toan trinh tat-ca trong 30.270s -> ket_qua/tom_tat.json

@@ -86,7 +86,7 @@ logger = logging.getLogger(__name__)
 class BoVeBieuDo:
     """Ve va luu 4 bieu do PNG, lay so lieu da tinh tu doi tuong BoPhanTich duoc chua ben trong.
 
-    OO API (Figure truc tiep, khong pyplot). Muc 6.2: h2, h4 tach 2 subplot, khong twinx;
+    OO API (Figure truc tiep, khong pyplot). h2, h4 tach 2 subplot, khong twinx;
     co cau 9 mon ve cot chong 100%, khong ve tron; truc y khong tu 0 thi ghi chu tren nhan.
 
     Tham so:
@@ -783,7 +783,7 @@ class BoVeBieuDo:
         self._trang_tri_truc(truc_phai, luoi_x=True)
 
         hinh.suptitle(
-            f"h4. Bất bình đẳng điểm giữa nhóm tỉnh theo năm và giữa {so_vung} vùng",
+            f"h4. Chênh lệch điểm giữa nhóm tỉnh theo năm và giữa {so_vung} vùng",
             color=MAU_CHU,
         )
         self._ghi_chu_hinh(

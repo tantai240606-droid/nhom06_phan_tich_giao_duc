@@ -168,3 +168,21 @@ def test_tra_loi_cau_hoi_chi_tieu_tinh_mau_thuan(df_sach_mau: pd.DataFrame) -> N
     df_loi = pd.concat([df_sach_mau, them], ignore_index=True)
     with pytest.raises(LoiHopNhatKhoaError):
         tra_loi_cau_hoi(df_loi)
+
+
+def test_tra_loi_cau_hoi_khong_giu_cache_cu_khi_sua_df(df_sach_mau: pd.DataFrame) -> None:
+    """Sua df tai cho giua hai lan goi tren cung BoPhanTich van tinh lai dung ket qua moi."""
+    from phan_tich_giao_duc.phan_tich import BoPhanTich
+
+    df_sua = df_sach_mau.copy()
+    bpt = BoPhanTich(CauHinh.tu_yaml())
+    gap_truoc_khi_sua = bpt.tra_loi_cau_hoi(df_sua)["gap_diem_chung_q4_q1_truoc_2018"]
+
+    df_sua.loc[df_sua["nam_thi"] == 2023, "diem_toan"] = 10.0
+    gap_sau_khi_sua = bpt.tra_loi_cau_hoi(df_sua)["gap_diem_chung_q4_q1_truoc_2018"]
+    gap_moi_hoan_toan = BoPhanTich(CauHinh.tu_yaml()).tra_loi_cau_hoi(df_sua)[
+        "gap_diem_chung_q4_q1_truoc_2018"
+    ]
+
+    assert gap_sau_khi_sua != pytest.approx(gap_truoc_khi_sua)
+    assert gap_sau_khi_sua == pytest.approx(gap_moi_hoan_toan)

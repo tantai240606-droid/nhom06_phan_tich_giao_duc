@@ -4,9 +4,8 @@ Cach chay tu goc kho:
     python tai_du_lieu.py                 # tai tep con thieu, kiem SHA-256 moi tep
     python tai_du_lieu.py --ghi-de        # tai lai ca tep da co
 
-Moi tep duoc tai theo drive_id khai ben canh duong_dan/sha256 trong cau_hinh.yaml (khong
-tai ca thu muc Drive vi thu muc con chua huong_dan/ va PDF ke hoach), roi kiem kich thuoc
-byte va SHA-256 bang BoKiemTraToanVen. Thu vien gdown (MIT, https://github.com/wkentaro/gdown)
+Moi tep duoc tai theo drive_id khai ben canh duong_dan/sha256 trong cau_hinh.yaml, roi kiem
+kich thuoc byte va SHA-256 bang BoKiemTraToanVen. Thu vien gdown (MIT, https://github.com/wkentaro/gdown)
 chi duoc import ben trong ham tai, nen goi phan_tich_giao_duc va pytest khong can mang.
 """
 

@@ -1,8 +1,8 @@
-# Phan cong nhiem vu Nhom 06 (Lop 24KDL)
+# Phân công nhiệm vụ Nhóm 06 (Lớp 24KDL)
 
-| MSSV | Ho ten | Mo-dun & Lop | So commit |
+| MSSV | Họ tên | Mô-đun & Lớp | Số commit |
 | --- | --- | --- | --- |
-| 24280103 | Huynh Tan Tai | `cau_hinh.py` (`CauHinh`); `lop_co_so.py` (`NguonDuLieu`, `QuyTacLamSach`, `LoiDuLieuError` + 5 lop con: `LoiCauHinhError`, `DuLieuRongError`, `ThieuCotError`, `CotToanThieuError`, `LoiHopNhatKhoaError`); `nap.py` (`BoKiemTraToanVen`, `NguonDiemThiCsv`, `NguonDiemThiCt2006`, `NguonDiemThiCt2018`); `__init__.py`, `chay.py`, `test_nap.py` (6 ham), `README.md`, `PHAN_CONG.md`, Bao cao Muc 1 & 8, Slide 1-3 | 42 |
-| 24280115 | Le Phuoc Vu | `nap.py` (`NguonJsonStatNso`, `NguonExcelNienGiam`, `NguonExcelSpid`, `NguonVanBanHanhChinh`, `BoHopNhat`, ham `nap_du_lieu`); `tai_du_lieu.py`, `test_nap.py` (24 ham), `CACH_LAY_DU_LIEU.md`, so do UML, Bao cao Muc 2 & 4, Slide 5-6 | 38 |
-| 24280116 | Vu Thi Thuy Vy | `lam_sach.py` (`QuyTacKieuDuLieu`, `QuyTacGiaTriThieu`, `QuyTacBanGhiTrung`, `QuyTacChuanHoaDanhMuc`, `BoLamSach`, ham `lam_sach`, `thong_ke_lam_sach`); `test_lam_sach.py` (22 ham), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tests/du_lieu_mau/`, `tai_lieu/tu_dien_du_lieu.md`, Bao cao Muc 3 & 6, Slide 4 & 11 | 21 |
-| 24280086 | Tran Quach Dong Nghi | `phan_tich.py` (`BoChiSoBatBinhDang`, `BoPhanTich`, ham `tong_hop`, `tra_loi_cau_hoi`); `bieu_do.py` (`BoVeBieuDo`, ham `ve_bieu_do`); `test_phan_tich.py` (7 ham), `test_bieu_do.py` (3 ham), Bao cao Muc 5 & 7, `SLIDE.pdf`, Slide 7-10 | 16 |
+| 24280103 | Huỳnh Tấn Tài | `cau_hinh.py` (`CauHinh`); `lop_co_so.py` (`NguonDuLieu`, `QuyTacLamSach`, `LoiDuLieuError` + 5 lớp con: `LoiCauHinhError`, `DuLieuRongError`, `ThieuCotError`, `CotToanThieuError`, `LoiHopNhatKhoaError`); `nap.py` (`BoKiemTraToanVen`, `NguonDiemThiCsv`, `NguonDiemThiCt2006`, `NguonDiemThiCt2018`); `__init__.py`, `chay.py`, `test_nap.py` (6 hàm), `README.md`, `PHAN_CONG.md`, Báo cáo Mục 1 & 8, Slide 1-3 | 45 |
+| 24280115 | Lê Phước Vũ | `nap.py` (`NguonJsonStatNso`, `NguonExcelNienGiam`, `NguonExcelSpid`, `NguonVanBanHanhChinh`, `BoHopNhat`, hàm `nap_du_lieu`); `tai_du_lieu.py`, `test_nap.py` (24 hàm), `CACH_LAY_DU_LIEU.md`, sơ đồ UML, Báo cáo Mục 2 & 4, Slide 5-6 | 45 |
+| 24280116 | Vũ Thị Thúy Vy | `lam_sach.py` (`QuyTacKieuDuLieu`, `QuyTacGiaTriThieu`, `QuyTacBanGhiTrung`, `QuyTacChuanHoaDanhMuc`, `BoLamSach`, hàm `lam_sach`, `thong_ke_lam_sach`); `test_lam_sach.py` (22 hàm), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tests/du_lieu_mau/`, `tai_lieu/tu_dien_du_lieu.md`, Báo cáo Mục 3 & 6, Slide 4 & 11 | 21 |
+| 24280086 | Trần Quách Đông Nghi | `phan_tich.py` (`BoChiSoBatBinhDang`, `BoPhanTich`, hàm `tong_hop`, `tra_loi_cau_hoi`); `bieu_do.py` (`BoVeBieuDo`, hàm `ve_bieu_do`); `test_phan_tich.py` (7 hàm), `test_bieu_do.py` (3 hàm), Báo cáo Mục 5 & 7, `SLIDE.pdf`, Slide 7-10 | 17 |

@@ -1,6 +1,8 @@
-# Du lieu tho va trung gian (bat buoc loai tru de kho < 50 MB)
-data/
-ket_qua/
+# Du lieu trung gian sinh tu ma (giu lai thu muc bang .gitkeep)
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
 
 # Moi truong ao & cache Python
 .venv/

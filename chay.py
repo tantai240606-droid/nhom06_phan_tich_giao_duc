@@ -1,4 +1,4 @@
-"""Diem vao dong lenh (CLI) dieu phoi cac giai doan pipeline phan tich giao duc."""
+"""Diem vao dong lenh (CLI) dieu phoi cac giai doan pipeline du an."""
 
 from __future__ import annotations
 
@@ -19,11 +19,11 @@ _CAU_HOI_PHAN_TICH = (
     "(giai doan 2023-2024 so voi 2025-2026), khoang cach diem trung binh hai mon chung "
     "bat buoc (Toan, Ngu van) va co cau chon cac nhom mon tu chon (Ngoai ngu, KHTN, "
     "KHXH, Tin hoc - Cong nghe) chenh lech bao nhieu giua nhom tinh co thu nhap cao "
-    "nhat (Q4) voi thap nhat (Q1) cung nhu giua 6 vung ngheo da chieu, dong thoi muc "
-    "tuong quan giua thu nhap binh quan, ty le hoc sinh/giao vien THPT voi ket qua thi "
-    "thay doi ra sao?"
+    "nhat (Q4) voi thap nhat (Q1) cung nhu giua 6 vung ngheo da chieu, dong thoi "
+    "kiem tra xem muc tuong quan giua thu nhap binh quan, ty le hoc sinh/giao vien "
+    "THPT so voi ket qua thi thay doi ra sao?"
 )
-# Theo Muc 5.4 de bai: thu tu 13 khoa ngoai cung cua ket_qua/tom_tat.json.
+# Thu tu 13 khoa ngoai cung cua ket_qua/tom_tat.json.
 THU_TU_KHOA_TOM_TAT = (
     "nhom",
     "thanh_vien",
@@ -61,7 +61,7 @@ def _dam_bao_duong_dan_src() -> Path:
 
 
 def tao_bo_phan_tich_tham_so() -> argparse.ArgumentParser:
-    """Tao bo phan tich tham so dong lenh cho chay.py theo Muc 5.3.
+    """Tao bo phan tich tham so dong lenh cho chay.py.
 
     Tham so:
         Khong nhan tham so.
@@ -103,7 +103,7 @@ def _thiet_lap_nhat_ky(duong_dan_log: Path, ghi_moi: bool = False) -> logging.Lo
     duong_dan_chuan = str(duong_dan_log.resolve())
     for xu_ly in list(logger.handlers):
         if isinstance(xu_ly, logging.FileHandler):
-            if str(Path(xu_ly.baseFilename).resolve()) == duong_dan_chuan:
+            if not ghi_moi and str(Path(xu_ly.baseFilename).resolve()) == duong_dan_chuan:
                 return logger
             logger.removeHandler(xu_ly)
             xu_ly.close()
@@ -221,7 +221,7 @@ def chay_giai_doan_nap(
         logger: doi tuong Logger ghi chi tiet vao ket_qua/nhat_ky.log.
 
     Tra ve:
-        Doi tuong Path tro toi tep du_lieu_hop_nhat.parquet da ghi xuong dia.
+        Doi tuong Path tro toi tep du_lieu_hop_nhat.parquet da ghi xuong o dia.
 
     Ngoai le:
         LoiDuLieuError: khi kiem tra toan ven, nap hoac hop nhat du lieu that bai.
@@ -275,11 +275,11 @@ def ghi_tom_tat(
     tom_tat: dict[str, object],
     thu_tu_khoa: Sequence[str] = THU_TU_KHOA_TOM_TAT,
 ) -> None:
-    """Ghi tom_tat.json UTF-8 theo dung thu tu 13 khoa cua Muc 5.4.
+    """Ghi tom_tat.json UTF-8 theo dung thu tu 13 khoa.
 
     Tham so:
         duong_dan: duong dan tep JSON dau ra (thuong la ket_qua/tom_tat.json).
-        tom_tat: tu dien chua du 13 khoa tom tat theo quy uoc Muc 5.4.
+        tom_tat: tu dien chua du 13 khoa tom tat theo quy uoc.
         thu_tu_khoa: thu tu 13 khoa bat buoc o tang ngoai cung cua tep JSON.
 
     Tra ve:
@@ -613,7 +613,7 @@ def chay_giai_doan_tat_ca(
         logger: doi tuong Logger ghi chi tiet vao ket_qua/nhat_ky.log.
 
     Tra ve:
-        Tu dien tom_tat gom dung 13 khoa ngoai cung theo Muc 5.4.
+        Tu dien tom_tat gom dung 13 khoa ngoai cung.
 
     Ngoai le:
         LoiDuLieuError: khi bat ky giai doan nao hoac viec ghi tom_tat.json that bai.
